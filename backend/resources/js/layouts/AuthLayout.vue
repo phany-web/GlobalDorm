@@ -6,9 +6,9 @@
       <div class="blob blob-b"></div>
     </div>
 
-    <div class="relative z-10 flex min-h-screen flex-col items-center justify-center px-4 py-10">
+    <div class="relative z-10 flex flex-col items-center justify-center px-4 py-10">
       <!-- Card: 45% of the viewport on desktop, full width on mobile -->
-      <div class="my-auto w-full lg:w-[45%] lg:min-w-[24rem]">
+      <div class="my-auto w-full max-w-md lg:max-w-none lg:w-[45%] lg:min-w-[28rem]">
         <!-- Brand -->
         <div class="flex items-center justify-center gap-3 mb-6">
           <AppLogo size="md" />
