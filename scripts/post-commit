@@ -1,0 +1,33 @@
+#!/bin/sh
+# ============================================================
+#  DormPay - post-commit hook
+#
+#  Automatically pushes every commit to origin/<current-branch>
+#  so nothing is ever left sitting on your machine.
+#
+#  Install / re-install with:
+#      powershell -ExecutionPolicy Bypass -File scripts/install-hooks.ps1
+#
+#  Uninstall with:
+#      Remove-Item .git/hooks/post-commit
+# ============================================================
+
+# Never let this hook break a commit - always exit 0.
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+[ -z "$branch" ] && exit 0
+
+# No remote configured? Nothing to do.
+git remote get-url origin >/dev/null 2>&1 || exit 0
+
+# Don't try to push detached-HEAD or the initial commit on a brand new branch.
+GIT_TERMINAL_PROMPT=0 git push origin "$branch" >/dev/null 2>&1
+status=$?
+
+if [ $status -eq 0 ]; then
+  echo "  [auto-push] -> origin/$branch  (ok)"
+else
+  echo "  [auto-push] -> origin/$branch  (FAILED - offline or no permission)"
+  echo "  [auto-push]    your commit is safe locally; push later with: git push"
+fi
+
+exit 0

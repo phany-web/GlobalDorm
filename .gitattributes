@@ -1,0 +1,8 @@
+# DormPay
+
+# The git hook scripts MUST keep LF line endings or sh cannot read the shebang.
+scripts/post-commit text eol=lf
+scripts/*.sh         text eol=lf
+
+# PowerShell scripts
+*.ps1 text eol=crlf
