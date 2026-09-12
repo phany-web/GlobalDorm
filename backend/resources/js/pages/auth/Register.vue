@@ -1,19 +1,18 @@
 <template>
-  <form class="space-y-5" @submit.prevent="submit">
+  <form class="space-y-6" @submit.prevent="submit">
     <div>
-      <h2 class="text-2xl font-bold text-slate-800 tracking-tight">Create your account</h2>
+      <h2 class="text-2xl font-bold text-white tracking-tight">Create your account</h2>
       <p class="text-sm text-slate-400 mt-1">Join DormPay student housing</p>
     </div>
 
-    <div v-if="error" class="flex items-start gap-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl p-3.5">
+    <div v-if="error" class="flex items-start gap-2.5 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm rounded-xl p-3.5">
       <AppIcon name="CircleExclamation" :size="15" class="mt-0.5 flex-shrink-0" />
       <span>{{ error }}</span>
     </div>
 
-    <!-- Account -->
     <section class="space-y-3.5">
-      <h3 class="text-[11px] font-bold text-slate-400 uppercase tracking-[0.15em] flex items-center gap-2">
-        <AppIcon name="CircleUser" :size="13" /> Account
+      <h3 class="text-[10px] font-bold text-slate-500 uppercase tracking-[0.18em] flex items-center gap-2">
+        <AppIcon name="CircleUser" :size="12" /> Account
       </h3>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <AppInput v-model="form.full_name" label="Full name" icon="User" placeholder="Dara Sok" :error="errors.full_name" required />
@@ -23,10 +22,9 @@
       </div>
     </section>
 
-    <!-- Personal -->
     <section class="space-y-3.5">
-      <h3 class="text-[11px] font-bold text-slate-400 uppercase tracking-[0.15em] flex items-center gap-2">
-        <AppIcon name="User" :size="13" /> Personal
+      <h3 class="text-[10px] font-bold text-slate-500 uppercase tracking-[0.18em] flex items-center gap-2">
+        <AppIcon name="User" :size="12" /> Personal
       </h3>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <AppInput v-model="form.phone" label="Phone" icon="Phone" placeholder="+855 12 345 678" />
@@ -34,10 +32,9 @@
       </div>
     </section>
 
-    <!-- Academic -->
     <section class="space-y-3.5">
-      <h3 class="text-[11px] font-bold text-slate-400 uppercase tracking-[0.15em] flex items-center gap-2">
-        <AppIcon name="GraduationCap" :size="13" /> Academic
+      <h3 class="text-[10px] font-bold text-slate-500 uppercase tracking-[0.18em] flex items-center gap-2">
+        <AppIcon name="GraduationCap" :size="12" /> Academic
       </h3>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <AppInput v-model="form.university" label="University" icon="School" placeholder="RUPP" />
@@ -49,10 +46,9 @@
       </div>
     </section>
 
-    <!-- Emergency -->
     <section class="space-y-3.5">
-      <h3 class="text-[11px] font-bold text-slate-400 uppercase tracking-[0.15em] flex items-center gap-2">
-        <AppIcon name="Phone" :size="13" /> Emergency contact
+      <h3 class="text-[10px] font-bold text-slate-500 uppercase tracking-[0.18em] flex items-center gap-2">
+        <AppIcon name="Phone" :size="12" /> Emergency contact
       </h3>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <AppInput v-model="form.emergency_contact_name" label="Contact name" placeholder="Parent name" />
@@ -65,9 +61,9 @@
       {{ loading ? 'Creating account...' : 'Create Account' }}
     </AppButton>
 
-    <p class="text-center text-sm text-slate-500">
+    <p class="text-center text-sm text-slate-400">
       Already have an account?
-      <router-link to="/login" class="text-indigo-600 font-semibold hover:text-indigo-700">Sign in</router-link>
+      <router-link to="/login" class="text-indigo-400 font-semibold hover:text-indigo-300 transition-colors">Sign in</router-link>
     </p>
   </form>
 </template>
