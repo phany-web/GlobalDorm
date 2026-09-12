@@ -36,10 +36,19 @@ const studentPages = {
 };
 
 const routes = [
-  { path: '/', redirect: () => { const r = localStorage.getItem('dormpay_role'); return r === 'admin' ? '/admin/dashboard' : r === 'leader' ? '/leader/dashboard' : '/student/dashboard'; } },
-  { path: '/login', name: 'login', component: () => import('../pages/auth/Login.vue'), meta: { guest: true } },
-  { path: '/register', name: 'register', component: () => import('../pages/auth/Register.vue'), meta: { guest: true } },
-  { path: '/forgot-password', name: 'forgot', component: () => import('../pages/auth/ForgotPassword.vue'), meta: { guest: true } },
+  // ---- Guest / auth pages: wrapped in the centered AuthLayout card ----
+  {
+    path: '/',
+    component: () => import('../layouts/AuthLayout.vue'),
+    children: [
+      { path: '', name: 'root', redirect: () => { const r = localStorage.getItem('dormpay_role'); return r === 'admin' ? '/admin/dashboard' : r === 'leader' ? '/leader/dashboard' : '/student/dashboard'; } },
+      { path: 'login', name: 'login', component: () => import('../pages/auth/Login.vue'), meta: { guest: true } },
+      { path: 'register', name: 'register', component: () => import('../pages/auth/Register.vue'), meta: { guest: true } },
+      { path: 'forgot-password', name: 'forgot', component: () => import('../pages/auth/ForgotPassword.vue'), meta: { guest: true } },
+      // Landing spot for the "Continue with Google" OAuth redirect
+      { path: 'auth/google/callback', name: 'google-callback', component: () => import('../pages/auth/GoogleCallback.vue') },
+    ],
+  },
   {
     path: '/admin', component: () => import('../layouts/AdminLayout.vue'), meta: { auth: true, role: 'admin' },
     children: [

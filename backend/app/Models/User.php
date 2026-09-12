@@ -20,6 +20,7 @@ class User extends Authenticatable
         'role',
         'phone',
         'photo',
+        'google_id',
     ];
 
     protected $hidden = [
@@ -38,6 +39,23 @@ class User extends Authenticatable
     public function student(): HasOne
     {
         return $this->hasOne(Student::class);
+    }
+
+    /**
+     * False for accounts created through "Continue with Google",
+     * which have no local password.
+     */
+    public function hasPassword(): bool
+    {
+        return !empty($this->password);
+    }
+
+    /**
+     * True when the user signed up / signs in with Google.
+     */
+    public function usesGoogle(): bool
+    {
+        return !empty($this->google_id);
     }
 
     public function floors(): BelongsToMany

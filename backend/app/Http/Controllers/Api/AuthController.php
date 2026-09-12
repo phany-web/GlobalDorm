@@ -20,7 +20,20 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        if (!$user) {
+            throw ValidationException::withMessages([
+                'email' => ['The provided credentials are incorrect.'],
+            ]);
+        }
+
+        // Accounts created with "Continue with Google" have no local password.
+        if (!$user->hasPassword()) {
+            throw ValidationException::withMessages([
+                'email' => ['This account was created with Google. Please continue with Google.'],
+            ]);
+        }
+
+        if (!Hash::check($request->password, $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);

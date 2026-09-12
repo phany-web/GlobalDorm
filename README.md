@@ -98,6 +98,79 @@ GET  /api/notifications  PUT /api/notifications/{id}/read  POST /api/notificatio
 - **Currency:** payments can be recorded in USD or KHR; KHR amounts are converted to USD via an exchange rate (stored per payment).
 - **Timezone:** Asia/Bangkok (UTC+7).
 - **Security:** role middleware (`auth:sanctum` + `role:admin|leader|student`), students can only view/pay their own bills and only submit maintenance for their own room.
+- **Database engine:** the app expects **InnoDB**. Some Windows MySQL installs ship with `default_storage_engine=MyISAM`, which **silently ignores foreign keys and has no transaction support** — `config/database.php` therefore pins `'engine' => 'InnoDB'`. If your existing tables were created as MyISAM (check with `php artisan db:table users`), rebuild them with:
+
+  ```bash
+  php artisan migrate:fresh --seed
+  ```
+
+  That restores the missing `ON DELETE CASCADE` constraints. **Note:** it drops all data.
+
+## 🔐 Sign in / sign up with Google
+
+Students can create an account (and sign in) with a Google account. No extra
+Composer package is needed — the flow uses Google's public OAuth 2.0 endpoints
+through Laravel's HTTP client.
+
+### 1. Create the OAuth client
+
+1. Open <https://console.cloud.google.com/apis/credentials>
+2. **Create credentials → OAuth client ID → Web application**
+3. Add this **Authorised redirect URI**:
+
+   ```text
+   http://localhost:8000/api/auth/google/callback
+   ```
+
+4. Copy the **Client ID** and **Client secret**
+
+### 2. Configure
+
+```dotenv
+GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=xxxxxxxx
+GOOGLE_REDIRECT_URI=http://localhost:8000/api/auth/google/callback
+GOOGLE_FRONTEND_URL=http://localhost:8000
+```
+
+Then run `php artisan config:clear`.
+
+> While the keys are empty the button still shows, and clicking it explains
+> what is missing instead of failing silently
+> (`GET /api/auth/google/status` returns `{"enabled":false,...}`).
+
+### 3. How the flow works
+
+```text
+Login / Register page
+  └─ "Continue with Google"  →  GET /api/auth/google/redirect
+        └─ Google consent screen
+              └─ GET /api/auth/google/callback   exchanges the code,
+                                                 creates the student,
+                                                 issues a Sanctum token
+                    └─ 302 → /auth/google/callback?token=…&new=1
+                          └─ SPA stores the token and opens the dashboard
+```
+
+### What gets created
+
+| | |
+|---|---|
+| `users.google_id` | links the Google identity. An existing account with the same e-mail is **linked**, never duplicated |
+| `users.password` | `NULL` — password login then answers *"This account was created with Google. Please continue with Google."* |
+| `users.photo` | Google profile picture |
+| `students` row | created with the Google name and a temporary `student_id` (`GGL-…`) |
+
+Brand-new students land on **Student → My Profile** so they can fill in the
+study / emergency details Google does not provide.
+
+### API endpoints
+
+```text
+GET /api/auth/google/status     → { "enabled": true|false, "message": "..." }
+GET /api/auth/google/redirect   → 302 to Google's consent screen
+GET /api/auth/google/callback   → 302 back to the SPA with ?token= or ?error=
+```
 
 ## 🔁 Git automation
 

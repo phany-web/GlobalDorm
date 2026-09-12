@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\DormController;
 use App\Http\Controllers\Api\FloorController;
+use App\Http\Controllers\Api\GoogleAuthController;
 use App\Http\Controllers\Api\LeaderController;
 use App\Http\Controllers\Api\MaintenanceController;
 use App\Http\Controllers\Api\NotificationController;
@@ -21,6 +22,11 @@ use Illuminate\Support\Facades\Route;
 // Public routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+
+// Google OAuth 2.0 ("Continue with Google") - browser redirect flow.
+Route::get('/auth/google/status', [GoogleAuthController::class, 'status']);
+Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect']);
+Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback']);
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {

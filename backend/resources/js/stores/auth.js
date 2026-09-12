@@ -43,6 +43,21 @@ export const useAuthStore = defineStore('auth', {
         this.loading = false;
       }
     },
+    async loginWithToken(token) {
+      this.loading = true;
+      try {
+        // The interceptor reads the token from localStorage, so store it first.
+        localStorage.setItem('dormpay_token', token);
+        const { data } = await authService.me();
+        this.setAuth(token, data.user);
+        return data.user;
+      } catch (e) {
+        localStorage.removeItem('dormpay_token');
+        throw e;
+      } finally {
+        this.loading = false;
+      }
+    },
     async fetchMe() {
       const { data } = await authService.me();
       this.user = data.user;

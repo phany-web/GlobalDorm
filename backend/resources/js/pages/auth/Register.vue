@@ -5,6 +5,14 @@
       <p class="mt-0.5 text-xs text-slate-400">Join DormPay student housing</p>
     </div>
 
+    <!-- Continue with Google -->
+    <AppGoogleButton intent="signup" @blocked="onGoogleBlocked" />
+
+    <div class="relative">
+      <div class="absolute inset-0 flex items-center"><span class="w-full border-t border-slate-200"></span></div>
+      <div class="relative flex justify-center"><span class="bg-white px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">or register with email</span></div>
+    </div>
+
     <div v-if="error" class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
       <AppIcon name="CircleExclamation" :size="13" class="mt-0.5 flex-shrink-0" />
       <span>{{ error }}</span>
@@ -79,6 +87,7 @@ import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import AppFloatInput from '../../components/forms/AppFloatInput.vue';
 import AppFloatSelect from '../../components/forms/AppFloatSelect.vue';
+import AppGoogleButton from '../../components/forms/AppGoogleButton.vue';
 import AppIcon from '../../components/common/AppIcon.vue';
 import { useAuthStore } from '../../stores/auth';
 import { useToast } from '../../composables/useToast';
@@ -90,6 +99,11 @@ const auth = useAuthStore();
 const toast = useToast();
 const loading = ref(false);
 const error = ref('');
+
+function onGoogleBlocked(message) {
+  toast.warning(message);
+}
+
 const genders = [
   { value: 'male', label: 'Male' },
   { value: 'female', label: 'Female' },

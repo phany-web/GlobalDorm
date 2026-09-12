@@ -35,4 +35,28 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Google OAuth 2.0 ("Continue with Google")
+    |--------------------------------------------------------------------------
+    |
+    | Create an OAuth 2.0 Client ID (type: Web application) in Google Cloud
+    | Console -> APIs & Services -> Credentials, then paste the values here.
+    |
+    | Authorised redirect URI to register in the console:
+    |     {APP_URL}/api/auth/google/callback      e.g. http://localhost:8000/api/auth/google/callback
+    |
+    */
+
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+
+        // Leave empty to auto-use {APP_URL}/api/auth/google/callback
+        'redirect' => env('GOOGLE_REDIRECT_URI'),
+
+        // Where the browser is sent back to after Google returns (the Vue SPA)
+        'frontend_url' => env('GOOGLE_FRONTEND_URL', env('APP_URL')),
+    ],
+
 ];
