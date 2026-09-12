@@ -6,8 +6,9 @@
       <div class="blob blob-b"></div>
     </div>
 
-    <div class="relative z-10 flex min-h-screen flex-col items-center px-4 py-10 sm:py-14">
-      <div class="my-auto w-full" :class="cardWidth">
+    <div class="relative z-10 flex min-h-screen flex-col items-center justify-center px-4 py-10">
+      <!-- Card: 45% of the viewport on desktop, full width on mobile -->
+      <div class="my-auto w-full lg:w-[45%] lg:min-w-[24rem]">
         <!-- Brand -->
         <div class="flex items-center justify-center gap-3 mb-6">
           <AppLogo size="md" />
@@ -17,8 +18,8 @@
           </div>
         </div>
 
-        <!-- Card -->
-        <div class="rounded-2xl border border-slate-200/80 bg-white shadow-xl shadow-slate-900/[0.06] p-6 sm:p-7">
+        <!-- Card body -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white shadow-xl shadow-slate-900/[0.06] p-6 sm:p-8">
           <router-view />
         </div>
 
@@ -31,15 +32,9 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
-import { useRoute } from 'vue-router';
 import AppLogo from '../components/common/AppLogo.vue';
 
-const route = useRoute();
 const year = new Date().getFullYear();
-
-// Register has many fields, so give it a wider card; everything else stays compact.
-const cardWidth = computed(() => (route.name === 'register' ? 'max-w-2xl' : 'max-w-[25rem]'));
 </script>
 
 <style scoped>
