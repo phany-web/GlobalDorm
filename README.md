@@ -172,6 +172,44 @@ GET /api/auth/google/redirect   → 302 to Google's consent screen
 GET /api/auth/google/callback   → 302 back to the SPA with ?token= or ?error=
 ```
 
+## 🌗 Theme & 🇰🇭 Language
+
+Switches live in the **sidebar footer** (and at the **top-right of the auth
+pages**). Both choices are stored in `localStorage` and applied before the
+first paint, so there is no flash.
+
+### Dark / light / system
+
+| | |
+|---|---|
+| `resources/js/composables/useTheme.js` | `light` / `dark` / `system` (`system` follows `prefers-color-scheme`) |
+| `app.css` | `@custom-variant dark (&:where(.dark, .dark *));` — **class based** dark mode on `<html>` |
+| Shared classes | `.card`, `.input`, `.btn-*`, `.table`, `.nav-link` carry `dark:` variants |
+| Page markup | the pages use light-theme utilities, so `app.css` ends with a **dark-mode remap** that re-colours the common ones (`text-slate-800`, `bg-white`, `border-slate-200`, …) |
+
+When adding new pages prefer the `.card` / `.input` classes, or add a `dark:`
+variant directly.
+
+### English / ខ្មែរ
+
+| | |
+|---|---|
+| `resources/js/i18n/index.js` | tiny dependency-free engine, registered as `app.use(i18n)` |
+| `resources/js/i18n/en.js` / `km.js` | dictionaries |
+| Templates | `{{ $t('nav.students') }}` — `$t` is a global property |
+| Scripts | `import { t } from '../../i18n'` |
+
+Missing keys fall back to **English**, then to the literal key, so nothing
+ever renders blank.
+
+Translated today: navigation menus, page headers, all auth pages
+(login / register / forgot / Google callback / waiting-for-approval), the
+Approvals page and the shared list components (search, actions, cancel, save,
+delete dialogs).
+
+**Adding a language:** copy `en.js` to e.g. `fr.js`, translate it, then add it
+to `messages` and `LOCALES` in `resources/js/i18n/index.js`.
+
 ## ✅ Admin approval for new students
 
 A self-registered student **cannot sign in until an admin confirms them**.

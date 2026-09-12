@@ -4,21 +4,20 @@
     <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-500">
       <AppIcon name="UserClock" :size="20" />
     </div>
-    <h2 class="text-lg font-bold tracking-tight text-slate-800">Waiting for approval</h2>
+    <h2 class="text-lg font-bold tracking-tight text-slate-800">{{ $t('auth.pendingTitle') }}</h2>
     <p class="mt-1.5 text-xs leading-relaxed text-slate-500">
-      Your registration has been sent to the dorm office.<br />
-      An administrator must confirm your account before you can sign in.
+      {{ $t('auth.pendingSubtitle') }}
     </p>
 
     <div class="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left">
       <div class="flex items-start gap-2">
         <AppIcon name="Clock" :size="13" class="mt-0.5 flex-shrink-0 text-amber-500" />
         <div class="text-[11px] leading-relaxed text-amber-800">
-          <p class="font-semibold">What happens next?</p>
+          <p class="font-semibold">{{ $t('auth.whatHappensNext') }}</p>
           <ol class="mt-1 list-decimal space-y-0.5 pl-3.5">
-            <li>The admin reviews your registration.</li>
-            <li>Your account is confirmed.</li>
-            <li>You sign in with <span class="font-semibold break-all">{{ submittedEmail }}</span>.</li>
+            <li>{{ $t('auth.pendingStep1') }}</li>
+            <li>{{ $t('auth.pendingStep2') }}</li>
+            <li>{{ $t('auth.pendingStep3') }} <span class="font-semibold break-all">{{ submittedEmail }}</span>.</li>
           </ol>
         </div>
       </div>
@@ -30,22 +29,22 @@
         class="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-sm font-semibold text-white shadow-md shadow-indigo-600/25 transition-all hover:shadow-lg hover:shadow-indigo-600/40"
         @click="$router.push('/login')"
       >
-        <AppIcon name="SignIn" :size="13" /> Back to sign in
+        <AppIcon name="SignIn" :size="13" /> {{ $t('auth.backToSignIn') }}
       </button>
       <button
         type="button"
         class="w-full py-1 text-[11px] font-semibold text-slate-400 transition-colors hover:text-indigo-600"
         @click="registerAnother"
       >
-        Register a different account
+        {{ $t('auth.registerAnother') }}
       </button>
     </div>
   </div>
 
   <form v-else class="space-y-4" @submit.prevent="submit">
     <div>
-      <h2 class="text-lg font-bold tracking-tight text-slate-800">Create your account</h2>
-      <p class="mt-0.5 text-xs text-slate-400">Join DormPay student housing</p>
+      <h2 class="text-lg font-bold tracking-tight text-slate-800">{{ $t('auth.createAccount') }}</h2>
+      <p class="mt-0.5 text-xs text-slate-400">{{ $t('auth.createAccountSubtitle') }}</p>
     </div>
 
     <!-- Continue with Google -->
@@ -53,7 +52,7 @@
 
     <div class="relative">
       <div class="absolute inset-0 flex items-center"><span class="w-full border-t border-slate-200"></span></div>
-      <div class="relative flex justify-center"><span class="bg-white px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">or register with email</span></div>
+      <div class="relative flex justify-center"><span class="bg-white px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{{ $t('auth.orRegisterWithEmail') }}</span></div>
     </div>
 
     <div v-if="error" class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
@@ -64,43 +63,43 @@
     <!-- Account -->
     <section class="grid grid-cols-1 xl:grid-cols-2 gap-3">
       <h3 class="xl:col-span-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-        <AppIcon name="CircleUser" :size="11" /> Account
+        <AppIcon name="CircleUser" :size="11" /> {{ $t('auth.account') }}
       </h3>
-      <AppFloatInput v-model="form.full_name" icon="User" label="Full name" :error="errors.full_name" />
-      <AppFloatInput v-model="form.student_id" icon="IdCard" label="Student ID" :error="errors.student_id" />
-      <AppFloatInput v-model="form.email" type="email" icon="Envelope" label="Email address" autocomplete="email" :error="errors.email" />
-      <AppFloatInput v-model="form.password" type="password" icon="Lock" label="Password" autocomplete="new-password" :error="errors.password" />
+      <AppFloatInput v-model="form.full_name" icon="User" :label="$t('auth.fullName')" :error="errors.full_name" />
+      <AppFloatInput v-model="form.student_id" icon="IdCard" :label="$t('auth.studentId')" :error="errors.student_id" />
+      <AppFloatInput v-model="form.email" type="email" icon="Envelope" :label="$t('auth.email')" autocomplete="email" :error="errors.email" />
+      <AppFloatInput v-model="form.password" type="password" icon="Lock" :label="$t('auth.password')" autocomplete="new-password" :error="errors.password" />
     </section>
 
     <!-- Personal -->
     <section class="grid grid-cols-1 xl:grid-cols-2 gap-3 border-t border-slate-100 pt-4">
       <h3 class="xl:col-span-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-        <AppIcon name="User" :size="11" /> Personal
+        <AppIcon name="User" :size="11" /> {{ $t('auth.personal') }}
       </h3>
-      <AppFloatInput v-model="form.phone" icon="Phone" label="Phone number" />
-      <AppFloatSelect v-model="form.gender" icon="User" label="Gender" :options="genders" />
+      <AppFloatInput v-model="form.phone" icon="Phone" :label="$t('auth.phone')" />
+      <AppFloatSelect v-model="form.gender" icon="User" :label="$t('auth.gender')" :options="genderOptions" />
     </section>
 
     <!-- Academic -->
     <section class="grid grid-cols-1 xl:grid-cols-2 gap-3 border-t border-slate-100 pt-4">
       <h3 class="xl:col-span-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-        <AppIcon name="GraduationCap" :size="11" /> Academic
+        <AppIcon name="GraduationCap" :size="11" /> {{ $t('auth.academic') }}
       </h3>
-      <AppFloatInput v-model="form.university" icon="School" label="University" />
-      <AppFloatInput v-model="form.faculty" icon="Building2" label="Faculty" />
-      <AppFloatInput v-model="form.major" icon="FileText" label="Major" />
-      <AppFloatInput v-model="form.year_of_study" icon="CalendarDay" label="Year of study" />
-      <AppFloatSelect v-model="form.study_type" icon="GraduationCap" label="Study status" :options="studyTypes" />
-      <AppFloatInput v-model="form.workplace" icon="BuildingUser" label="Workplace (optional)" />
+      <AppFloatInput v-model="form.university" icon="School" :label="$t('auth.university')" />
+      <AppFloatInput v-model="form.faculty" icon="Building2" :label="$t('auth.faculty')" />
+      <AppFloatInput v-model="form.major" icon="FileText" :label="$t('auth.major')" />
+      <AppFloatInput v-model="form.year_of_study" icon="CalendarDay" :label="$t('auth.yearOfStudy')" />
+      <AppFloatSelect v-model="form.study_type" icon="GraduationCap" :label="$t('auth.studyStatus')" :options="studyTypeOptions" />
+      <AppFloatInput v-model="form.workplace" icon="BuildingUser" :label="$t('auth.workplace')" />
     </section>
 
     <!-- Emergency -->
     <section class="grid grid-cols-1 xl:grid-cols-2 gap-3 border-t border-slate-100 pt-4">
       <h3 class="xl:col-span-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-        <AppIcon name="Phone" :size="11" /> Emergency contact
+        <AppIcon name="Phone" :size="11" /> {{ $t('auth.emergency') }}
       </h3>
-      <AppFloatInput v-model="form.emergency_contact_name" icon="User" label="Contact name" />
-      <AppFloatInput v-model="form.emergency_contact_phone" icon="Phone" label="Contact phone" />
+      <AppFloatInput v-model="form.emergency_contact_name" icon="User" :label="$t('auth.contactName')" />
+      <AppFloatInput v-model="form.emergency_contact_phone" icon="Phone" :label="$t('auth.contactPhone')" />
     </section>
 
     <div class="space-y-3 border-t border-slate-100 pt-4">
@@ -112,21 +111,21 @@
         <span class="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"></span>
         <AppIcon v-if="loading" name="Spinner" :size="15" spin />
         <template v-else>
-          Create Account
+          {{ $t('auth.createAccountButton') }}
           <AppIcon name="UserPlus" :size="13" />
         </template>
       </button>
 
       <p class="text-center text-xs text-slate-500">
-        Already have an account?
-        <router-link to="/login" class="font-semibold text-indigo-600 hover:text-indigo-700">Sign in</router-link>
+        {{ $t('auth.alreadyHave') }}
+        <router-link to="/login" class="font-semibold text-indigo-600 hover:text-indigo-700">{{ $t('auth.signIn') }}</router-link>
       </p>
     </div>
   </form>
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import AppFloatInput from '../../components/forms/AppFloatInput.vue';
 import AppFloatSelect from '../../components/forms/AppFloatSelect.vue';
@@ -135,7 +134,7 @@ import AppIcon from '../../components/common/AppIcon.vue';
 import { useAuthStore } from '../../stores/auth';
 import { useToast } from '../../composables/useToast';
 import { apiError } from '../../services/api';
-import { STUDY_TYPES } from '../../types/student';
+import { t } from '../../i18n';
 
 const router = useRouter();
 const auth = useAuthStore();
@@ -151,11 +150,15 @@ function onGoogleBlocked(message) {
   toast.warning(message);
 }
 
-const genders = [
-  { value: 'male', label: 'Male' },
-  { value: 'female', label: 'Female' },
-];
-const studyTypes = STUDY_TYPES;
+const genderOptions = computed(() => [
+  { value: 'male', label: t('auth.male') },
+  { value: 'female', label: t('auth.female') },
+]);
+const studyTypeOptions = computed(() => [
+  { value: 'study', label: t('studyType.study') },
+  { value: 'work', label: t('studyType.work') },
+  { value: 'work_study', label: t('studyType.work_study') },
+]);
 
 const form = reactive({
   full_name: '', student_id: '', email: '', password: '', phone: '', gender: 'male',
@@ -165,10 +168,10 @@ const form = reactive({
 const errors = reactive({ full_name: '', student_id: '', email: '', password: '' });
 
 function validate() {
-  errors.full_name = form.full_name ? '' : 'Full name is required.';
-  errors.student_id = form.student_id ? '' : 'Student ID is required.';
-  errors.email = /^[^@]+@[^@]+\.[^@]+$/.test(form.email) ? '' : 'Please enter a valid email address.';
-  errors.password = (form.password || '').length >= 6 ? '' : 'Password must be at least 6 characters.';
+  errors.full_name = form.full_name ? '' : t('auth.errFullName');
+  errors.student_id = form.student_id ? '' : t('auth.errStudentId');
+  errors.email = /^[^@]+@[^@]+\.[^@]+$/.test(form.email) ? '' : t('auth.errEmail');
+  errors.password = (form.password || '').length >= 6 ? '' : t('auth.errPassword');
   return !errors.full_name && !errors.student_id && !errors.email && !errors.password;
 }
 
@@ -190,7 +193,7 @@ async function submit() {
     toast.success('Account created. Welcome to DormPay!');
     router.push(result.user.role === 'admin' ? '/admin/dashboard' : result.user.role === 'leader' ? '/leader/dashboard' : '/student/dashboard');
   } catch (e) {
-    error.value = apiError(e, 'Registration failed. Please try again.');
+    error.value = apiError(e, t('auth.errRegister'));
   } finally {
     loading.value = false;
   }

@@ -8,7 +8,7 @@
         <AppLogo />
         <div>
           <div class="font-bold text-white leading-tight">DormPay</div>
-          <div class="text-[10px] text-slate-500 uppercase tracking-widest">{{ roleLabel }}</div>
+          <span class="text-[10px] text-slate-500 uppercase tracking-widest">{{ $t(roleKey, roleLabel) }}</span>
         </div>
       </div>
       <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
@@ -20,12 +20,16 @@
           :class="isActive(item.to) ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-950/40' : 'text-slate-400 hover:bg-white/5 hover:text-white'"
         >
           <AppIcon :name="item.icon" :size="18" />
-          <span>{{ item.label }}</span>
+          <span>{{ $t(item.key, item.label) }}</span>
         </router-link>
       </nav>
-      <div class="p-3 border-t border-white/5">
+      <div class="space-y-2 border-t border-white/5 p-3">
+        <div class="flex items-center justify-between gap-2 px-1">
+          <AppThemeToggle tone="sidebar" />
+          <AppLocaleSwitch tone="sidebar" />
+        </div>
         <button class="nav-link w-full text-slate-400 hover:bg-rose-500/10 hover:text-rose-300" @click="logout">
-          <AppIcon name="LogOut" :size="18" /> <span>Logout</span>
+          <AppIcon name="LogOut" :size="18" /> <span>{{ $t('common.logout') }}</span>
         </button>
       </div>
     </aside>
@@ -38,7 +42,7 @@
           <button class="lg:hidden text-slate-500" @click="open = true"><AppIcon name="Menu" :size="22" /></button>
           <div>
             <h1 class="text-base font-bold text-slate-800 leading-tight">{{ pageTitle }}</h1>
-            <p class="text-[11px] text-slate-400 hidden sm:block">DormPay - Student Housing</p>
+            <p class="text-[11px] text-slate-400 hidden sm:block">{{ $t('layout.tagline') }}</p>
           </div>
         </div>
         <div class="flex items-center gap-3">
@@ -50,7 +54,7 @@
             <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white flex items-center justify-center text-xs font-bold">{{ initials(auth.user && auth.user.name) }}</div>
             <div class="hidden sm:block text-left">
               <div class="text-[13px] font-semibold text-slate-700 leading-tight">{{ auth.user && auth.user.name }}</div>
-              <div class="text-[11px] text-slate-400 capitalize">{{ auth.role }}</div>
+              <div class="text-[11px] text-slate-400">{{ $t('role.' + auth.role, auth.role) }}</div>
             </div>
           </div>
         </div>
@@ -65,13 +69,18 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppIcon from './AppIcon.vue';
 import AppLogo from './AppLogo.vue';
+import AppThemeToggle from './AppThemeToggle.vue';
+import AppLocaleSwitch from './AppLocaleSwitch.vue';
 import { useAuthStore } from '../../stores/auth';
 import { useNotificationStore } from '../../stores/notification';
 import { initials } from '../../utils/format';
 import api from '../../services/api';
+import { t } from '../../i18n';
 
 const props = defineProps({
   menu: { type: Array, required: true },
+  // i18n key (preferred) with a plain-text fallback
+  roleKey: { type: String, default: '' },
   roleLabel: { type: String, default: '' },
   notificationsTo: { type: String, default: '' },
 });
@@ -81,7 +90,7 @@ const route = useRoute();
 const router = useRouter();
 const open = ref(false);
 const unread = ref(0);
-const pageTitle = computed(() => route.meta.title || 'DormPay');
+const pageTitle = computed(() => (route.meta.title ? t(route.meta.title) : 'DormPay'));
 
 function isActive(to) { return route.path === to || route.path.startsWith(to + '/'); }
 

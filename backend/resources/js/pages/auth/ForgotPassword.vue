@@ -6,11 +6,11 @@
         <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-500">
           <AppIcon name="EnvelopeOpenText" :size="19" />
         </div>
-        <h2 class="text-lg font-bold tracking-tight text-slate-800">Check your inbox</h2>
+        <h2 class="text-lg font-bold tracking-tight text-slate-800">{{ $t('auth.checkInbox') }}</h2>
         <p class="mt-1.5 text-xs leading-relaxed text-slate-500">
-          If an account exists for<br />
+          {{ $t('auth.resetSentLead') }}<br />
           <span class="font-semibold text-indigo-600">{{ form.email }}</span><br />
-          a password reset link has been sent.
+          {{ $t('auth.resetSentTail') }}
         </p>
         <div class="mt-4 space-y-2">
           <button
@@ -18,10 +18,10 @@
             class="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-sm font-semibold text-white shadow-md shadow-indigo-600/25 transition-all hover:shadow-lg hover:shadow-indigo-600/40"
             @click="$router.push('/login')"
           >
-            <AppIcon name="ArrowLeft" :size="14" /> Back to sign in
+            <AppIcon name="ArrowLeft" :size="14" /> {{ $t('auth.backToSignIn') }}
           </button>
           <button type="button" class="w-full py-1 text-[11px] font-semibold text-slate-400 transition-colors hover:text-indigo-600" @click="reset">
-            Didn&apos;t receive it? Try again
+            {{ $t('auth.didNotReceive') }}
           </button>
         </div>
       </div>
@@ -32,8 +32,8 @@
           <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
             <AppIcon name="KeyRound" :size="18" />
           </div>
-          <h2 class="text-lg font-bold tracking-tight text-slate-800">Forgot your password?</h2>
-          <p class="mt-1 text-xs text-slate-400">Enter your email and we&apos;ll send a reset link.</p>
+          <h2 class="text-lg font-bold tracking-tight text-slate-800">{{ $t('auth.forgotTitle') }}</h2>
+          <p class="mt-1 text-xs text-slate-400">{{ $t('auth.forgotSubtitle') }}</p>
         </div>
 
         <div v-if="error" class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
@@ -41,7 +41,7 @@
           <span>{{ error }}</span>
         </div>
 
-        <AppFloatInput v-model="form.email" type="email" icon="Envelope" label="Email address" autocomplete="email" :error="error" />
+        <AppFloatInput v-model="form.email" type="email" icon="Envelope" :label="$t('auth.email')" autocomplete="email" :error="error" />
 
         <button
           type="submit"
@@ -51,14 +51,14 @@
           <span class="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"></span>
           <AppIcon v-if="loading" name="Spinner" :size="15" spin />
           <template v-else>
-            Send Reset Link
+            {{ $t('auth.sendResetLink') }}
             <AppIcon name="PaperPlane" :size="13" />
           </template>
         </button>
 
         <p class="text-center text-xs">
           <router-link to="/login" class="inline-flex items-center gap-1.5 font-medium text-slate-500 transition-colors hover:text-indigo-600">
-            <AppIcon name="ArrowLeft" :size="10" /> Back to sign in
+            <AppIcon name="ArrowLeft" :size="10" /> {{ $t('auth.backToSignIn') }}
           </router-link>
         </p>
       </form>
@@ -71,6 +71,7 @@ import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import AppFloatInput from '../../components/forms/AppFloatInput.vue';
 import AppIcon from '../../components/common/AppIcon.vue';
+import { t } from '../../i18n';
 
 const router = useRouter();
 const loading = ref(false);
@@ -82,8 +83,8 @@ function reset() { sent.value = false; error.value = ''; }
 
 function submit() {
   error.value = '';
-  if (!form.email) { error.value = 'Please enter your email address.'; return; }
-  if (!/^[^@]+@[^@]+\.[^@]+$/.test(form.email)) { error.value = 'Please enter a valid email address.'; return; }
+  if (!form.email) { error.value = t('auth.errEmailRequired'); return; }
+  if (!/^[^@]+@[^@]+\.[^@]+$/.test(form.email)) { error.value = t('auth.errEmail'); return; }
   loading.value = true;
   setTimeout(() => { loading.value = false; sent.value = true; }, 700);
 }

@@ -1,9 +1,9 @@
 <template>
   <div>
-    <AppPageHeader title="Student Approvals" :subtitle="subtitle">
+    <AppPageHeader :title="$t('approvals.title')" :subtitle="subtitle">
       <template #actions>
         <AppButton variant="secondary" size="sm" :loading="loading" @click="load">
-          <AppIcon name="RefreshCw" :size="14" /> Refresh
+          <AppIcon name="RefreshCw" :size="14" /> {{ $t('common.refresh') }}
         </AppButton>
       </template>
     </AppPageHeader>
@@ -13,8 +13,8 @@
 
     <div v-else-if="!rows.length" class="card">
       <AppEmptyState
-        title="No registrations waiting"
-        description="Every student account has been reviewed. New sign-ups appear here automatically."
+        :title="$t('approvals.empty')"
+        :description="$t('approvals.emptyHint')"
       >
         <template #icon><AppIcon name="UserCheck" :size="28" /></template>
       </AppEmptyState>
@@ -30,22 +30,22 @@
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <h3 class="font-semibold text-slate-800">{{ row.full_name }}</h3>
-                <AppBadge label="pending" tone="amber" />
-                <AppBadge v-if="row.user && row.user.uses_google" label="Google" tone="blue" />
+                <AppBadge :label="$t('approvals.pending')" tone="amber" />
+                <AppBadge v-if="row.user && row.user.uses_google" :label="$t('approvals.google')" tone="blue" />
               </div>
               <p class="mt-0.5 text-xs text-slate-500">
                 {{ row.student_id }}<span v-if="row.user && row.user.email"> &middot; {{ row.user.email }}</span>
               </p>
-              <p class="mt-0.5 text-[11px] text-slate-400">Registered {{ timeAgo(row.created_at) }}</p>
+              <p class="mt-0.5 text-[11px] text-slate-400">{{ $t('approvals.registered') }} {{ timeAgo(row.created_at) }}</p>
             </div>
           </div>
 
           <div class="flex items-center gap-2">
             <AppButton variant="success" size="sm" :loading="busyId === row.id" @click="doApprove(row)">
-              <AppIcon name="UserCheck" :size="14" /> Approve
+              <AppIcon name="UserCheck" :size="14" /> {{ $t('approvals.approve') }}
             </AppButton>
             <AppButton variant="danger" size="sm" :disabled="busyId === row.id" @click="askReject(row)">
-              <AppIcon name="UserX" :size="14" /> Reject
+              <AppIcon name="UserX" :size="14" /> {{ $t('approvals.reject') }}
             </AppButton>
           </div>
         </div>
@@ -61,9 +61,9 @@
 
     <AppConfirmDialog
       v-model="confirmOpen"
-      title="Reject this registration?"
-      :message="target ? target.full_name + ' will not be able to sign in. You can still approve them later from the Students list.' : ''"
-      confirm-text="Reject"
+      :title="$t('approvals.rejectTitle')"
+      :message="target ? target.full_name + ' ' + $t('approvals.rejectBody') : ''"
+      :confirm-text="$t('approvals.reject')"
       danger
       :loading="busyId !== null"
       @confirm="doReject"
@@ -85,6 +85,7 @@ import { studentService } from '../../../services/studentService';
 import { useToast } from '../../../composables/useToast';
 import { apiError } from '../../../services/api';
 import { initials, timeAgo, capitalize } from '../../../utils/format';
+import { t } from '../../../i18n';
 
 const toast = useToast();
 const rows = ref([]);
@@ -95,25 +96,25 @@ const confirmOpen = ref(false);
 const target = ref(null);
 
 const subtitle = computed(() => {
-  if (loading.value) return 'Loading registrations...';
-  if (!rows.value.length) return 'No registrations waiting for approval';
+  if (loading.value) return t('approvals.loadingSubtitle');
+  if (!rows.value.length) return t('approvals.noneSubtitle');
   return rows.value.length === 1
-    ? '1 registration is waiting for your confirmation'
-    : rows.value.length + ' registrations are waiting for your confirmation';
+    ? t('approvals.oneSubtitle')
+    : rows.value.length + ' ' + t('approvals.manySubtitle');
 });
 
 function details(row) {
   return [
-    { label: 'Phone', value: row.user && row.user.phone },
-    { label: 'Gender', value: capitalize(row.gender) },
-    { label: 'Study status', value: (row.study_type || '').replace('_', ' + ') },
-    { label: 'University', value: row.university },
-    { label: 'Faculty', value: row.faculty },
-    { label: 'Major', value: row.major },
-    { label: 'Year', value: row.year_of_study },
-    { label: 'Workplace', value: row.workplace },
-    { label: 'Emergency contact', value: row.emergency_contact_name },
-    { label: 'Emergency phone', value: row.emergency_contact_phone },
+    { label: t('approvals.phone'), value: row.user && row.user.phone },
+    { label: t('auth.gender'), value: row.gender ? t('auth.' + row.gender, capitalize(row.gender)) : '' },
+    { label: t('approvals.studyStatus'), value: row.study_type ? t('studyType.' + row.study_type) : '' },
+    { label: t('approvals.university'), value: row.university },
+    { label: t('approvals.faculty'), value: row.faculty },
+    { label: t('approvals.major'), value: row.major },
+    { label: t('approvals.year'), value: row.year_of_study },
+    { label: t('approvals.workplace'), value: row.workplace },
+    { label: t('approvals.contact'), value: row.emergency_contact_name },
+    { label: t('approvals.contactPhone'), value: row.emergency_contact_phone },
   ];
 }
 

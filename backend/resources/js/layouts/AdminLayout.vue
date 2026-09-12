@@ -1,4 +1,4 @@
-<template><SidebarLayout :menu="adminMenu" role-label="Administrator" /></template>
+<template><SidebarLayout :menu="adminMenu" role-key="role.admin" /></template>
 
 <script setup>
 import SidebarLayout from '../components/common/SidebarLayout.vue';

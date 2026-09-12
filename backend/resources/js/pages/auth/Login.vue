@@ -1,8 +1,8 @@
 <template>
   <form class="space-y-4" @submit.prevent="submit">
     <div>
-      <h2 class="text-lg font-bold tracking-tight text-slate-800">Sign in</h2>
-      <p class="mt-0.5 text-xs text-slate-400">Welcome back - enter your details to continue</p>
+      <h2 class="text-lg font-bold tracking-tight text-slate-800">{{ $t('auth.signIn') }}</h2>
+      <p class="mt-0.5 text-xs text-slate-400">{{ $t('auth.signInSubtitle') }}</p>
     </div>
 
     <!-- Continue with Google -->
@@ -10,7 +10,7 @@
 
     <div class="relative">
       <div class="absolute inset-0 flex items-center"><span class="w-full border-t border-slate-200"></span></div>
-      <div class="relative flex justify-center"><span class="bg-white px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">or sign in with email</span></div>
+      <div class="relative flex justify-center"><span class="bg-white px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{{ $t('auth.orSignInWithEmail') }}</span></div>
     </div>
 
     <!-- Quick role switcher -->
@@ -24,7 +24,7 @@
         @click="fillDemo(d)"
       >
         <AppIcon :name="d.icon" :size="11" />
-        {{ d.role }}
+        {{ $t(d.key, d.role) }}
       </button>
     </div>
 
@@ -36,16 +36,16 @@
     </Transition>
 
     <div class="space-y-3">
-      <AppFloatInput v-model="form.email" type="email" icon="Envelope" label="Email address" autocomplete="email" :error="errors.email" />
-      <AppFloatInput v-model="form.password" type="password" icon="Lock" label="Password" autocomplete="current-password" :error="errors.password" />
+      <AppFloatInput v-model="form.email" type="email" icon="Envelope" :label="$t('auth.email')" autocomplete="email" :error="errors.email" />
+      <AppFloatInput v-model="form.password" type="password" icon="Lock" :label="$t('auth.password')" autocomplete="current-password" :error="errors.password" />
     </div>
 
     <div class="flex items-center justify-between">
       <label class="flex cursor-pointer select-none items-center gap-2 text-xs text-slate-600">
         <input v-model="form.remember" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-2 focus:ring-indigo-500/40" />
-        Remember me
+        {{ $t('auth.rememberMe') }}
       </label>
-      <router-link to="/forgot-password" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Forgot password?</router-link>
+      <router-link to="/forgot-password" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">{{ $t('auth.forgotPassword') }}</router-link>
     </div>
 
     <button
@@ -56,14 +56,14 @@
       <span class="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"></span>
       <AppIcon v-if="loading" name="Spinner" :size="15" spin />
       <template v-else>
-        Sign In
+        {{ $t('auth.signInButton') }}
         <AppIcon name="SignIn" :size="13" class="transition-transform duration-200 group-hover:translate-x-0.5" />
       </template>
     </button>
 
     <p class="text-center text-xs text-slate-500">
-      Don&apos;t have an account?
-      <router-link to="/register" class="font-semibold text-indigo-600 hover:text-indigo-700">Create one</router-link>
+      {{ $t('auth.noAccount') }}
+      <router-link to="/register" class="font-semibold text-indigo-600 hover:text-indigo-700">{{ $t('auth.createOne') }}</router-link>
     </p>
   </form>
 </template>
@@ -77,6 +77,7 @@ import AppIcon from '../../components/common/AppIcon.vue';
 import { useAuthStore } from '../../stores/auth';
 import { useToast } from '../../composables/useToast';
 import { apiError } from '../../services/api';
+import { t } from '../../i18n';
 
 const router = useRouter();
 const auth = useAuthStore();
@@ -91,9 +92,9 @@ function onGoogleBlocked(message) {
 }
 
 const demos = [
-  { role: 'Admin', icon: 'ShieldCheck', email: 'admin@dormpay.com' },
-  { role: 'Leader', icon: 'UserCog', email: 'leader1@dormpay.com' },
-  { role: 'Student', icon: 'GraduationCap', email: 'dara@dormpay.com' },
+  { key: 'role.admin', role: 'Admin', icon: 'ShieldCheck', email: 'admin@dormpay.com' },
+  { key: 'role.leader', role: 'Leader', icon: 'UserCog', email: 'leader1@dormpay.com' },
+  { key: 'role.student', role: 'Student', icon: 'GraduationCap', email: 'dara@dormpay.com' },
 ];
 
 function fillDemo(d) {
@@ -105,8 +106,8 @@ function fillDemo(d) {
 }
 
 function validate() {
-  errors.email = !form.email ? 'Please enter your email address.' : !/^[^@]+@[^@]+\.[^@]+$/.test(form.email) ? 'Please enter a valid email address.' : '';
-  errors.password = !form.password ? 'Please enter your password.' : '';
+  errors.email = !form.email ? t('auth.errEmailRequired') : !/^[^@]+@[^@]+\.[^@]+$/.test(form.email) ? t('auth.errEmail') : '';
+  errors.password = !form.password ? t('auth.errPasswordRequired') : '';
   return !errors.email && !errors.password;
 }
 
@@ -119,7 +120,7 @@ async function submit() {
     toast.success('Welcome back, ' + user.name + '!');
     router.push(user.role === 'admin' ? '/admin/dashboard' : user.role === 'leader' ? '/leader/dashboard' : '/student/dashboard');
   } catch (e) {
-    error.value = apiError(e, 'Invalid credentials. Please try again.');
+    error.value = apiError(e, t('auth.errCredentials'));
   } finally {
     loading.value = false;
   }

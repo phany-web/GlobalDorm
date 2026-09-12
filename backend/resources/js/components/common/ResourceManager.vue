@@ -10,7 +10,7 @@
     <div class="mb-4 flex flex-wrap items-center gap-2">
       <div class="relative flex-1 min-w-[180px] max-w-xs">
         <AppIcon name="Search" :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input v-model="search" class="input pl-9" :placeholder="'Search...'" />
+        <input v-model="search" class="input pl-9" :placeholder="$t('common.search')" />
       </div>
       <slot name="filters" />
     </div>
@@ -23,7 +23,7 @@
           <thead>
             <tr>
               <th v-for="col in columns" :key="col.key" :class="col.align === 'right' ? 'text-right' : ''">{{ col.label }}</th>
-              <th v-if="!readOnly" class="text-right">Actions</th>
+              <th v-if="!readOnly" class="text-right">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -46,7 +46,7 @@
         </table>
       </div>
       <AppSkeleton v-if="loading" class="p-6" :rows="4" />
-      <AppEmptyState v-else-if="!filtered.length" :title="'No ' + title.toLowerCase() + ' found'" />
+      <AppEmptyState v-else-if="!filtered.length" :title="$t('common.noData')" />
       <div v-else class="px-5 pb-4">
         <AppPagination :page="page" :last-page="lastPage" :total="filtered.length" @update:page="page = $event" />
       </div>
@@ -68,16 +68,16 @@
         <p v-if="saveError" class="text-rose-600 text-sm sm:col-span-2">{{ saveError }}</p>
       </form>
       <template #footer>
-        <AppButton variant="secondary" @click="showModal = false">Cancel</AppButton>
-        <AppButton :loading="saving" @click="save">{{ editing ? 'Save Changes' : 'Create' }}</AppButton>
+        <AppButton variant="secondary" @click="showModal = false">{{ $t('common.cancel') }}</AppButton>
+        <AppButton :loading="saving" @click="save">{{ editing ? $t('common.saveChanges') : $t('common.create') }}</AppButton>
       </template>
     </AppModal>
 
     <AppConfirmDialog
       v-model="showDelete"
-      title="Delete record?"
-      :message="'This will permanently delete this ' + singular.toLowerCase() + '.'"
-      confirm-text="Delete"
+      :title="$t('common.confirmDeleteTitle')"
+      :message="$t('common.confirmDeleteBody') + ' ' + singular.toLowerCase() + '.'"
+      :confirm-text="$t('common.delete')"
       :loading="deleting"
       @confirm="confirmDelete"
     />

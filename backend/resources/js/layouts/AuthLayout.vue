@@ -6,6 +6,12 @@
       <div class="blob blob-b"></div>
     </div>
 
+    <!-- theme + language -->
+    <div class="absolute right-3 top-3 z-20 flex items-center gap-2 sm:right-4 sm:top-4">
+      <AppThemeToggle />
+      <AppLocaleSwitch />
+    </div>
+
     <div class="relative z-10 flex min-h-screen flex-col items-center px-4 py-8">
       <!-- Compact centered box (fixed 400px, never fullscreen) -->
       <div class="my-auto w-full max-w-[45%] min-w-[20rem]">
@@ -19,7 +25,7 @@
         </div>
 
         <p class="mt-4 text-center text-[11px] text-slate-400">
-          &copy; {{ year }} DormPay &middot; Phnom Penh, Cambodia
+          &copy; {{ year }} DormPay &middot; {{ $t('layout.foundation') }}
         </p>
       </div>
     </div>
@@ -28,6 +34,8 @@
 
 <script setup>
 import AppLogo from '../components/common/AppLogo.vue';
+import AppThemeToggle from '../components/common/AppThemeToggle.vue';
+import AppLocaleSwitch from '../components/common/AppLocaleSwitch.vue';
 
 const year = new Date().getFullYear();
 </script>
@@ -46,4 +54,7 @@ const year = new Date().getFullYear();
   width: 320px; height: 320px; bottom: -120px; right: -90px; opacity: .4;
   background: radial-gradient(circle, #ddd6fe, transparent 70%);
 }
+
+/* dim the ambient blobs so they do not glare in dark mode */
+:global(.dark) .blob { opacity: .12; }
 </style>
