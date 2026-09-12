@@ -1,67 +1,72 @@
 <template>
-  <form class="space-y-5" @submit.prevent="submit">
+  <form class="space-y-4" @submit.prevent="submit">
     <div>
-      <h2 class="text-xl font-bold text-slate-800 tracking-tight">Create your account</h2>
-      <p class="text-sm text-slate-400 mt-0.5">Join DormPay student housing</p>
+      <h2 class="text-lg font-bold tracking-tight text-slate-800">Create your account</h2>
+      <p class="mt-0.5 text-xs text-slate-400">Join DormPay student housing</p>
     </div>
 
-    <div v-if="error" class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-      <AppIcon name="CircleExclamation" :size="14" class="mt-0.5 flex-shrink-0" />
+    <div v-if="error" class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
+      <AppIcon name="CircleExclamation" :size="13" class="mt-0.5 flex-shrink-0" />
       <span>{{ error }}</span>
     </div>
 
+    <!-- Account -->
     <section class="space-y-3">
       <h3 class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-        <AppIcon name="CircleUser" :size="12" /> Account
+        <AppIcon name="CircleUser" :size="11" /> Account
       </h3>
-      <div class="grid grid-cols-1 gap-3">
-        <AppInput v-model="form.full_name" label="Full name" icon="User" placeholder="Dara Sok" :error="errors.full_name" required />
-        <AppInput v-model="form.student_id" label="Student ID" icon="IdCard" placeholder="STU001" :error="errors.student_id" required />
-        <AppInput v-model="form.email" type="email" label="Email" icon="Envelope" placeholder="you@example.com" :error="errors.email" autocomplete="email" required />
-        <AppInput v-model="form.password" type="password" label="Password" icon="Lock" placeholder="At least 6 characters" :error="errors.password" autocomplete="new-password" required />
-      </div>
+      <AppFloatInput v-model="form.full_name" icon="User" label="Full name" :error="errors.full_name" />
+      <AppFloatInput v-model="form.student_id" icon="IdCard" label="Student ID" :error="errors.student_id" />
+      <AppFloatInput v-model="form.email" type="email" icon="Envelope" label="Email address" autocomplete="email" :error="errors.email" />
+      <AppFloatInput v-model="form.password" type="password" icon="Lock" label="Password" autocomplete="new-password" :error="errors.password" />
     </section>
 
+    <!-- Personal -->
     <section class="space-y-3 border-t border-slate-100 pt-4">
       <h3 class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-        <AppIcon name="User" :size="12" /> Personal
+        <AppIcon name="User" :size="11" /> Personal
       </h3>
-      <div class="grid grid-cols-1 gap-3">
-        <AppInput v-model="form.phone" label="Phone" icon="Phone" placeholder="+855 12 345 678" />
-        <AppSelect v-model="form.gender" label="Gender" :options="genders" required />
-      </div>
+      <AppFloatInput v-model="form.phone" icon="Phone" label="Phone number" />
+      <AppFloatSelect v-model="form.gender" icon="User" label="Gender" :options="genders" />
     </section>
 
+    <!-- Academic -->
     <section class="space-y-3 border-t border-slate-100 pt-4">
       <h3 class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-        <AppIcon name="GraduationCap" :size="12" /> Academic
+        <AppIcon name="GraduationCap" :size="11" /> Academic
       </h3>
-      <div class="grid grid-cols-1 gap-3">
-        <AppInput v-model="form.university" label="University" icon="School" placeholder="RUPP" />
-        <AppInput v-model="form.faculty" label="Faculty" placeholder="Engineering" />
-        <AppInput v-model="form.major" label="Major" placeholder="Computer Science" />
-        <AppInput v-model="form.year_of_study" label="Year of study" placeholder="Year 2" />
-        <AppSelect v-model="form.study_type" label="Study status" :options="studyTypes" />
-        <AppInput v-model="form.workplace" label="Workplace" placeholder="Optional" />
-      </div>
+      <AppFloatInput v-model="form.university" icon="School" label="University" />
+      <AppFloatInput v-model="form.faculty" icon="Building2" label="Faculty" />
+      <AppFloatInput v-model="form.major" icon="FileText" label="Major" />
+      <AppFloatInput v-model="form.year_of_study" icon="CalendarDay" label="Year of study" />
+      <AppFloatSelect v-model="form.study_type" icon="GraduationCap" label="Study status" :options="studyTypes" />
+      <AppFloatInput v-model="form.workplace" icon="BuildingUser" label="Workplace (optional)" />
     </section>
 
+    <!-- Emergency -->
     <section class="space-y-3 border-t border-slate-100 pt-4">
       <h3 class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-        <AppIcon name="Phone" :size="12" /> Emergency contact
+        <AppIcon name="Phone" :size="11" /> Emergency contact
       </h3>
-      <div class="grid grid-cols-1 gap-3">
-        <AppInput v-model="form.emergency_contact_name" label="Contact name" placeholder="Parent name" />
-        <AppInput v-model="form.emergency_contact_phone" label="Contact phone" placeholder="+855 99 000 000" />
-      </div>
+      <AppFloatInput v-model="form.emergency_contact_name" icon="User" label="Contact name" />
+      <AppFloatInput v-model="form.emergency_contact_phone" icon="Phone" label="Contact phone" />
     </section>
 
-    <div class="border-t border-slate-100 pt-4">
-      <AppButton native-type="submit" :loading="loading" block>
-        <AppIcon v-if="!loading" name="UserPlus" :size="14" />
-        {{ loading ? 'Creating account...' : 'Create Account' }}
-      </AppButton>
-      <p class="mt-3 text-center text-sm text-slate-500">
+    <div class="space-y-3 border-t border-slate-100 pt-4">
+      <button
+        type="submit"
+        :disabled="loading"
+        class="group relative flex h-11 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-sm font-semibold text-white shadow-md shadow-indigo-600/25 transition-all duration-200 hover:shadow-lg hover:shadow-indigo-600/40 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <span class="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"></span>
+        <AppIcon v-if="loading" name="Spinner" :size="15" spin />
+        <template v-else>
+          Create Account
+          <AppIcon name="UserPlus" :size="13" />
+        </template>
+      </button>
+
+      <p class="text-center text-xs text-slate-500">
         Already have an account?
         <router-link to="/login" class="font-semibold text-indigo-600 hover:text-indigo-700">Sign in</router-link>
       </p>
@@ -72,9 +77,8 @@
 <script setup>
 import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import AppInput from '../../components/ui/AppInput.vue';
-import AppSelect from '../../components/ui/AppSelect.vue';
-import AppButton from '../../components/ui/AppButton.vue';
+import AppFloatInput from '../../components/forms/AppFloatInput.vue';
+import AppFloatSelect from '../../components/forms/AppFloatSelect.vue';
 import AppIcon from '../../components/common/AppIcon.vue';
 import { useAuthStore } from '../../stores/auth';
 import { useToast } from '../../composables/useToast';
