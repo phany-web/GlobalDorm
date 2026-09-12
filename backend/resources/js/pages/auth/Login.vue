@@ -1,13 +1,13 @@
 <template>
-  <form class="space-y-5" @submit.prevent="submit">
+  <form class="space-y-4" @submit.prevent="submit">
     <div>
-      <h2 class="text-2xl font-bold text-white tracking-tight">Welcome back</h2>
-      <p class="text-sm text-slate-400 mt-1">Sign in to continue to your dashboard</p>
+      <h2 class="text-xl font-bold text-slate-800 tracking-tight">Welcome back</h2>
+      <p class="text-sm text-slate-400 mt-0.5">Sign in to continue to your dashboard</p>
     </div>
 
     <Transition name="fade">
-      <div v-if="error" class="flex items-start gap-2.5 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm rounded-xl p-3.5">
-        <AppIcon name="CircleExclamation" :size="15" class="mt-0.5 flex-shrink-0" />
+      <div v-if="error" class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+        <AppIcon name="CircleExclamation" :size="14" class="mt-0.5 flex-shrink-0" />
         <span>{{ error }}</span>
       </div>
     </Transition>
@@ -26,7 +26,7 @@
     <div>
       <div class="flex items-center justify-between mb-1.5">
         <label class="label !mb-0" for="login-password">Password</label>
-        <router-link to="/forgot-password" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition-colors">Forgot password?</router-link>
+        <router-link to="/forgot-password" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Forgot password?</router-link>
       </div>
       <AppInput
         id="login-password"
@@ -40,24 +40,20 @@
       />
     </div>
 
-    <label class="flex items-center gap-2.5 text-sm text-slate-300 cursor-pointer select-none">
-      <input
-        v-model="form.remember"
-        type="checkbox"
-        class="w-4 h-4 rounded border-white/20 bg-white/5 text-indigo-500 focus:ring-2 focus:ring-indigo-500/40"
-      />
+    <label class="flex items-center gap-2.5 text-sm text-slate-600 cursor-pointer select-none">
+      <input v-model="form.remember" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-2 focus:ring-indigo-500/40" />
       Keep me signed in
     </label>
 
-    <AppButton native-type="submit" :loading="loading" block size="lg">
-      <AppIcon v-if="!loading" name="SignIn" :size="15" />
+    <AppButton native-type="submit" :loading="loading" block>
+      <AppIcon v-if="!loading" name="SignIn" :size="14" />
       {{ loading ? 'Signing in...' : 'Sign In' }}
     </AppButton>
 
     <div class="flex items-center gap-3 pt-1">
-      <span class="flex-1 h-px bg-white/10"></span>
-      <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-[0.18em]">Demo accounts</span>
-      <span class="flex-1 h-px bg-white/10"></span>
+      <span class="flex-1 h-px bg-slate-200"></span>
+      <span class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Demo accounts</span>
+      <span class="flex-1 h-px bg-slate-200"></span>
     </div>
 
     <div class="grid grid-cols-3 gap-2">
@@ -65,18 +61,18 @@
         v-for="d in demos"
         :key="d.role"
         type="button"
-        class="group relative overflow-hidden flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] py-3 text-[11px] font-semibold text-slate-400 transition-all hover:border-white/25 hover:bg-white/[0.07] hover:text-white"
+        class="group relative overflow-hidden flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 text-[11px] font-semibold text-slate-500 transition-all hover:border-slate-300 hover:shadow-sm"
         @click="fillDemo(d)"
       >
         <span class="absolute inset-x-0 top-0 h-0.5" :class="accent[d.accent].bar"></span>
-        <AppIcon :name="d.icon" :size="16" :class="[accent[d.accent].icon, 'transition-transform group-hover:scale-110']" />
+        <AppIcon :name="d.icon" :size="15" :class="[accent[d.accent].icon, 'transition-transform group-hover:scale-110']" />
         {{ d.role }}
       </button>
     </div>
 
-    <p class="text-center text-sm text-slate-400 pt-1">
+    <p class="pt-1 text-center text-sm text-slate-500">
       Don&apos;t have an account?
-      <router-link to="/register" class="text-indigo-400 font-semibold hover:text-indigo-300 transition-colors">Create one</router-link>
+      <router-link to="/register" class="font-semibold text-indigo-600 hover:text-indigo-700">Create one</router-link>
     </p>
   </form>
 </template>
@@ -107,9 +103,9 @@ const demos = [
 ];
 
 const accent = {
-  indigo: { bar: 'bg-indigo-400/80', icon: 'text-indigo-300' },
-  amber: { bar: 'bg-amber-400/80', icon: 'text-amber-300' },
-  emerald: { bar: 'bg-emerald-400/80', icon: 'text-emerald-300' },
+  indigo: { bar: 'bg-indigo-500', icon: 'text-indigo-500' },
+  amber: { bar: 'bg-amber-500', icon: 'text-amber-500' },
+  emerald: { bar: 'bg-emerald-500', icon: 'text-emerald-500' },
 };
 
 function fillDemo(d) {
