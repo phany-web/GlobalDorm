@@ -1,0 +1,133 @@
+<?php
+
+use App\Http\Controllers\Api\AnnouncementController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BedController;
+use App\Http\Controllers\Api\BillController;
+use App\Http\Controllers\Api\BuildingController;
+use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DocumentController;
+use App\Http\Controllers\Api\DormController;
+use App\Http\Controllers\Api\FloorController;
+use App\Http\Controllers\Api\LeaderController;
+use App\Http\Controllers\Api\MaintenanceController;
+use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\RoomController;
+use App\Http\Controllers\Api\SettingController;
+use App\Http\Controllers\Api\StudentController;
+use Illuminate\Support\Facades\Route;
+
+// Public routes
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
+
+// Protected routes
+Route::middleware('auth:sanctum')->group(function () {
+    // Auth
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/me', [AuthController::class, 'me']);
+
+    // Dashboard
+    Route::get('/dashboard/admin', [DashboardController::class, 'admin'])->middleware('role:admin');
+    Route::get('/dashboard/leader', [DashboardController::class, 'leader'])->middleware('role:leader');
+    Route::get('/dashboard/student', [DashboardController::class, 'student'])->middleware('role:student');
+
+    // Dorms (admin only for write, all authenticated can read)
+    Route::get('/dorms', [DormController::class, 'index']);
+    Route::get('/dorms/{dorm}', [DormController::class, 'show']);
+    Route::middleware('role:admin')->group(function () {
+        Route::post('/dorms', [DormController::class, 'store']);
+        Route::put('/dorms/{dorm}', [DormController::class, 'update']);
+        Route::delete('/dorms/{dorm}', [DormController::class, 'destroy']);
+
+        Route::get('/buildings', [BuildingController::class, 'index']);
+        Route::post('/buildings', [BuildingController::class, 'store']);
+        Route::get('/buildings/{building}', [BuildingController::class, 'show']);
+        Route::put('/buildings/{building}', [BuildingController::class, 'update']);
+        Route::delete('/buildings/{building}', [BuildingController::class, 'destroy']);
+
+        Route::get('/floors', [FloorController::class, 'index']);
+        Route::post('/floors', [FloorController::class, 'store']);
+        Route::get('/floors/{floor}', [FloorController::class, 'show']);
+        Route::put('/floors/{floor}', [FloorController::class, 'update']);
+        Route::delete('/floors/{floor}', [FloorController::class, 'destroy']);
+
+        Route::get('/rooms', [RoomController::class, 'index']);
+        Route::post('/rooms', [RoomController::class, 'store']);
+        Route::get('/rooms/{room}', [RoomController::class, 'show']);
+        Route::put('/rooms/{room}', [RoomController::class, 'update']);
+        Route::delete('/rooms/{room}', [RoomController::class, 'destroy']);
+
+        Route::get('/beds', [BedController::class, 'index']);
+        Route::post('/beds', [BedController::class, 'store']);
+        Route::get('/beds/{bed}', [BedController::class, 'show']);
+        Route::put('/beds/{bed}', [BedController::class, 'update']);
+        Route::delete('/beds/{bed}', [BedController::class, 'destroy']);
+
+        // Students
+        Route::get('/students', [StudentController::class, 'index']);
+        Route::post('/students', [StudentController::class, 'store']);
+        Route::get('/students/{student}', [StudentController::class, 'show']);
+        Route::put('/students/{student}', [StudentController::class, 'update']);
+        Route::delete('/students/{student}', [StudentController::class, 'destroy']);
+
+        // Leaders
+        Route::get('/leaders', [LeaderController::class, 'index']);
+        Route::post('/leaders', [LeaderController::class, 'store']);
+        Route::get('/leaders/{user}', [LeaderController::class, 'show']);
+        Route::put('/leaders/{user}', [LeaderController::class, 'update']);
+        Route::delete('/leaders/{user}', [LeaderController::class, 'destroy']);
+
+        // Bills & payments: admin-only write operations
+        Route::post('/bills', [BillController::class, 'store']);
+        Route::put('/bills/{bill}', [BillController::class, 'update']);
+        Route::delete('/bills/{bill}', [BillController::class, 'destroy']);
+
+        Route::put('/payments/{payment}', [PaymentController::class, 'update']);
+        Route::delete('/payments/{payment}', [PaymentController::class, 'destroy']);
+
+        // Settings
+        Route::get('/settings', [SettingController::class, 'index']);
+        Route::post('/settings', [SettingController::class, 'store']);
+        Route::put('/settings/{setting}', [SettingController::class, 'update']);
+        Route::delete('/settings/{setting}', [SettingController::class, 'destroy']);
+
+    });
+
+    // Bills & payments: readable by any authenticated user; students can pay their own bills
+    // (ownership enforced in PaymentController)
+    Route::get('/bills', [BillController::class, 'index']);
+    Route::get('/bills/{bill}', [BillController::class, 'show']);
+    Route::get('/payments', [PaymentController::class, 'index']);
+    Route::post('/payments', [PaymentController::class, 'store']);
+    Route::get('/payments/{payment}', [PaymentController::class, 'show']);
+
+    // Maintenance (students can create, leaders/admin can update)
+    Route::get('/maintenance', [MaintenanceController::class, 'index']);
+    Route::post('/maintenance', [MaintenanceController::class, 'store']);
+    Route::get('/maintenance/{maintenanceRequest}', [MaintenanceController::class, 'show']);
+    Route::put('/maintenance/{maintenanceRequest}', [MaintenanceController::class, 'update']);
+    Route::delete('/maintenance/{maintenanceRequest}', [MaintenanceController::class, 'destroy']);
+
+    // Announcements
+    Route::get('/announcements', [AnnouncementController::class, 'index']);
+    Route::post('/announcements', [AnnouncementController::class, 'store']);
+    Route::get('/announcements/{announcement}', [AnnouncementController::class, 'show']);
+    Route::put('/announcements/{announcement}', [AnnouncementController::class, 'update']);
+    Route::delete('/announcements/{announcement}', [AnnouncementController::class, 'destroy']);
+
+    // Documents
+    Route::get('/documents', [DocumentController::class, 'index']);
+    Route::post('/documents', [DocumentController::class, 'store']);
+    Route::get('/documents/{document}', [DocumentController::class, 'show']);
+    Route::get('/documents/{document}/download', [DocumentController::class, 'download']);
+    Route::put('/documents/{document}', [DocumentController::class, 'update']);
+    Route::delete('/documents/{document}', [DocumentController::class, 'destroy']);
+
+    // Notifications
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+    Route::put('/notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
+});

@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Models\Student;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+
+class AuthController extends Controller
+{
+    public function login(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
+        ]);
+
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user || !Hash::check($request->password, $user->password)) {
+            throw ValidationException::withMessages([
+                'email' => ['The provided credentials are incorrect.'],
+            ]);
+        }
+
+        $token = $user->createToken('dormpay-token')->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'user' => $this->userData($user),
+        ]);
+    }
+
+    public function register(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users',
+            'password' => 'required|min:6',
+            'phone' => 'nullable|string',
+            'student_id' => 'required|string|unique:students',
+            'full_name' => 'required|string|max:255',
+            'gender' => 'required|in:male,female',
+            'university' => 'nullable|string',
+            'faculty' => 'nullable|string',
+            'major' => 'nullable|string',
+            'year_of_study' => 'nullable|string',
+            'study_type' => 'nullable|in:study,work,work_study',
+            'workplace' => 'nullable|string',
+            'position' => 'nullable|string',
+            'emergency_contact_name' => 'nullable|string',
+            'emergency_contact_phone' => 'nullable|string',
+        ]);
+
+        $user = User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => $request->password,
+            'role' => 'student',
+            'phone' => $request->phone,
+        ]);
+
+        $student = Student::create([
+            'user_id' => $user->id,
+            'student_id' => $request->student_id,
+            'full_name' => $request->full_name,
+            'gender' => $request->gender,
+            'university' => $request->university,
+            'faculty' => $request->faculty,
+            'major' => $request->major,
+            'year_of_study' => $request->year_of_study,
+            'study_type' => $request->study_type ?? 'study',
+            'workplace' => $request->workplace,
+            'position' => $request->position,
+            'emergency_contact_name' => $request->emergency_contact_name,
+            'emergency_contact_phone' => $request->emergency_contact_phone,
+            'check_in_date' => now(),
+            'status' => 'active',
+        ]);
+
+        $token = $user->createToken('dormpay-token')->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'user' => $this->userData($user),
+        ], 201);
+    }
+
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json(['message' => 'Logged out successfully']);
+    }
+
+    public function me(Request $request)
+    {
+        return response()->json([
+            'user' => $this->userData($request->user()),
+        ]);
+    }
+
+    private function userData(User $user)
+    {
+        $data = [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role,
+            'phone' => $user->phone,
+            'photo' => $user->photo,
+        ];
+
+        if ($user->role === 'student') {
+            $student = $user->student()->with(['bed.room.floor.building.dorm'])->first();
+            if ($student) {
+                $data['student'] = $student;
+            }
+        }
+
+        if ($user->role === 'leader') {
+            $data['floors'] = $user->floors()->with(['building.dorm'])->get();
+        }
+
+        return $data;
+    }
+}

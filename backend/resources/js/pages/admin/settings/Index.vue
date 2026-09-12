@@ -1,0 +1,99 @@
+<template>
+  <div class="max-w-3xl">
+    <AppPageHeader title="Settings" subtitle="General, currency, billing and system preferences" />
+
+    <AppErrorState v-if="error" @retry="load" />
+    <AppLoading v-else-if="loading" />
+
+    <div v-else class="space-y-5">
+      <AppCard title="General Settings">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <AppInput v-model="model.dorm_name" label="Dormitory Name" />
+          <AppSelect v-model="model.currency" label="Default Currency" :options="currencyOptions" />
+        </div>
+      </AppCard>
+
+      <AppCard title="Billing Settings">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <AppInput v-model="model.khr_exchange_rate" type="number" label="KHR Exchange Rate (per 1 USD)" hint="Default 4100 KHR" />
+          <AppInput v-model="model.electricity_rate" type="number" step="0.01" label="Electricity Rate (USD/unit)" />
+          <AppInput v-model="model.water_rate" type="number" step="0.01" label="Water Rate (USD)" />
+          <AppInput v-model="model.internet_fee" type="number" step="0.01" label="Internet Fee (USD)" />
+          <AppInput v-model="model.cleaning_fee" type="number" step="0.01" label="Cleaning Fee (USD)" />
+          <AppInput v-model="model.late_fee_per_day" type="number" step="0.01" label="Late Fee Per Day (USD)" />
+        </div>
+        <div class="mt-4 p-3 bg-indigo-50 rounded-xl text-sm text-indigo-700">
+          Preview: $80.00 = {{ previewKhr }} KHR
+        </div>
+      </AppCard>
+
+      <AppCard title="System Settings">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <AppInput v-model="model.timezone" label="Timezone" hint="Default: Asia/Phnom_Penh" />
+          <AppSelect v-model="model.language" label="Language" :options="languageOptions" />
+        </div>
+      </AppCard>
+
+      <div class="flex justify-end gap-2">
+        <AppButton variant="secondary" @click="load">Reset</AppButton>
+        <AppButton :loading="saving" @click="save">Save Settings</AppButton>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, computed, onMounted } from 'vue';
+import AppPageHeader from '../../../components/common/AppPageHeader.vue';
+import AppCard from '../../../components/ui/AppCard.vue';
+import AppInput from '../../../components/ui/AppInput.vue';
+import AppSelect from '../../../components/ui/AppSelect.vue';
+import AppButton from '../../../components/ui/AppButton.vue';
+import AppLoading from '../../../components/ui/AppLoading.vue';
+import AppErrorState from '../../../components/ui/AppErrorState.vue';
+import { settingService } from '../../../services/settingService';
+import { useToast } from '../../../composables/useToast';
+import { apiError } from '../../../services/api';
+import { formatMoney, usdToKhr, setKhrRate } from '../../../utils/format';
+
+const currencyOptions = [{ value: 'USD', label: 'USD ($)' }, { value: 'KHR', label: 'KHR (riel)' }];
+const languageOptions = [{ value: 'en', label: 'English' }, { value: 'km', label: 'Khmer' }];
+const loading = ref(true);
+const saving = ref(false);
+const error = ref('');
+const items = ref([]);
+const toast = useToast();
+
+const model = reactive({
+  dorm_name: 'DormPay Student Housing', currency: 'USD', khr_exchange_rate: 4100,
+  electricity_rate: 0.25, water_rate: 5, internet_fee: 10, cleaning_fee: 5, late_fee_per_day: 1,
+  timezone: 'Asia/Phnom_Penh', language: 'en',
+});
+
+const previewKhr = computed(() => formatMoney(usdToKhr(80), 'KHR'));
+
+async function load() {
+  loading.value = true; error.value = '';
+  try {
+    const r = await settingService.list();
+    items.value = r.data.data || r.data || [];
+    items.value.forEach((s) => { if (model[s.key] !== undefined) model[s.key] = s.value; });
+    setKhrRate(model.khr_exchange_rate);
+  } catch (e) { error.value = e; } finally { loading.value = false; }
+}
+
+async function save() {
+  saving.value = true;
+  try {
+    for (const key of Object.keys(model)) {
+      const existing = items.value.find((s) => s.key === key);
+      const value = String(model[key]);
+      if (existing) await settingService.update(existing.id, { key, value, group: 'general' });
+      else { const r = await settingService.create({ key, value, group: 'general' }); const created = r.data.data || r.data; items.value.push(created); }
+    }
+    setKhrRate(model.khr_exchange_rate);
+    toast.success('Settings saved');
+  } catch (e) { toast.error(apiError(e)); } finally { saving.value = false; }
+}
+onMounted(load);
+</script>

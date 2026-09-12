@@ -1,0 +1,96 @@
+<template>
+  <div class="min-h-screen bg-slate-100 lg:flex">
+    <aside
+      :class="open ? 'translate-x-0' : '-translate-x-full'"
+      class="fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-300 flex flex-col transition-transform lg:static lg:translate-x-0 lg:flex-shrink-0"
+    >
+      <div class="flex items-center gap-2.5 px-5 h-16 border-b border-white/5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center font-bold text-white text-sm">DP</div>
+        <div>
+          <div class="font-bold text-white leading-tight">DormPay</div>
+          <div class="text-[10px] text-slate-500 uppercase tracking-widest">{{ roleLabel }}</div>
+        </div>
+      </div>
+      <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
+        <router-link
+          v-for="item in menu"
+          :key="item.to"
+          :to="item.to"
+          class="nav-link"
+          :class="isActive(item.to) ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-950/40' : 'text-slate-400 hover:bg-white/5 hover:text-white'"
+        >
+          <AppIcon :name="item.icon" :size="18" />
+          <span>{{ item.label }}</span>
+        </router-link>
+      </nav>
+      <div class="p-3 border-t border-white/5">
+        <button class="nav-link w-full text-slate-400 hover:bg-rose-500/10 hover:text-rose-300" @click="logout">
+          <AppIcon name="LogOut" :size="18" /> <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <div v-if="open" class="fixed inset-0 bg-black/50 z-30 lg:hidden" @click="open = false"></div>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <button class="lg:hidden text-slate-500" @click="open = true"><AppIcon name="Menu" :size="22" /></button>
+          <div>
+            <h1 class="text-base font-bold text-slate-800 leading-tight">{{ pageTitle }}</h1>
+            <p class="text-[11px] text-slate-400 hidden sm:block">DormPay - Student Housing</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <router-link v-if="notificationsTo" :to="notificationsTo" class="relative w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+            <AppIcon name="Bell" :size="18" />
+            <span v-if="unread > 0" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">{{ unread > 9 ? '9+' : unread }}</span>
+          </router-link>
+          <div class="flex items-center gap-2">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white flex items-center justify-center text-xs font-bold">{{ initials(auth.user && auth.user.name) }}</div>
+            <div class="hidden sm:block text-left">
+              <div class="text-[13px] font-semibold text-slate-700 leading-tight">{{ auth.user && auth.user.name }}</div>
+              <div class="text-[11px] text-slate-400 capitalize">{{ auth.role }}</div>
+            </div>
+          </div>
+        </div>
+      </header>
+      <main class="flex-1 p-4 sm:p-6"><router-view /></main>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import AppIcon from './AppIcon.vue';
+import { useAuthStore } from '../../stores/auth';
+import { useNotificationStore } from '../../stores/notification';
+import { initials } from '../../utils/format';
+import api from '../../services/api';
+
+const props = defineProps({
+  menu: { type: Array, required: true },
+  roleLabel: { type: String, default: '' },
+  notificationsTo: { type: String, default: '' },
+});
+
+const auth = useAuthStore();
+const route = useRoute();
+const router = useRouter();
+const open = ref(false);
+const unread = ref(0);
+const pageTitle = computed(() => route.meta.title || 'DormPay');
+
+function isActive(to) { return route.path === to || route.path.startsWith(to + '/'); }
+
+async function logout() { await auth.logout(); router.push('/login'); }
+
+watch(() => route.path, () => { open.value = false; });
+
+onMounted(async () => {
+  if (props.notificationsTo) {
+    try { const { data } = await api.get('/notifications/unread-count'); unread.value = data.unread_count || 0; } catch (e) {}
+  }
+});
+</script>

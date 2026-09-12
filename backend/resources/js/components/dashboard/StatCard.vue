@@ -1,0 +1,33 @@
+<template>
+  <div class="card p-5 flex items-start gap-4">
+    <div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" :class="iconClass">
+      <slot name="icon"><span class="text-lg">{{ icon }}</span></slot>
+    </div>
+    <div class="min-w-0">
+      <p class="text-xs font-medium text-slate-400 uppercase tracking-wide">{{ label }}</p>
+      <p class="text-2xl font-bold text-slate-800 mt-0.5">{{ value }}</p>
+      <p v-if="hint" class="text-xs text-slate-400 mt-0.5">{{ hint }}</p>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed } from 'vue';
+
+const props = defineProps({
+  label: { type: String, required: true },
+  value: [String, Number],
+  hint: { type: String, default: '' },
+  icon: { type: String, default: '\u{1F4CA}' },
+  tone: { type: String, default: 'indigo' },
+});
+
+const iconClass = computed(() => ({
+  indigo: 'bg-indigo-50 text-indigo-600',
+  emerald: 'bg-emerald-50 text-emerald-600',
+  sky: 'bg-sky-50 text-sky-600',
+  rose: 'bg-rose-50 text-rose-600',
+  amber: 'bg-amber-50 text-amber-600',
+  violet: 'bg-violet-50 text-violet-600',
+}[props.tone] || 'bg-indigo-50 text-indigo-600'));
+</script>

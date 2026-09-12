@@ -1,0 +1,62 @@
+import { defineStore } from 'pinia';
+import { authService } from '../services/authService';
+
+export const useAuthStore = defineStore('auth', {
+  state: () => ({
+    user: JSON.parse(localStorage.getItem('dormpay_user') || 'null'),
+    token: localStorage.getItem('dormpay_token') || null,
+    loading: false,
+  }),
+  getters: {
+    isAuthenticated: (s) => !!s.token,
+    role: (s) => (s.user ? s.user.role : null),
+    isAdmin: (s) => s.user && s.user.role === 'admin',
+    isLeader: (s) => s.user && s.user.role === 'leader',
+    isStudent: (s) => s.user && s.user.role === 'student',
+    homeRoute: (s) => (s.user && s.user.role === 'admin' ? '/admin/dashboard' : s.user && s.user.role === 'leader' ? '/leader/dashboard' : '/student/dashboard'),
+  },
+  actions: {
+    setAuth(token, user) {
+      this.token = token;
+      this.user = user;
+      localStorage.setItem('dormpay_token', token);
+      localStorage.setItem('dormpay_user', JSON.stringify(user));
+      localStorage.setItem('dormpay_role', user.role);
+    },
+    async login(email, password) {
+      this.loading = true;
+      try {
+        const { data } = await authService.login({ email, password });
+        this.setAuth(data.token, data.user);
+        return data.user;
+      } finally {
+        this.loading = false;
+      }
+    },
+    async register(payload) {
+      this.loading = true;
+      try {
+        const { data } = await authService.register(payload);
+        this.setAuth(data.token, data.user);
+        return data.user;
+      } finally {
+        this.loading = false;
+      }
+    },
+    async fetchMe() {
+      const { data } = await authService.me();
+      this.user = data.user;
+      localStorage.setItem('dormpay_user', JSON.stringify(data.user));
+      localStorage.setItem('dormpay_role', data.user.role);
+      return data.user;
+    },
+    async logout() {
+      try { await authService.logout(); } catch (e) {}
+      this.token = null;
+      this.user = null;
+      localStorage.removeItem('dormpay_token');
+      localStorage.removeItem('dormpay_user');
+      localStorage.removeItem('dormpay_role');
+    },
+  },
+});
