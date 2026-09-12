@@ -16,7 +16,7 @@
         :autocomplete="autocomplete"
         :disabled="disabled"
         placeholder=" "
-        class="h-[56px] w-full rounded-xl border bg-white pl-11 pr-11 pt-5 pb-1.5 text-sm text-slate-800 outline-none transition-all duration-200"
+        class="h-[50px] w-full rounded-xl border bg-white pl-10 pr-10 pt-[17px] pb-1 text-sm text-slate-800 outline-none transition-all duration-200"
         :class="inputClass"
         @focus="focused = true"
         @blur="focused = false"
