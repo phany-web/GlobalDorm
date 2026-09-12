@@ -98,3 +98,24 @@ GET  /api/notifications  PUT /api/notifications/{id}/read  POST /api/notificatio
 - **Currency:** payments can be recorded in USD or KHR; KHR amounts are converted to USD via an exchange rate (stored per payment).
 - **Timezone:** Asia/Bangkok (UTC+7).
 - **Security:** role middleware (`auth:sanctum` + `role:admin|leader|student`), students can only view/pay their own bills and only submit maintenance for their own room.
+
+## 🔁 Git automation
+
+Work is never left uncommitted or unpushed.
+
+**Auto-push** — a `post-commit` hook pushes every commit to `origin/main`,
+so `git push` is never needed:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/install-hooks.ps1   # (re)install
+Remove-Item .git/hooks/post-commit                                   # uninstall
+```
+
+**Auto-commit** — a watcher commits changes once they go quiet; the hook then pushes:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/autocommit.ps1          # watch (Ctrl+C to stop)
+powershell -ExecutionPolicy Bypass -File scripts/autocommit.ps1 -Once    # one pass, then exit
+```
+
+See [`scripts/README.md`](scripts/README.md) for every option.
