@@ -1,6 +1,6 @@
 <template>
   <ResourceManager
-    title="Rooms" singular="Room" create-label="+ Add Room"
+    title="Rooms" singular="Room" create-label="Add Room"
     :columns="columns" :fields="fields"
     :fetch-fn="fetchFn" :create-fn="createFn" :update-fn="updateFn" :delete-fn="deleteFn"
     :search-keys="['room_number', 'code']"

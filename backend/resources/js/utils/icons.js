@@ -7,7 +7,7 @@ import {
   faCircleUser, faLocationDot, faCalendar, faCalendarDay, faShieldHalved, faGlobe, faFilter,
   faArrowsRotate, faDroplet, faBolt, faWifi, faWandMagicSparkles, faDollarSign, faWallet,
   faCircleInfo, faTriangleExclamation, faCircleCheck, faCircleXmark, faBan, faMoneyBillWave, faEnvelopeOpenText,
-  faCircleNotch, faUpload,
+  faCircleNotch, faUpload, faEnvelope, faLock, faPhone, faIdCard, faUserPlus, faArrowRightToBracket, faPaperPlane, faCircleExclamation, faSchool,
 } from '@fortawesome/free-solid-svg-icons';
 
 export const icons = {
@@ -74,7 +74,16 @@ export const icons = {
   MoneyBillWave: faMoneyBillWave,
   EnvelopeOpenText: faEnvelopeOpenText,
   Spinner: faCircleNotch,
-  Upload: faUpload, faUpload,
+  Upload: faUpload,
+  Envelope: faEnvelope,
+  Lock: faLock,
+  Phone: faPhone,
+  IdCard: faIdCard,
+  UserPlus: faUserPlus,
+  SignIn: faArrowRightToBracket,
+  PaperPlane: faPaperPlane,
+  CircleExclamation: faCircleExclamation,
+  School: faSchool, faUpload,
 };
 
 export const logoIcon = faBuildingUser;

@@ -104,7 +104,7 @@ const props = defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },
   singular: { type: String, default: 'Item' },
-  createLabel: { type: String, default: '+ Add' },
+  createLabel: { type: String, default: 'Add' },
   columns: { type: Array, required: true },
   fields: { type: Array, default: () => [] },
   fetchFn: { type: Function, required: true },

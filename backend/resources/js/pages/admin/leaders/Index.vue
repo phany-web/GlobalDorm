@@ -1,6 +1,6 @@
 <template>
   <ResourceManager
-    title="Leaders" singular="Leader" create-label="+ Add Leader"
+    title="Leaders" singular="Leader" create-label="Add Leader"
     :columns="columns" :fields="fields"
     :fetch-fn="fetchFn" :create-fn="createFn" :update-fn="updateFn" :delete-fn="deleteFn"
     :search-keys="['name', 'email', 'phone']"

@@ -1,7 +1,7 @@
 <template>
   <div>
     <ResourceManager
-      title="Students" singular="Student" create-label="+ Add Student"
+      title="Students" singular="Student" create-label="Add Student"
       :columns="columns" :fields="fields" has-show
       :fetch-fn="fetchFn" :create-fn="createFn" :update-fn="updateFn" :delete-fn="deleteFn"
       :search-keys="['full_name', 'student_id', 'university', 'major']"
