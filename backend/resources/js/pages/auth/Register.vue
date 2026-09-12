@@ -14,7 +14,7 @@
       <h3 class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
         <AppIcon name="CircleUser" :size="12" /> Account
       </h3>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 gap-3">
         <AppInput v-model="form.full_name" label="Full name" icon="User" placeholder="Dara Sok" :error="errors.full_name" required />
         <AppInput v-model="form.student_id" label="Student ID" icon="IdCard" placeholder="STU001" :error="errors.student_id" required />
         <AppInput v-model="form.email" type="email" label="Email" icon="Envelope" placeholder="you@example.com" :error="errors.email" autocomplete="email" required />
@@ -26,7 +26,7 @@
       <h3 class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
         <AppIcon name="User" :size="12" /> Personal
       </h3>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 gap-3">
         <AppInput v-model="form.phone" label="Phone" icon="Phone" placeholder="+855 12 345 678" />
         <AppSelect v-model="form.gender" label="Gender" :options="genders" required />
       </div>
@@ -36,7 +36,7 @@
       <h3 class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
         <AppIcon name="GraduationCap" :size="12" /> Academic
       </h3>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 gap-3">
         <AppInput v-model="form.university" label="University" icon="School" placeholder="RUPP" />
         <AppInput v-model="form.faculty" label="Faculty" placeholder="Engineering" />
         <AppInput v-model="form.major" label="Major" placeholder="Computer Science" />
@@ -50,7 +50,7 @@
       <h3 class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
         <AppIcon name="Phone" :size="12" /> Emergency contact
       </h3>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 gap-3">
         <AppInput v-model="form.emergency_contact_name" label="Contact name" placeholder="Parent name" />
         <AppInput v-model="form.emergency_contact_phone" label="Contact phone" placeholder="+855 99 000 000" />
       </div>
