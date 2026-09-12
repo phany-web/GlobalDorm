@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -21,18 +22,26 @@ class User extends Authenticatable
         'phone',
         'photo',
         'google_id',
+        'approval_status',
+        'approved_at',
+        'approved_by',
     ];
 
     protected $hidden = [
         'password',
         'remember_token',
+        'google_id',
     ];
+
+    /** Always sent to the SPA so it can label Google accounts. */
+    protected $appends = ['uses_google'];
 
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'approved_at' => 'datetime',
         ];
     }
 
@@ -56,6 +65,61 @@ class User extends Authenticatable
     public function usesGoogle(): bool
     {
         return !empty($this->google_id);
+    }
+
+    /**
+     * Serialised as `uses_google` (the raw google_id stays hidden).
+     */
+    public function getUsesGoogleAttribute(): bool
+    {
+        return $this->usesGoogle();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Admin approval
+    |--------------------------------------------------------------------------
+    | Self-registered students are created as "pending" and cannot sign in
+    | until an admin confirms them.
+    */
+
+    public function isApproved(): bool
+    {
+        return $this->approval_status === 'approved';
+    }
+
+    public function isPending(): bool
+    {
+        return $this->approval_status === 'pending';
+    }
+
+    public function isRejected(): bool
+    {
+        return $this->approval_status === 'rejected';
+    }
+
+    /** The admin who approved / rejected this account. */
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function approve(?User $admin = null): void
+    {
+        $this->update([
+            'approval_status' => 'approved',
+            'approved_at' => now(),
+            'approved_by' => $admin ? $admin->id : null,
+        ]);
+    }
+
+    public function reject(?User $admin = null): void
+    {
+        $this->update([
+            'approval_status' => 'rejected',
+            'approved_at' => now(),
+            'approved_by' => $admin ? $admin->id : null,
+        ]);
     }
 
     public function floors(): BelongsToMany

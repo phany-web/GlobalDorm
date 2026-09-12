@@ -1,5 +1,6 @@
 export const adminMenu = [
   { label: 'Dashboard', to: '/admin/dashboard', icon: 'LayoutDashboard' },
+  { label: 'Approvals', to: '/admin/approvals', icon: 'UserCheck' },
   { label: 'Students', to: '/admin/students', icon: 'Users' },
   { label: 'Leaders', to: '/admin/leaders', icon: 'UserCog' },
   { label: 'Dormitories', to: '/admin/dormitories', icon: 'Building2' },

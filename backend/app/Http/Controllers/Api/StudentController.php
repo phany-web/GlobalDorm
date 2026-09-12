@@ -18,6 +18,49 @@ class StudentController extends Controller
         return response()->json($students);
     }
 
+    /**
+     * Students whose user account is still waiting for admin confirmation.
+     * Oldest first - the admin works through this queue in order.
+     */
+    public function pending()
+    {
+        $students = Student::with(['user', 'bed.room.floor.building.dorm'])
+            ->whereHas('user', fn ($query) => $query->where('approval_status', 'pending'))
+            ->orderBy('created_at', 'asc')
+            ->get();
+
+        return response()->json([
+            'data' => $students,
+            'count' => $students->count(),
+        ]);
+    }
+
+    /**
+     * Confirm a self-registered student so they can sign in.
+     */
+    public function approve(Request $request, Student $student)
+    {
+        $student->user->approve($request->user());
+
+        return response()->json([
+            'message' => $student->user->name.' has been approved and can now sign in.',
+            'data' => $student->fresh()->load(['user', 'bed.room.floor.building.dorm']),
+        ]);
+    }
+
+    /**
+     * Reject a self-registered student.
+     */
+    public function reject(Request $request, Student $student)
+    {
+        $student->user->reject($request->user());
+
+        return response()->json([
+            'message' => $student->user->name.' has been rejected.',
+            'data' => $student->fresh()->load(['user', 'bed.room.floor.building.dorm']),
+        ]);
+    }
+
     public function store(Request $request)
     {
         $request->validate([

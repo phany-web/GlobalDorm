@@ -8,5 +8,11 @@ const crud = (base) => ({
   remove: (id) => api.delete(base + '/' + id),
 });
 
-export const studentService = crud('/students');
+export const studentService = {
+  ...crud('/students'),
+  // Admin approval queue for self-registered students.
+  pending: () => api.get('/students/pending'),
+  approve: (id) => api.put('/students/' + id + '/approve'),
+  reject: (id) => api.put('/students/' + id + '/reject'),
+};
 export default studentService;

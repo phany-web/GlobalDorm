@@ -39,6 +39,17 @@ class AuthController extends Controller
             ]);
         }
 
+        // Self-registered students cannot sign in until an admin confirms them.
+        if (!$user->isApproved()) {
+            return response()->json([
+                'message' => $user->isPending()
+                    ? 'Your account is waiting for admin approval. You will be able to sign in once the dorm office confirms it.'
+                    : 'Your registration was rejected. Please contact the dorm office for help.',
+                'code' => $user->approval_status,
+                'approval_status' => $user->approval_status,
+            ], 403);
+        }
+
         $token = $user->createToken('dormpay-token')->plainTextToken;
 
         return response()->json([
@@ -74,6 +85,7 @@ class AuthController extends Controller
             'password' => $request->password,
             'role' => 'student',
             'phone' => $request->phone,
+            'approval_status' => 'pending',
         ]);
 
         $student = Student::create([
@@ -94,10 +106,11 @@ class AuthController extends Controller
             'status' => 'active',
         ]);
 
-        $token = $user->createToken('dormpay-token')->plainTextToken;
-
+        // Self-registration: no token yet - an admin must confirm the account
+        // before the student can sign in.
         return response()->json([
-            'token' => $token,
+            'message' => 'Registration submitted. The dorm office must confirm your account before you can sign in.',
+            'pending' => true,
             'user' => $this->userData($user),
         ], 201);
     }
@@ -125,6 +138,8 @@ class AuthController extends Controller
             'role' => $user->role,
             'phone' => $user->phone,
             'photo' => $user->photo,
+            'approval_status' => $user->approval_status,
+            'approved_at' => $user->approved_at,
         ];
 
         if ($user->role === 'student') {

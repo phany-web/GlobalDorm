@@ -125,6 +125,15 @@ class GoogleAuthController extends Controller
 
         [$user, $isNew] = $this->resolveUser($profile);
 
+        // A new Google student also needs an admin to confirm the account.
+        if (! $user->isApproved()) {
+            return $this->backToApp([
+                'pending' => '1',
+                'email' => $user->email,
+                'status' => $user->approval_status,
+            ]);
+        }
+
         $token = $user->createToken('dormpay-token')->plainTextToken;
 
         return $this->backToApp([
@@ -252,6 +261,8 @@ class GoogleAuthController extends Controller
                 'password' => null,
                 'role' => 'student',
                 'google_id' => $googleId,
+                // New Google students wait for admin confirmation too.
+                'approval_status' => 'pending',
             ]);
 
             $user->student()->create([

@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 
 const adminPages = {
   Dashboard: () => import('../pages/admin/Dashboard.vue'),
+  Approvals: () => import('../pages/admin/approvals/Index.vue'),
   StudentsIndex: () => import('../pages/admin/students/Index.vue'),
   StudentForm: () => import('../pages/admin/students/Form.vue'),
   StudentShow: () => import('../pages/admin/students/Show.vue'),
@@ -54,6 +55,7 @@ const routes = [
     children: [
       { path: '', redirect: '/admin/dashboard' },
       { path: 'dashboard', component: adminPages.Dashboard, meta: { title: 'Dashboard' } },
+      { path: 'approvals', component: adminPages.Approvals, meta: { title: 'Student Approvals' } },
       { path: 'students', component: adminPages.StudentsIndex, meta: { title: 'Students' } },
       { path: 'students/create', component: adminPages.StudentForm, meta: { title: 'Add Student' } },
       { path: 'students/:id', component: adminPages.StudentShow, meta: { title: 'Student Profile' } },

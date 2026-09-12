@@ -37,8 +37,13 @@ export const useAuthStore = defineStore('auth', {
       this.loading = true;
       try {
         const { data } = await authService.register(payload);
+        // Self-registered students are NOT signed in straight away: an admin
+        // has to confirm the account first.
+        if (data.pending || !data.token) {
+          return { pending: true, user: data.user, message: data.message };
+        }
         this.setAuth(data.token, data.user);
-        return data.user;
+        return { pending: false, user: data.user };
       } finally {
         this.loading = false;
       }

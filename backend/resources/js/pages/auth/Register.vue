@@ -1,5 +1,48 @@
 <template>
-  <form class="space-y-4" @submit.prevent="submit">
+  <!-- Registration received - waiting for an admin to confirm the account -->
+  <div v-if="submitted" class="py-1 text-center">
+    <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-500">
+      <AppIcon name="UserClock" :size="20" />
+    </div>
+    <h2 class="text-lg font-bold tracking-tight text-slate-800">Waiting for approval</h2>
+    <p class="mt-1.5 text-xs leading-relaxed text-slate-500">
+      Your registration has been sent to the dorm office.<br />
+      An administrator must confirm your account before you can sign in.
+    </p>
+
+    <div class="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left">
+      <div class="flex items-start gap-2">
+        <AppIcon name="Clock" :size="13" class="mt-0.5 flex-shrink-0 text-amber-500" />
+        <div class="text-[11px] leading-relaxed text-amber-800">
+          <p class="font-semibold">What happens next?</p>
+          <ol class="mt-1 list-decimal space-y-0.5 pl-3.5">
+            <li>The admin reviews your registration.</li>
+            <li>Your account is confirmed.</li>
+            <li>You sign in with <span class="font-semibold break-all">{{ submittedEmail }}</span>.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-4 space-y-2">
+      <button
+        type="button"
+        class="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-sm font-semibold text-white shadow-md shadow-indigo-600/25 transition-all hover:shadow-lg hover:shadow-indigo-600/40"
+        @click="$router.push('/login')"
+      >
+        <AppIcon name="SignIn" :size="13" /> Back to sign in
+      </button>
+      <button
+        type="button"
+        class="w-full py-1 text-[11px] font-semibold text-slate-400 transition-colors hover:text-indigo-600"
+        @click="registerAnother"
+      >
+        Register a different account
+      </button>
+    </div>
+  </div>
+
+  <form v-else class="space-y-4" @submit.prevent="submit">
     <div>
       <h2 class="text-lg font-bold tracking-tight text-slate-800">Create your account</h2>
       <p class="mt-0.5 text-xs text-slate-400">Join DormPay student housing</p>
@@ -100,6 +143,10 @@ const toast = useToast();
 const loading = ref(false);
 const error = ref('');
 
+// Set once the form is submitted - the account is now waiting for an admin.
+const submitted = ref(false);
+const submittedEmail = ref('');
+
 function onGoogleBlocked(message) {
   toast.warning(message);
 }
@@ -131,13 +178,29 @@ async function submit() {
   loading.value = true;
   try {
     const payload = { ...form, name: form.full_name };
-    const user = await auth.register(payload);
+    const result = await auth.register(payload);
+
+    // New students must be confirmed by an admin before they can sign in.
+    if (result.pending) {
+      submittedEmail.value = form.email;
+      submitted.value = true;
+      return;
+    }
+
     toast.success('Account created. Welcome to DormPay!');
-    router.push(user.role === 'admin' ? '/admin/dashboard' : user.role === 'leader' ? '/leader/dashboard' : '/student/dashboard');
+    router.push(result.user.role === 'admin' ? '/admin/dashboard' : result.user.role === 'leader' ? '/leader/dashboard' : '/student/dashboard');
   } catch (e) {
     error.value = apiError(e, 'Registration failed. Please try again.');
   } finally {
     loading.value = false;
   }
+}
+
+function registerAnother() {
+  submitted.value = false;
+  submittedEmail.value = '';
+  error.value = '';
+  Object.assign(errors, { full_name: '', student_id: '', email: '', password: '' });
+  Object.keys(form).forEach((key) => { form[key] = key === 'gender' ? 'male' : key === 'study_type' ? 'study' : ''; });
 }
 </script>

@@ -172,6 +172,44 @@ GET /api/auth/google/redirect   → 302 to Google's consent screen
 GET /api/auth/google/callback   → 302 back to the SPA with ?token= or ?error=
 ```
 
+## ✅ Admin approval for new students
+
+A self-registered student **cannot sign in until an admin confirms them**.
+
+### How it works
+
+| Step | What happens |
+|---|---|
+| 1 | A student registers (form **or** Google) → `users.approval_status = 'pending'` |
+| 2 | No token is issued — the SPA shows a **"Waiting for approval"** screen |
+| 3 | Signing in is refused with **HTTP 403** and a clear explanation |
+| 4 | The admin opens **Approvals** and presses **Approve** (or **Reject**) |
+| 5 | The student signs in normally |
+
+### Rules
+
+- `users.approval_status` is `pending` / `approved` / `rejected`.
+- The column default is **`approved`**, so accounts created by an admin, by
+  the seeder, or through `LeaderController` work immediately — only
+  *self-registration* starts as `pending`.
+- Rejecting blocks sign-in but keeps the record; an admin can still approve
+  later from **Approvals**.
+- `approved_at` + `approved_by` record who confirmed the account.
+
+### Admin UI
+
+**Sidebar → Approvals** (`/admin/approvals`) shows the review queue with the
+student's details, a **Google** badge when they signed up with Google, and
+**Approve** / **Reject** buttons.
+
+### API
+
+```text
+GET /api/students/pending            → { data: [...], count: n }   (admin)
+PUT /api/students/{student}/approve  → confirm a registration       (admin)
+PUT /api/students/{student}/reject   → reject a registration        (admin)
+```
+
 ## 🔁 Git automation
 
 Work is never left uncommitted or unpushed.
