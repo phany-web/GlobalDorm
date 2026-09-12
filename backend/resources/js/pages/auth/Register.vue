@@ -11,8 +11,8 @@
     </div>
 
     <!-- Account -->
-    <section class="space-y-3">
-      <h3 class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+    <section class="grid grid-cols-1 xl:grid-cols-2 gap-3">
+      <h3 class="xl:col-span-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
         <AppIcon name="CircleUser" :size="11" /> Account
       </h3>
       <AppFloatInput v-model="form.full_name" icon="User" label="Full name" :error="errors.full_name" />
@@ -22,8 +22,8 @@
     </section>
 
     <!-- Personal -->
-    <section class="space-y-3 border-t border-slate-100 pt-4">
-      <h3 class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+    <section class="grid grid-cols-1 xl:grid-cols-2 gap-3 border-t border-slate-100 pt-4">
+      <h3 class="xl:col-span-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
         <AppIcon name="User" :size="11" /> Personal
       </h3>
       <AppFloatInput v-model="form.phone" icon="Phone" label="Phone number" />
@@ -31,8 +31,8 @@
     </section>
 
     <!-- Academic -->
-    <section class="space-y-3 border-t border-slate-100 pt-4">
-      <h3 class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+    <section class="grid grid-cols-1 xl:grid-cols-2 gap-3 border-t border-slate-100 pt-4">
+      <h3 class="xl:col-span-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
         <AppIcon name="GraduationCap" :size="11" /> Academic
       </h3>
       <AppFloatInput v-model="form.university" icon="School" label="University" />
@@ -44,8 +44,8 @@
     </section>
 
     <!-- Emergency -->
-    <section class="space-y-3 border-t border-slate-100 pt-4">
-      <h3 class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+    <section class="grid grid-cols-1 xl:grid-cols-2 gap-3 border-t border-slate-100 pt-4">
+      <h3 class="xl:col-span-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
         <AppIcon name="Phone" :size="11" /> Emergency contact
       </h3>
       <AppFloatInput v-model="form.emergency_contact_name" icon="User" label="Contact name" />

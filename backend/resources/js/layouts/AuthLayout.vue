@@ -8,7 +8,7 @@
 
     <div class="relative z-10 flex min-h-screen flex-col items-center px-4 py-8">
       <!-- Compact centered box (fixed 400px, never fullscreen) -->
-      <div class="my-auto w-full max-w-[400px]">
+      <div class="my-auto w-full max-w-[45%] min-w-[20rem]">
         <div class="mb-4 flex items-center justify-center gap-2.5">
           <AppLogo size="sm" />
           <span class="text-base font-bold tracking-tight text-slate-800">DormPay</span>
