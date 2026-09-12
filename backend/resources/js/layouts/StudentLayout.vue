@@ -2,7 +2,7 @@
   <div class="min-h-screen bg-slate-100 lg:flex">
     <aside class="hidden lg:flex w-64 bg-slate-900 text-slate-300 flex-col flex-shrink-0">
       <div class="flex items-center gap-2.5 px-5 h-16 border-b border-white/5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center font-bold text-white text-sm">DP</div>
+        <AppLogo />
         <div><div class="font-bold text-white leading-tight">DormPay</div><div class="text-[10px] text-slate-500 uppercase tracking-widest">Student</div></div>
       </div>
       <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
@@ -21,7 +21,7 @@
     <div class="flex-1 flex flex-col min-w-0">
       <header class="sticky top-0 z-20 h-16 bg-white border-b border-slate-200 px-4 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center font-bold text-white text-sm lg:hidden">DP</div>
+          <AppLogo class="lg:hidden" />
           <div>
             <h1 class="text-base font-bold text-slate-800 leading-tight">{{ pageTitle }}</h1>
             <p class="text-[11px] text-slate-400">Student Portal</p>
@@ -51,6 +51,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppIcon from '../components/common/AppIcon.vue';
+import AppLogo from '../components/common/AppLogo.vue';
 import { useAuthStore } from '../stores/auth';
 import { studentMenu } from '../utils/nav';
 import api from '../services/api';

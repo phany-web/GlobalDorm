@@ -5,7 +5,7 @@
       class="fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-300 flex flex-col transition-transform lg:static lg:translate-x-0 lg:flex-shrink-0"
     >
       <div class="flex items-center gap-2.5 px-5 h-16 border-b border-white/5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center font-bold text-white text-sm">DP</div>
+        <AppLogo />
         <div>
           <div class="font-bold text-white leading-tight">DormPay</div>
           <div class="text-[10px] text-slate-500 uppercase tracking-widest">{{ roleLabel }}</div>
@@ -64,6 +64,7 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppIcon from './AppIcon.vue';
+import AppLogo from './AppLogo.vue';
 import { useAuthStore } from '../../stores/auth';
 import { useNotificationStore } from '../../stores/notification';
 import { initials } from '../../utils/format';

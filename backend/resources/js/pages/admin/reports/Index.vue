@@ -18,10 +18,10 @@
     <AppErrorState v-if="error" @retry="load" />
     <template v-else>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-        <StatCard label="Revenue" :value="formatMoney(totalRevenue)" icon="💵" tone="emerald" />
-        <StatCard label="Payments" :value="payments.length" icon="🧾" tone="indigo" />
-        <StatCard label="Outstanding" :value="formatMoney(outstanding)" icon="⚠️" tone="rose" />
-        <StatCard label="Occupancy" :value="occupancy + '%'" icon="🏠" tone="sky" />
+        <StatCard label="Revenue" :value="formatMoney(totalRevenue)" icon="MoneyBillWave" tone="emerald" />
+        <StatCard label="Payments" :value="payments.length" icon="Receipt" tone="indigo" />
+        <StatCard label="Outstanding" :value="formatMoney(outstanding)" icon="AlertTriangle" tone="rose" />
+        <StatCard label="Occupancy" :value="occupancy + '%'" icon="Home" tone="sky" />
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <AppCard title="Revenue by Month"><BarChart :data="revenueChart" /></AppCard>

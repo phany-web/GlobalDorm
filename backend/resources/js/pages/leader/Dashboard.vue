@@ -4,10 +4,10 @@
     <AppErrorState v-if="error" @retry="load" />
     <template v-else>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-        <StatCard label="Students" :value="students.length" icon="🎓" tone="indigo" />
-        <StatCard label="Paid" :value="stats.paid_count || 0" icon="✅" tone="emerald" />
-        <StatCard label="Unpaid" :value="stats.unpaid_count || 0" icon="⚠️" tone="rose" />
-        <StatCard label="Collected" :value="formatMoney(stats.total_collected || 0)" icon="💵" tone="sky" />
+        <StatCard label="Students" :value="students.length" icon="GraduationCap" tone="indigo" />
+        <StatCard label="Paid" :value="stats.paid_count || 0" icon="CircleCheck" tone="emerald" />
+        <StatCard label="Unpaid" :value="stats.unpaid_count || 0" icon="AlertTriangle" tone="rose" />
+        <StatCard label="Collected" :value="formatMoney(stats.total_collected || 0)" icon="MoneyBillWave" tone="sky" />
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">

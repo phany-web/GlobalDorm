@@ -13,9 +13,9 @@
     </div>
 
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-5">
-      <StatCard label="Total Received" :value="formatMoney(totalAmount)" icon="💵" tone="emerald" />
-      <StatCard label="Payments" :value="payments.length" icon="🧾" tone="indigo" />
-      <StatCard label="This Month" :value="formatMoney(monthAmount)" icon="📅" tone="sky" />
+      <StatCard label="Total Received" :value="formatMoney(totalAmount)" icon="MoneyBillWave" tone="emerald" />
+      <StatCard label="Payments" :value="payments.length" icon="Receipt" tone="indigo" />
+      <StatCard label="This Month" :value="formatMoney(monthAmount)" icon="Calendar" tone="sky" />
     </div>
 
     <AppErrorState v-if="error" @retry="load" />

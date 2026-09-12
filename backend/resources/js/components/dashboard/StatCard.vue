@@ -1,7 +1,7 @@
 <template>
   <div class="card p-5 flex items-start gap-4">
     <div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" :class="iconClass">
-      <slot name="icon"><span class="text-lg">{{ icon }}</span></slot>
+      <slot name="icon"><AppIcon :name="icon" :size="20" /></slot>
     </div>
     <div class="min-w-0">
       <p class="text-xs font-medium text-slate-400 uppercase tracking-wide">{{ label }}</p>
@@ -13,6 +13,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import AppIcon from '../common/AppIcon.vue';
 
 const props = defineProps({
   label: { type: String, required: true },

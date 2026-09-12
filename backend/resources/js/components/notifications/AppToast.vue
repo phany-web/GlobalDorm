@@ -7,10 +7,10 @@
         class="pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg border bg-white"
         :class="toneClass(t.type)"
       >
-        <span class="text-lg leading-none">{{ icon(t.type) }}</span>
+        <AppIcon :name="icon(t.type)" :size="16" :class="iconColor(t.type)" />
         <p class="text-sm flex-1 text-slate-700">{{ t.message }}</p>
         <button class="text-slate-400 hover:text-slate-600" @click="remove(t.id)">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          <AppIcon name="X" :size="14" />
         </button>
       </div>
     </div>
@@ -19,6 +19,7 @@
 
 <script setup>
 import { useToast } from '../../composables/useToast';
+import AppIcon from '../common/AppIcon.vue';
 
 const { toasts, remove } = useToast();
 
@@ -31,6 +32,9 @@ function toneClass(type) {
   }[type] || 'border-slate-200';
 }
 function icon(type) {
-  return { success: '✅', error: '⛔', warning: '⚠️', info: 'ℹ️' }[type] || 'ℹ️';
+  return { success: 'CircleCheck', error: 'Ban', warning: 'AlertTriangle', info: 'CircleInfo' }[type] || 'CircleInfo';
+}
+function iconColor(type) {
+  return { success: 'text-emerald-500', error: 'text-rose-500', warning: 'text-amber-500', info: 'text-sky-500' }[type] || 'text-slate-400';
 }
 </script>

@@ -12,7 +12,7 @@
 
     <AppCard v-else-if="payment">
       <div class="text-center border-b border-dashed border-slate-200 pb-4 mb-4">
-        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center font-bold mx-auto mb-2">DP</div>
+        <AppLogo size="xl" class="mx-auto mb-2" />
         <h2 class="font-bold text-slate-800">DormPay</h2>
         <p class="text-xs text-slate-400">Student Housing & Payment Management</p>
         <span class="badge bg-emerald-100 text-emerald-700 mt-2">{{ payment.status }}</span>
@@ -42,6 +42,7 @@ import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import AppPageHeader from '../../../components/common/AppPageHeader.vue';
 import AppIcon from '../../../components/common/AppIcon.vue';
+import AppLogo from '../../../components/common/AppLogo.vue';
 import AppButton from '../../../components/ui/AppButton.vue';
 import AppCard from '../../../components/ui/AppCard.vue';
 import AppLoading from '../../../components/ui/AppLoading.vue';

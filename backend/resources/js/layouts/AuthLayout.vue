@@ -5,7 +5,7 @@
     <div class="relative z-10 w-full max-w-md">
       <div class="text-center mb-7">
         <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-xl shadow-indigo-500/30 mb-3">
-          <span class="text-white font-bold text-xl">DP</span>
+          <FontAwesomeIcon :icon="logoIcon" class="text-white" />
         </div>
         <h1 class="text-3xl font-bold text-white tracking-tight">DormPay</h1>
         <p class="text-indigo-300/80 text-sm mt-1">Student Housing &amp; Payment Management</p>
@@ -16,4 +16,7 @@
   </div>
 </template>
 
-<script setup></script>
+<script setup>
+import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
+import { logoIcon } from '../utils/icons';
+</script>

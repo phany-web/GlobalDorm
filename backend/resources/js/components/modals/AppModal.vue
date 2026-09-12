@@ -7,7 +7,7 @@
           <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 sticky top-0 bg-white z-10">
             <h3 class="font-semibold text-slate-800">{{ title }}</h3>
             <button class="text-slate-400 hover:text-slate-600" @click="close">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+              <AppIcon name="X" :size="18" />
             </button>
           </div>
           <div class="p-5"><slot /></div>
@@ -20,6 +20,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import AppIcon from '../common/AppIcon.vue';
 
 const props = defineProps({ modelValue: Boolean, title: { type: String, default: '' }, size: { type: String, default: 'md' } });
 const emit = defineEmits(['update:modelValue']);

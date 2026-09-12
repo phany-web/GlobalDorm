@@ -2,9 +2,9 @@
   <div>
     <AppPageHeader title="My Beds" subtitle="Bed availability on your floors" />
     <div class="grid grid-cols-3 gap-3 mb-5">
-      <StatCard label="Total" :value="beds.length" icon="🛏" tone="indigo" />
-      <StatCard label="Occupied" :value="counts.occupied" icon="🔴" tone="rose" />
-      <StatCard label="Available" :value="counts.available" icon="🟢" tone="emerald" />
+      <StatCard label="Total" :value="beds.length" icon="BedDouble" tone="indigo" />
+      <StatCard label="Occupied" :value="counts.occupied" icon="CircleXmark" tone="rose" />
+      <StatCard label="Available" :value="counts.available" icon="CircleCheck" tone="emerald" />
     </div>
     <AppErrorState v-if="error" @retry="load" />
     <div v-else class="card overflow-hidden">

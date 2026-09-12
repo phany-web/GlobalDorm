@@ -10,14 +10,14 @@
 
     <template v-else>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-        <StatCard label="Students" :value="stats.total_students || 0" icon="🎓" tone="indigo" hint="actively enrolled" />
-        <StatCard label="Occupied Beds" :value="stats.occupied_beds || 0" icon="🛏" tone="emerald" hint="currently in use" />
-        <StatCard label="Available Beds" :value="stats.available_beds || 0" icon="✨" tone="sky" hint="ready to assign" />
-        <StatCard label="Unpaid Bills" :value="stats.unpaid_bills || 0" icon="⚠️" tone="rose" hint="outstanding" />
-        <StatCard label="Dormitories" :value="dorms.length" icon="🏢" tone="violet" />
-        <StatCard label="Occupancy Rate" :value="occupancyRate + '%'" icon="📈" tone="emerald" />
-        <StatCard label="Monthly Revenue" :value="formatMoney(stats.monthly_revenue || 0)" icon="💵" tone="indigo" />
-        <StatCard label="Pending Maintenance" :value="stats.pending_maintenance || 0" icon="🔧" tone="amber" />
+        <StatCard label="Students" :value="stats.total_students || 0" icon="GraduationCap" tone="indigo" hint="actively enrolled" />
+        <StatCard label="Occupied Beds" :value="stats.occupied_beds || 0" icon="BedDouble" tone="emerald" hint="currently in use" />
+        <StatCard label="Available Beds" :value="stats.available_beds || 0" icon="Sparkles" tone="sky" hint="ready to assign" />
+        <StatCard label="Unpaid Bills" :value="stats.unpaid_bills || 0" icon="AlertTriangle" tone="rose" hint="outstanding" />
+        <StatCard label="Dormitories" :value="dorms.length" icon="Building2" tone="violet" />
+        <StatCard label="Occupancy Rate" :value="occupancyRate + '%'" icon="ArrowTrendUp" tone="emerald" />
+        <StatCard label="Monthly Revenue" :value="formatMoney(stats.monthly_revenue || 0)" icon="MoneyBillWave" tone="indigo" />
+        <StatCard label="Pending Maintenance" :value="stats.pending_maintenance || 0" icon="Wrench" tone="amber" />
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">

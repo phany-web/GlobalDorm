@@ -5,10 +5,10 @@
     </AppPageHeader>
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-      <StatCard label="Submitted" :value="counts.submitted" icon="📩" tone="sky" />
-      <StatCard label="In Progress" :value="counts.in_progress" icon="🔧" tone="amber" />
-      <StatCard label="Fixed" :value="counts.fixed" icon="✅" tone="emerald" />
-      <StatCard label="Rejected" :value="counts.rejected" icon="🚫" tone="rose" />
+      <StatCard label="Submitted" :value="counts.submitted" icon="EnvelopeOpenText" tone="sky" />
+      <StatCard label="In Progress" :value="counts.in_progress" icon="Wrench" tone="amber" />
+      <StatCard label="Fixed" :value="counts.fixed" icon="CircleCheck" tone="emerald" />
+      <StatCard label="Rejected" :value="counts.rejected" icon="Ban" tone="rose" />
     </div>
 
     <div class="mb-4 flex flex-wrap gap-2">
