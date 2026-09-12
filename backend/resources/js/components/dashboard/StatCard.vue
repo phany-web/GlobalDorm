@@ -18,7 +18,7 @@ const props = defineProps({
   label: { type: String, required: true },
   value: [String, Number],
   hint: { type: String, default: '' },
-  icon: { type: String, default: '\u{1F4CA}' },
+  icon: { type: String, default: '📊' },
   tone: { type: String, default: 'indigo' },
 });
 

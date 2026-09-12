@@ -10,14 +10,14 @@
 
     <template v-else>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-        <StatCard label="Students" :value="stats.total_students || 0" icon="\u{1F393}" tone="indigo" hint="actively enrolled" />
-        <StatCard label="Occupied Beds" :value="stats.occupied_beds || 0" icon="\u{1F6CF}" tone="emerald" hint="currently in use" />
-        <StatCard label="Available Beds" :value="stats.available_beds || 0" icon="\u2728" tone="sky" hint="ready to assign" />
-        <StatCard label="Unpaid Bills" :value="stats.unpaid_bills || 0" icon="\u26A0\uFE0F" tone="rose" hint="outstanding" />
-        <StatCard label="Dormitories" :value="dorms.length" icon="\u{1F3E2}" tone="violet" />
-        <StatCard label="Occupancy Rate" :value="occupancyRate + '%'" icon="\u{1F4C8}" tone="emerald" />
-        <StatCard label="Monthly Revenue" :value="formatMoney(stats.monthly_revenue || 0)" icon="\u{1F4B5}" tone="indigo" />
-        <StatCard label="Pending Maintenance" :value="stats.pending_maintenance || 0" icon="\u{1F527}" tone="amber" />
+        <StatCard label="Students" :value="stats.total_students || 0" icon="🎓" tone="indigo" hint="actively enrolled" />
+        <StatCard label="Occupied Beds" :value="stats.occupied_beds || 0" icon="🛏" tone="emerald" hint="currently in use" />
+        <StatCard label="Available Beds" :value="stats.available_beds || 0" icon="✨" tone="sky" hint="ready to assign" />
+        <StatCard label="Unpaid Bills" :value="stats.unpaid_bills || 0" icon="⚠️" tone="rose" hint="outstanding" />
+        <StatCard label="Dormitories" :value="dorms.length" icon="🏢" tone="violet" />
+        <StatCard label="Occupancy Rate" :value="occupancyRate + '%'" icon="📈" tone="emerald" />
+        <StatCard label="Monthly Revenue" :value="formatMoney(stats.monthly_revenue || 0)" icon="💵" tone="indigo" />
+        <StatCard label="Pending Maintenance" :value="stats.pending_maintenance || 0" icon="🔧" tone="amber" />
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">

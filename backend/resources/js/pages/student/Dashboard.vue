@@ -11,7 +11,7 @@
         <div class="flex items-center justify-between">
           <div>
             <p class="text-indigo-200 text-xs font-semibold uppercase tracking-wider">{{ greeting() }}</p>
-            <h2 class="text-xl font-bold mt-0.5">{{ studentName }} \u{1F44B}</h2>
+            <h2 class="text-xl font-bold mt-0.5">{{ studentName }} 👋</h2>
           </div>
           <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center font-bold">{{ initials(studentName) }}</div>
         </div>

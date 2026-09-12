@@ -31,6 +31,6 @@ function toneClass(type) {
   }[type] || 'border-slate-200';
 }
 function icon(type) {
-  return { success: '\u2705', error: '\u26D4', warning: '\u26A0\uFE0F', info: '\u2139\uFE0F' }[type] || '\u2139\uFE0F';
+  return { success: '✅', error: '⛔', warning: '⚠️', info: 'ℹ️' }[type] || 'ℹ️';
 }
 </script>

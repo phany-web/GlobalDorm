@@ -2,8 +2,8 @@
   <div>
     <AppPageHeader title="Payments" subtitle="Payments collected from your students" />
     <div class="grid grid-cols-2 gap-4 mb-5">
-      <StatCard label="Total Collected" :value="formatMoney(total)" icon="\u{1F4B5}" tone="emerald" />
-      <StatCard label="Payments" :value="payments.length" icon="\u{1F9FE}" tone="indigo" />
+      <StatCard label="Total Collected" :value="formatMoney(total)" icon="💵" tone="emerald" />
+      <StatCard label="Payments" :value="payments.length" icon="🧾" tone="indigo" />
     </div>
     <AppErrorState v-if="error" @retry="load" />
     <div v-else class="card overflow-hidden">

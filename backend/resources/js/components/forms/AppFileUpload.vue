@@ -9,7 +9,7 @@
       </div>
       <div v-else class="relative inline-block">
         <img :src="preview" class="max-h-40 rounded-lg mx-auto" />
-        <button type="button" class="absolute -top-2 -right-2 bg-rose-500 text-white rounded-full w-6 h-6 text-xs" @click="clear">\u2715</button>
+        <button type="button" class="absolute -top-2 -right-2 bg-rose-500 text-white rounded-full w-6 h-6 text-xs" @click="clear">✕</button>
       </div>
     </div>
     <p v-if="error" class="text-xs text-rose-600 mt-1">{{ error }}</p>

@@ -28,7 +28,7 @@
                     <div class="space-y-1">
                       <div v-for="bed in r.beds" :key="bed.id" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs" :class="bedClass(bed.status)">
                         <span class="font-medium">Bed {{ bed.bed_number }} {{ studentName(bed) ? '- ' + studentName(bed) : '' }}</span>
-                        <span>{{ bed.status === 'occupied' ? '\u{1F534}' : bed.status === 'available' ? '\u{1F7E2}' : '\u{1F7E1}' }}</span>
+                        <span>{{ bed.status === 'occupied' ? '🔴' : bed.status === 'available' ? '🟢' : '🟡' }}</span>
                       </div>
                       <p v-if="!r.beds.length" class="text-xs text-slate-400">No beds</p>
                     </div>
