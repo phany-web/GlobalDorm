@@ -1,5 +1,5 @@
 <template>
-  <div class="auth-dark relative min-h-screen w-full overflow-hidden bg-[#070b1a] text-slate-200">
+  <div class="auth-dark relative min-h-screen w-full overflow-x-hidden bg-[#070b1a] text-slate-200">
     <!-- Animated aurora background -->
     <div class="pointer-events-none absolute inset-0 overflow-hidden">
       <div class="orb orb-a"></div>
@@ -9,9 +9,9 @@
       <div class="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#070b1a]"></div>
     </div>
 
-    <div class="relative z-10 mx-auto flex min-h-screen w-full max-w-7xl flex-col lg:flex-row lg:items-center lg:gap-14 px-5 py-10 sm:px-8 lg:px-12">
+    <div class="relative z-10 mx-auto flex min-h-screen w-full max-w-7xl flex-col lg:flex-row lg:gap-14 px-5 py-10 sm:px-8 lg:px-12">
       <!-- Brand / marketing -->
-      <div class="hidden lg:flex lg:flex-1 flex-col justify-center">
+      <div class="hidden lg:flex lg:flex-1 flex-col justify-center lg:py-6">
         <div class="flex items-center gap-3 mb-9">
           <AppLogo size="lg" class="glow" />
           <div>
@@ -20,7 +20,7 @@
           </div>
         </div>
 
-        <h1 class="text-[2.9rem] xl:text-5xl font-bold text-white leading-[1.08] tracking-tight">
+        <h1 class="text-4xl xl:text-5xl font-bold text-white leading-[1.08] tracking-tight">
           The <span class="gradient-text">smart way</span><br />to run your dormitory.
         </h1>
 
@@ -43,8 +43,8 @@
       </div>
 
       <!-- Form card -->
-      <div class="flex flex-1 items-center justify-center w-full">
-        <div class="w-full max-w-md">
+      <div class="flex flex-1 justify-center w-full">
+        <div class="w-full max-w-md my-auto">
           <div class="lg:hidden text-center mb-7">
             <AppLogo size="lg" class="mx-auto mb-3 glow" />
             <h1 class="text-2xl font-bold text-white tracking-tight">DormPay</h1>

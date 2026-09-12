@@ -49,7 +49,7 @@
       Keep me signed in
     </label>
 
-    <AppButton native-type="submit" :loading="loading" block size="lg" class="!rounded-xl">
+    <AppButton native-type="submit" :loading="loading" block size="lg">
       <AppIcon v-if="!loading" name="SignIn" :size="15" />
       {{ loading ? 'Signing in...' : 'Sign In' }}
     </AppButton>
@@ -65,10 +65,11 @@
         v-for="d in demos"
         :key="d.role"
         type="button"
-        class="group flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] py-2.5 text-[11px] font-semibold text-slate-400 transition-all hover:border-indigo-400/50 hover:bg-indigo-500/10 hover:text-indigo-300"
+        class="group relative overflow-hidden flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] py-3 text-[11px] font-semibold text-slate-400 transition-all hover:border-white/25 hover:bg-white/[0.07] hover:text-white"
         @click="fillDemo(d)"
       >
-        <AppIcon :name="d.icon" :size="15" class="transition-transform group-hover:scale-110" />
+        <span class="absolute inset-x-0 top-0 h-0.5" :class="accent[d.accent].bar"></span>
+        <AppIcon :name="d.icon" :size="16" :class="[accent[d.accent].icon, 'transition-transform group-hover:scale-110']" />
         {{ d.role }}
       </button>
     </div>
@@ -100,10 +101,16 @@ const form = reactive({ email: '', password: '', remember: false });
 const errors = reactive({ email: '', password: '' });
 
 const demos = [
-  { role: 'Admin', icon: 'ShieldCheck', email: 'admin@dormpay.com' },
-  { role: 'Leader', icon: 'UserCog', email: 'leader1@dormpay.com' },
-  { role: 'Student', icon: 'GraduationCap', email: 'dara@dormpay.com' },
+  { role: 'Admin', icon: 'ShieldCheck', email: 'admin@dormpay.com', accent: 'indigo' },
+  { role: 'Leader', icon: 'UserCog', email: 'leader1@dormpay.com', accent: 'amber' },
+  { role: 'Student', icon: 'GraduationCap', email: 'dara@dormpay.com', accent: 'emerald' },
 ];
+
+const accent = {
+  indigo: { bar: 'bg-indigo-400/80', icon: 'text-indigo-300' },
+  amber: { bar: 'bg-amber-400/80', icon: 'text-amber-300' },
+  emerald: { bar: 'bg-emerald-400/80', icon: 'text-emerald-300' },
+};
 
 function fillDemo(d) {
   form.email = d.email;
