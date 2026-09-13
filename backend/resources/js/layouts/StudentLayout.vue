@@ -31,10 +31,16 @@
             <p class="text-[11px] text-slate-400">{{ $t('layout.tagline') }}</p>
           </div>
         </div>
-        <router-link to="/student/notifications" class="relative w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
-          <AppIcon name="Bell" :size="18" />
-          <span v-if="unread > 0" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">{{ unread > 9 ? '9+' : unread }}</span>
-        </router-link>
+        <div class="flex items-center gap-2">
+          <router-link to="/student/notifications" class="relative w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+            <AppIcon name="Bell" :size="18" />
+            <span v-if="unread > 0" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">{{ unread > 9 ? '9+' : unread }}</span>
+          </router-link>
+          <router-link to="/student/profile" class="h-10 w-10 overflow-hidden rounded-xl" :aria-label="$t('profile.title')">
+            <img v-if="auth.user && auth.user.photo" :src="auth.user.photo" class="h-full w-full object-cover" alt="" />
+            <span v-else class="flex h-full w-full items-center justify-center bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-xs font-bold text-white">{{ initials(auth.user && auth.user.name) }}</span>
+          </router-link>
+        </div>
       </header>
       <main class="flex-1 w-full max-w-3xl mx-auto p-4 pb-28 lg:pb-8"><router-view /></main>
     </div>

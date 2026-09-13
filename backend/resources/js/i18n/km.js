@@ -34,6 +34,7 @@ export default {
     saveChanges: 'រក្សាទុកការផ្លាស់ប្តូរ',
     confirmDeleteTitle: 'លុបកំណត់ត្រានេះ?',
     confirmDeleteBody: 'វានឹងលុបជាអចិន្ត្រៃយ៍',
+    download: 'ទាញយក',
   },
 
   photo: {
@@ -247,6 +248,17 @@ export default {
     errPasswordConfirm: 'ពាក្យសម្ងាត់ទាំងពីរមិនត្រូវគ្នាទេ។',
     errSave: 'មិនអាចរក្សាទុកប្រវត្តិរូបបានទេ។ សូមព្យាយាមម្តងទៀត។',
     errPassword: 'មិនអាចធ្វើបច្ចុប្បន្នភាពពាក្យសម្ងាត់បានទេ។',
+    accountStatus: 'ស្ថានភាពគណនី',
+    googleAccount: 'គណនី Google',
+    connected: 'បានភ្ជាប់',
+    registered: 'បានចុះឈ្មោះ',
+    lastUpdated: 'កែប្រែចុងក្រោយ',
+    checkOut: 'ថ្ងៃចេញ',
+    status: {
+      approved: 'បានអនុម័ត',
+      pending: 'កំពុងរង់ចាំការអនុម័ត',
+      rejected: 'បានបដិសេធ',
+    },
   },
 
   dashboard: {

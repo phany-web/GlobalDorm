@@ -7,6 +7,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Models\Bed;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class StudentController extends Controller
 {
@@ -167,6 +168,29 @@ class StudentController extends Controller
             if ($request->bed_id) {
                 Bed::where('id', $request->bed_id)->update(['status' => 'occupied']);
             }
+        }
+
+        // Keep the vehicle fields consistent with the chosen type.
+        if ($request->has('vehicle_type')) {
+            $type = $request->input('vehicle_type');
+
+            if ($type !== 'motorcycle') {
+                $student->vehicle_plate = null;
+            }
+
+            if ($type === 'none') {
+                foreach (['vehicle_photo_1', 'vehicle_photo_2'] as $slot) {
+                    if ($student->{$slot}) {
+                        $path = ltrim(str_replace('/storage/', '', $student->{$slot}), '/');
+                        if (! str_starts_with((string) $student->{$slot}, 'http') && Storage::disk('public')->exists($path)) {
+                            Storage::disk('public')->delete($path);
+                        }
+                        $student->{$slot} = null;
+                    }
+                }
+            }
+
+            $student->save();
         }
 
         $student->load(['user', 'bed.room.floor.building.dorm']);

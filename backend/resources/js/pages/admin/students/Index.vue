@@ -9,7 +9,8 @@
     >
       <template #cell-full_name="{ row }">
         <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">{{ initials(row.full_name) }}</div>
+          <img v-if="row.user && row.user.photo" :src="row.user.photo" class="h-8 w-8 rounded-full object-cover" alt="" />
+          <div v-else class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">{{ initials(row.full_name) }}</div>
           <span class="font-medium text-slate-700">{{ row.full_name }}</span>
         </div>
       </template>

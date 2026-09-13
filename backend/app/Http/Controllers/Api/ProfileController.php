@@ -62,6 +62,10 @@ class ProfileController extends Controller
         $user->save();
 
         if ($isStudent && ($student = $user->student)) {
+            // Keep the student record's display name in sync with the account
+            // name, otherwise the admin keeps seeing the old name.
+            $student->full_name = $user->name;
+
             $student->fill($request->only([
                 'gender', 'date_of_birth', 'university', 'faculty', 'major',
                 'year_of_study', 'study_type', 'workplace', 'position',
@@ -74,10 +78,20 @@ class ProfileController extends Controller
                 ? $request->input('vehicle_plate')
                 : null;
 
-            foreach (['vehicle_photo_1', 'vehicle_photo_2'] as $slot) {
-                if ($request->hasFile($slot)) {
+            $hasVehicle = in_array($request->input('vehicle_type'), ['motorcycle', 'bicycle'], true);
+
+            if (! $hasVehicle) {
+                // "No vehicle" also removes any photos stored earlier.
+                foreach (['vehicle_photo_1', 'vehicle_photo_2'] as $slot) {
                     $this->deleteStoredFile($student->{$slot});
-                    $student->{$slot} = Storage::url($request->file($slot)->store('vehicles', 'public'));
+                    $student->{$slot} = null;
+                }
+            } else {
+                foreach (['vehicle_photo_1', 'vehicle_photo_2'] as $slot) {
+                    if ($request->hasFile($slot)) {
+                        $this->deleteStoredFile($student->{$slot});
+                        $student->{$slot} = Storage::url($request->file($slot)->store('vehicles', 'public'));
+                    }
                 }
             }
 

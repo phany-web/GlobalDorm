@@ -51,7 +51,13 @@
             <span v-if="unread > 0" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">{{ unread > 9 ? '9+' : unread }}</span>
           </router-link>
           <div class="flex items-center gap-2">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white flex items-center justify-center text-xs font-bold">{{ initials(auth.user && auth.user.name) }}</div>
+            <img
+              v-if="auth.user && auth.user.photo"
+              :src="auth.user.photo"
+              class="h-9 w-9 rounded-xl object-cover"
+              alt=""
+            />
+            <div v-else class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white flex items-center justify-center text-xs font-bold">{{ initials(auth.user && auth.user.name) }}</div>
             <div class="hidden sm:block text-left">
               <div class="text-[13px] font-semibold text-slate-700 leading-tight">{{ auth.user && auth.user.name }}</div>
               <div class="text-[11px] text-slate-400">{{ $t('role.' + auth.role, auth.role) }}</div>

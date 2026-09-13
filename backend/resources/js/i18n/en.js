@@ -34,6 +34,7 @@ export default {
     saveChanges: 'Save Changes',
     confirmDeleteTitle: 'Delete record?',
     confirmDeleteBody: 'This will permanently delete this',
+    download: 'Download',
   },
 
   photo: {
@@ -253,6 +254,17 @@ export default {
     errPasswordConfirm: 'The two passwords do not match.',
     errSave: 'Could not save your profile. Please try again.',
     errPassword: 'Could not update your password.',
+    accountStatus: 'Account status',
+    googleAccount: 'Google account',
+    connected: 'Connected',
+    registered: 'Registered',
+    lastUpdated: 'Last updated',
+    checkOut: 'Check-out date',
+    status: {
+      approved: 'Approved',
+      pending: 'Pending approval',
+      rejected: 'Rejected',
+    },
   },
 
   dashboard: {
