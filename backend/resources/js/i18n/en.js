@@ -239,6 +239,7 @@ export default {
     confirmPassword: 'Confirm new password',
     updatePassword: 'Update Password',
     position: 'Position',
+    balance: 'Current Balance',
     checkIn: 'Check-in date',
     dormitory: 'Dormitory',
     building: 'Building',

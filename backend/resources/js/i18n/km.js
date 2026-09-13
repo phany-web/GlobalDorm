@@ -233,6 +233,7 @@ export default {
     confirmPassword: 'បញ្ជាក់ពាក្យសម្ងាត់ថ្មី',
     updatePassword: 'ធ្វើបច្ចុប្បន្នភាពពាក្យសម្ងាត់',
     position: 'តួនាទី',
+    balance: 'សមតុល្យបច្ចុប្បន្ន',
     checkIn: 'ថ្ងៃចូលស្នាក់នៅ',
     dormitory: 'អគារស្នាក់នៅ',
     building: 'អគារ',

@@ -68,6 +68,16 @@ export function formatIn(usd, currency) {
   return currency === 'KHR' ? formatMoney(usdToKhr(usd), 'KHR') : formatMoney(usd, 'USD');
 }
 
+/**
+ * The counterpart of the current display currency (USD <-> KHR).
+ * Handy for the small "also equals ..." line under a balance.
+ */
+export function formatAlternate(usd) {
+  return displayCurrencyRef.value === 'KHR'
+    ? formatMoney(usd, 'USD')
+    : formatMoney(usdToKhr(usd), 'KHR');
+}
+
 /** Both currencies at once. */
 export function formatDual(usd) {
   return { usd: formatMoney(usd, 'USD'), khr: formatMoney(usdToKhr(usd), 'KHR') };

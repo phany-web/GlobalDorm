@@ -11,7 +11,7 @@
       type="button"
       class="flex h-7 items-center justify-center rounded-lg px-2.5 text-[11px] font-bold transition-colors"
       :class="currency === o.value ? active : idle"
-      :title="$t('currency.' + o.value)"
+      :title="$t('currency.' + o.key)"
       :aria-pressed="currency === o.value"
       @click="setCurrency(o.value)"
     >
@@ -32,8 +32,8 @@ const props = defineProps({
 const { currency, setCurrency } = useCurrency();
 
 const options = [
-  { value: 'USD', short: '$', label: 'USD' },
-  { value: 'KHR', short: '៛', label: 'KHR' },
+  { value: 'USD', short: '$', key: 'usd' },
+  { value: 'KHR', short: '៛', key: 'khr' },
 ];
 
 const onSidebar = computed(() => props.tone === 'sidebar');

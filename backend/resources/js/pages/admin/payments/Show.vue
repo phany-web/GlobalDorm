@@ -29,7 +29,7 @@
         <span class="text-slate-500">Amount Paid</span>
         <div class="text-right">
           <div class="text-2xl font-bold text-slate-800">{{ formatMoney(payment.amount) }}</div>
-          <div class="text-xs text-slate-400">{{ formatMoney(usdToKhr(payment.amount), 'KHR') }}</div>
+          <div class="text-xs text-slate-400">{{ formatAlternate(payment.amount) }}</div>
         </div>
       </div>
       <p class="text-center text-xs text-slate-400 mt-5">Thank you for your payment.</p>
@@ -48,7 +48,7 @@ import AppCard from '../../../components/ui/AppCard.vue';
 import AppLoading from '../../../components/ui/AppLoading.vue';
 import AppErrorState from '../../../components/ui/AppErrorState.vue';
 import { paymentService } from '../../../services/paymentService';
-import { formatMoney, formatDateTime, usdToKhr } from '../../../utils/format';
+import { formatMoney, formatAlternate, formatDateTime } from '../../../utils/format';
 
 const route = useRoute();
 const payment = ref(null);

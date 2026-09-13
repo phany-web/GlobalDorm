@@ -22,9 +22,12 @@
       </div>
 
       <div class="card p-5 text-center">
-        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Current Balance</p>
-        <p class="text-3xl font-bold text-slate-800 mt-1">{{ formatMoney(balance) }}</p>
-        <p class="text-sm text-slate-400">{{ formatMoney(usdToKhr(balance), 'KHR') }}</p>
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ $t('profile.balance') }}</p>
+          <AppCurrencySwitch />
+        </div>
+        <p class="mt-1 text-3xl font-bold text-slate-800">{{ formatMoney(balance) }}</p>
+        <p class="text-sm text-slate-400">{{ formatAlternate(balance) }}</p>
         <AppButton class="mt-4 w-full" size="lg" :disabled="balance <= 0" @click="openPay">
           <AppIcon name="CreditCard" :size="18" /> {{ balance > 0 ? 'Pay Now' : 'All Paid' }}
         </AppButton>
@@ -66,10 +69,10 @@
       <div class="space-y-4">
         <div class="p-3 bg-slate-50 rounded-xl text-center">
           <div class="text-xs text-slate-400">Remaining Balance</div>
-          <div class="text-xl font-bold">{{ formatMoney(balance) }}</div>
-          <div class="text-xs text-slate-400">{{ formatMoney(usdToKhr(balance), 'KHR') }}</div>
+          <div class="text-xl font-bold">{{ formatIn(balance, pay.currency) }}</div>
+          <div class="text-xs text-slate-400">{{ formatIn(balance, pay.currency === 'KHR' ? 'USD' : 'KHR') }}</div>
         </div>
-        <AppInput v-model="pay.amount" type="number" step="0.01" label="Amount (USD)" />
+        <AppInput v-model="pay.amount" type="number" step="0.01" :label="'Amount (' + pay.currency + ')'" />
         <AppSelect v-model="pay.currency" label="Currency" :options="currencies" />
         <AppSelect v-model="pay.payment_method" label="Payment Method" :options="methods" />
         <AppInput v-model="pay.reference_number" label="Reference Number (optional)" />
@@ -84,7 +87,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted, watch } from 'vue';
 import AppCard from '../../components/ui/AppCard.vue';
 import AppButton from '../../components/ui/AppButton.vue';
 import AppInput from '../../components/ui/AppInput.vue';
@@ -93,13 +96,15 @@ import AppModal from '../../components/modals/AppModal.vue';
 import AppSkeleton from '../../components/ui/AppSkeleton.vue';
 import AppErrorState from '../../components/ui/AppErrorState.vue';
 import AppIcon from '../../components/common/AppIcon.vue';
+import AppCurrencySwitch from '../../components/common/AppCurrencySwitch.vue';
 import { dashboardService } from '../../services/dashboardService';
 import { paymentService } from '../../services/paymentService';
 import { useAuthStore } from '../../stores/auth';
 import { useToast } from '../../composables/useToast';
 import { apiError } from '../../services/api';
-import { formatMoney, formatDate, timeAgo, greeting, initials, usdToKhr } from '../../utils/format';
+import { formatMoney, formatAlternate, formatIn, formatDate, timeAgo, greeting, initials, usdToKhr } from '../../utils/format';
 import { PAYMENT_METHODS } from '../../utils/constants';
+import { useCurrency } from '../../composables/useCurrency';
 
 const auth = useAuthStore();
 const toast = useToast();
@@ -112,6 +117,7 @@ const payError = ref('');
 const pay = reactive({ amount: 0, currency: 'USD', payment_method: 'aba', reference_number: '' });
 const currencies = [{ value: 'USD', label: 'USD ($)' }, { value: 'KHR', label: 'KHR (riel)' }];
 const methods = PAYMENT_METHODS;
+const { currency, rate } = useCurrency();
 
 const studentName = computed(() => (data.value.student && data.value.student.full_name) || (auth.user && auth.user.name) || 'Student');
 const currentBill = computed(() => data.value.current_bill);
@@ -142,12 +148,34 @@ const tiles = [
   { to: '/student/profile', label: 'Profile', icon: 'User' },
 ];
 
-function openPay() { payError.value = ''; pay.amount = balance.value; pay.currency = 'USD'; showPay.value = true; }
+function openPay() {
+  payError.value = '';
+  // default the payment to whatever the student is currently viewing in
+  pay.currency = currency.value;
+  pay.amount = currency.value === 'KHR' ? usdToKhr(balance.value) : balance.value;
+  showPay.value = true;
+}
+
+// Switching the payment currency re-fills the amount in that currency.
+watch(() => pay.currency, (next) => {
+  pay.amount = next === 'KHR' ? usdToKhr(balance.value) : balance.value;
+});
+
 async function submitPay() {
   if (!pay.amount || pay.amount <= 0) { payError.value = 'Please enter a valid amount.'; return; }
   paying.value = true; payError.value = '';
   try {
-    await paymentService.create({ bill_id: currentBill.value.id, amount: pay.amount, currency: pay.currency, payment_method: pay.payment_method, reference_number: pay.reference_number || undefined });
+    const payload = {
+      bill_id: currentBill.value.id,
+      amount: pay.amount,
+      currency: pay.currency,
+      payment_method: pay.payment_method,
+      reference_number: pay.reference_number || undefined,
+    };
+    // A KHR amount is converted to USD for storage using the exchange rate.
+    if (pay.currency === 'KHR') payload.exchange_rate = rate.value;
+
+    await paymentService.create(payload);
     toast.success('Payment successful'); showPay.value = false; await load();
   } catch (e) { payError.value = apiError(e, 'Payment failed.'); } finally { paying.value = false; }
 }

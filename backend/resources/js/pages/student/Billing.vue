@@ -4,9 +4,12 @@
     <AppLoading v-else-if="loading" />
     <template v-else>
       <div class="card p-5 text-center">
-        <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Current Balance</p>
-        <p class="text-3xl font-bold text-slate-800 mt-1">{{ formatMoney(balance) }}</p>
-        <p class="text-sm text-slate-400">{{ formatMoney(usdToKhr(balance), 'KHR') }}</p>
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ $t('profile.balance') }}</p>
+          <AppCurrencySwitch />
+        </div>
+        <p class="mt-1 text-3xl font-bold text-slate-800">{{ formatMoney(balance) }}</p>
+        <p class="text-sm text-slate-400">{{ formatAlternate(balance) }}</p>
         <p v-if="currentBill" class="text-xs text-slate-400 mt-1">Due Date: {{ formatDate(currentBill.due_date) }}</p>
         <AppButton class="mt-4 w-full" size="lg" :disabled="balance <= 0" @click="openPay"><AppIcon name="CreditCard" :size="18" /> Pay Now</AppButton>
       </div>
@@ -31,8 +34,12 @@
 
     <AppModal v-model="showPay" title="Make a Payment">
       <div class="space-y-4">
-        <div class="p-3 bg-slate-50 rounded-xl text-center"><div class="text-xs text-slate-400">Remaining Balance</div><div class="text-xl font-bold">{{ formatMoney(balance) }}</div></div>
-        <AppInput v-model="pay.amount" type="number" step="0.01" label="Amount (USD)" />
+        <div class="p-3 bg-slate-50 rounded-xl text-center">
+          <div class="text-xs text-slate-400">{{ $t('profile.balance') }}</div>
+          <div class="text-xl font-bold">{{ formatMoney(balance) }}</div>
+          <div class="text-xs text-slate-400">{{ formatAlternate(balance) }}</div>
+        </div>
+        <AppInput v-model="pay.amount" type="number" step="0.01" :label="'Amount (' + currency + ')'" />
         <AppSelect v-model="pay.payment_method" label="Payment Method" :options="methods" />
         <p v-if="payError" class="text-sm text-rose-600">{{ payError }}</p>
       </div>
@@ -56,12 +63,14 @@ import AppLoading from '../../components/ui/AppLoading.vue';
 import AppEmptyState from '../../components/ui/AppEmptyState.vue';
 import AppErrorState from '../../components/ui/AppErrorState.vue';
 import AppIcon from '../../components/common/AppIcon.vue';
+import AppCurrencySwitch from '../../components/common/AppCurrencySwitch.vue';
 import { dashboardService } from '../../services/dashboardService';
 import { paymentService } from '../../services/paymentService';
 import { useToast } from '../../composables/useToast';
 import { apiError } from '../../services/api';
-import { formatMoney, formatDate, usdToKhr } from '../../utils/format';
+import { formatMoney, formatAlternate, formatDate, usdToKhr } from '../../utils/format';
 import { PAYMENT_METHODS } from '../../utils/constants';
+import { useCurrency } from '../../composables/useCurrency';
 
 const toast = useToast();
 const loading = ref(true);
@@ -72,6 +81,7 @@ const paying = ref(false);
 const payError = ref('');
 const pay = reactive({ amount: 0, payment_method: 'aba' });
 const methods = PAYMENT_METHODS;
+const { currency, rate } = useCurrency();
 
 const currentBill = computed(() => data.value.current_bill);
 const balance = computed(() => parseFloat((currentBill.value && currentBill.value.remaining_balance) || 0));
@@ -85,10 +95,26 @@ const items = computed(() => {
   ].filter((r) => parseFloat(r.value || 0) > 0);
 });
 
-function openPay() { pay.amount = balance.value; payError.value = ''; showPay.value = true; }
+function openPay() {
+  payError.value = '';
+  // the amount the student types is in whatever currency they are viewing in
+  pay.amount = currency.value === 'KHR' ? usdToKhr(balance.value) : balance.value;
+  showPay.value = true;
+}
+
 async function submitPay() {
+  if (!pay.amount || pay.amount <= 0) { payError.value = 'Please enter a valid amount.'; return; }
   paying.value = true; payError.value = '';
-  try { await paymentService.create({ bill_id: currentBill.value.id, amount: pay.amount, payment_method: pay.payment_method }); toast.success('Payment successful'); showPay.value = false; await load(); }
+  try {
+    const payload = { bill_id: currentBill.value.id, amount: pay.amount, payment_method: pay.payment_method };
+    // A KHR amount is converted to USD for storage using the exchange rate.
+    if (currency.value === 'KHR') {
+      payload.currency = 'KHR';
+      payload.exchange_rate = rate.value;
+    }
+    await paymentService.create(payload);
+    toast.success('Payment successful'); showPay.value = false; await load();
+  }
   catch (e) { payError.value = apiError(e, 'Payment failed.'); } finally { paying.value = false; }
 }
 async function load() {
