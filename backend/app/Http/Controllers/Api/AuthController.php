@@ -172,28 +172,6 @@ class AuthController extends Controller
 
     private function userData(User $user)
     {
-        $data = [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'role' => $user->role,
-            'phone' => $user->phone,
-            'photo' => $user->photo,
-            'approval_status' => $user->approval_status,
-            'approved_at' => $user->approved_at,
-        ];
-
-        if ($user->role === 'student') {
-            $student = $user->student()->with(['bed.room.floor.building.dorm'])->first();
-            if ($student) {
-                $data['student'] = $student;
-            }
-        }
-
-        if ($user->role === 'leader') {
-            $data['floors'] = $user->floors()->with(['building.dorm'])->get();
-        }
-
-        return $data;
+        return $user->toAuthArray();
     }
 }

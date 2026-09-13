@@ -6,10 +6,10 @@
         <span v-else>{{ initialsText }}</span>
       </div>
       <button
-        v-if="preview"
+        v-if="localPreview"
         type="button"
         class="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-rose-500 text-white shadow"
-        :aria-label="$t('common.delete')"
+        :aria-label="$t('common.cancel')"
         @click="clear"
       >
         <AppIcon name="X" :size="11" />
@@ -37,30 +37,33 @@ import { initials } from '../../utils/format';
 
 const props = defineProps({
   name: { type: String, default: '' },
+  // Existing image URL (production profile picture).
+  current: { type: String, default: '' },
   error: { type: String, default: '' },
 });
 const emit = defineEmits(['change']);
 
 const fileInput = ref(null);
-const preview = ref('');
+const localPreview = ref('');
 
 const initialsText = computed(() => initials(props.name) || '?');
+const preview = computed(() => localPreview.value || props.current);
 
 function revoke() {
-  if (preview.value) URL.revokeObjectURL(preview.value);
+  if (localPreview.value) URL.revokeObjectURL(localPreview.value);
 }
 
 function onChange(event) {
   const file = event.target.files[0];
   if (!file) return;
   revoke();
-  preview.value = URL.createObjectURL(file);
+  localPreview.value = URL.createObjectURL(file);
   emit('change', file);
 }
 
 function clear() {
   revoke();
-  preview.value = '';
+  localPreview.value = '';
   if (fileInput.value) fileInput.value.value = '';
   emit('change', null);
 }

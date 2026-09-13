@@ -35,6 +35,10 @@
           </div>
         </AppCard>
       </div>
+
+      <div class="mt-5">
+        <StudentDetailsTable :students="students" />
+      </div>
     </template>
   </div>
 </template>
@@ -49,6 +53,7 @@ import AppErrorState from '../../components/ui/AppErrorState.vue';
 import StatCard from '../../components/dashboard/StatCard.vue';
 import DoughnutChart from '../../components/dashboard/DoughnutChart.vue';
 import BarChart from '../../components/dashboard/BarChart.vue';
+import StudentDetailsTable from '../../components/dashboard/StudentDetailsTable.vue';
 import { dashboardService } from '../../services/dashboardService';
 import { formatMoney } from '../../utils/format';
 

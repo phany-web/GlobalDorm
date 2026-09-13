@@ -23,6 +23,12 @@ export const useAuthStore = defineStore('auth', {
       localStorage.setItem('dormpay_user', JSON.stringify(user));
       localStorage.setItem('dormpay_role', user.role);
     },
+    /** Replace the cached user (e.g. after a profile update). */
+    setUser(user) {
+      this.user = user;
+      localStorage.setItem('dormpay_user', JSON.stringify(user));
+      localStorage.setItem('dormpay_role', user.role);
+    },
     async login(email, password) {
       this.loading = true;
       try {

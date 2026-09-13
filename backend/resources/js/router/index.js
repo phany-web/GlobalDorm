@@ -1,5 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router';
 
+// One editable profile page, shared by every role.
+const ProfilePage = () => import('../pages/profile/Profile.vue');
+
 const adminPages = {
   Dashboard: () => import('../pages/admin/Dashboard.vue'),
   Approvals: () => import('../pages/admin/approvals/Index.vue'),
@@ -33,7 +36,7 @@ const studentPages = {
   Maintenance: () => import('../pages/student/Maintenance.vue'),
   Documents: () => import('../pages/student/Documents.vue'),
   Notifications: () => import('../pages/student/Notifications.vue'),
-  Profile: () => import('../pages/student/Profile.vue'),
+  Profile: ProfilePage,
 };
 
 const routes = [
@@ -77,6 +80,7 @@ const routes = [
       { path: 'documents', component: adminPages.Documents, meta: { title: 'nav.documents' } },
       { path: 'reports', component: adminPages.Reports, meta: { title: 'nav.reports' } },
       { path: 'settings', component: adminPages.Settings, meta: { title: 'nav.settings' } },
+      { path: 'profile', component: ProfilePage, meta: { title: 'profile.title' } },
     ],
   },
   {
@@ -92,6 +96,7 @@ const routes = [
       { path: 'maintenance', component: () => import('../pages/leader/Maintenance.vue'), meta: { title: 'nav.maintenance' } },
       { path: 'announcements', component: () => import('../pages/leader/Announcements.vue'), meta: { title: 'nav.announcements' } },
       { path: 'reports', component: () => import('../pages/leader/Reports.vue'), meta: { title: 'nav.reports' } },
+      { path: 'profile', component: ProfilePage, meta: { title: 'profile.title' } },
     ],
   },
   {

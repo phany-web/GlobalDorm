@@ -23,6 +23,14 @@ class DashboardController extends Controller
         $pendingMaintenance = MaintenanceRequest::whereIn('status', ['submitted', 'in_progress'])->count();
         $dorms = Dorm::withCount(['buildings'])->get();
 
+        // Full student details for the dashboard table.
+        $students = Student::with(['user', 'bed.room.floor.building.dorm'])
+            ->withCount([
+                'bills as unpaid_bills_count' => fn ($query) => $query->whereIn('status', ['unpaid', 'partial', 'overdue']),
+            ])
+            ->orderBy('full_name')
+            ->get();
+
         $recentPayments = Payment::with(['student.user', 'bill'])
             ->where('status', 'completed')
             ->orderBy('paid_at', 'desc')
@@ -50,6 +58,7 @@ class DashboardController extends Controller
                 'pending_maintenance' => $pendingMaintenance,
             ],
             'dorms' => $dorms,
+            'students' => $students,
             'recent_payments' => $recentPayments,
             'recent_maintenance' => $recentMaintenance,
         ]);
@@ -62,7 +71,13 @@ class DashboardController extends Controller
 
         $students = Student::whereHas('bed.room.floor', function ($q) use ($floorIds) {
             $q->whereIn('floors.id', $floorIds);
-        })->with(['user', 'bed.room.floor'])->get();
+        })
+            ->with(['user', 'bed.room.floor.building.dorm'])
+            ->withCount([
+                'bills as unpaid_bills_count' => fn ($query) => $query->whereIn('status', ['unpaid', 'partial', 'overdue']),
+            ])
+            ->orderBy('full_name')
+            ->get();
 
         $bills = Bill::whereIn('student_id', $students->pluck('id'))->get();
 

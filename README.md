@@ -219,6 +219,45 @@ Undo:
 [Environment]::SetEnvironmentVariable('PHP_INI_SCAN_DIR', $null, 'User')
 ```
 
+## 👤 My Profile (every role)
+
+**Sidebar → Profile** — admins, leaders and students all get an editable page
+at `/admin/profile`, `/leader/profile` and `/student/profile`, all rendered by
+one shared component (`resources/js/pages/profile/Profile.vue`).
+
+| Section | Who sees it |
+|---|---|
+| Profile picture, name, email, phone | everyone |
+| Student details — date of birth + **live age**, gender, university, faculty, major, year, study type, workplace, position | students |
+| Emergency contact | students |
+| Vehicle — type, plate, model, 2 replaceable photos | students |
+| Room / bed / check-in (read-only) | students |
+| Assigned floors (read-only) | leaders |
+| Change password | everyone |
+
+```text
+POST | PUT /api/profile            multipart (name, email, phone, photo, student + vehicle fields)
+PUT        /api/profile/password   current_password, password, password_confirmation
+```
+
+The SPA uses **POST** because PHP does not parse multipart bodies for `PUT`.
+Google-only accounts can use the password form to set a local password (no
+current password is required the first time). Replaced photos are deleted from
+disk automatically.
+
+## 📊 Student details on the dashboards
+
+The **Admin** and **Leader** dashboards both end with a searchable
+**Student Details** table (`components/dashboard/StudentDetailsTable.vue`):
+
+```text
+avatar · name + email · student ID · age · gender · room / bed · unpaid bills · status
+```
+
+Data comes from `GET /api/dashboard/admin|leader` under the `students` key;
+each row includes `bed.room.floor.building.dorm` plus an `unpaid_bills_count`.
+Leader data stays scoped to the floors they are assigned to.
+
 ## 🌗 Theme & 🇰🇭 Language
 
 Switches live in the **sidebar footer** (and at the **top-right of the auth

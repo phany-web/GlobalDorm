@@ -41,6 +41,10 @@
           </div>
         </AppCard>
       </div>
+
+      <div class="mt-5">
+        <StudentDetailsTable :students="students" />
+      </div>
     </template>
   </div>
 </template>
@@ -56,6 +60,7 @@ import AppErrorState from '../../components/ui/AppErrorState.vue';
 import StatCard from '../../components/dashboard/StatCard.vue';
 import BarChart from '../../components/dashboard/BarChart.vue';
 import DoughnutChart from '../../components/dashboard/DoughnutChart.vue';
+import StudentDetailsTable from '../../components/dashboard/StudentDetailsTable.vue';
 import { dashboardService } from '../../services/dashboardService';
 import { billingService } from '../../services/billingService';
 import { paymentService } from '../../services/paymentService';
@@ -64,6 +69,7 @@ import { formatMoney, formatDate } from '../../utils/format';
 
 const stats = ref({});
 const dorms = ref([]);
+const students = ref([]);
 const recentPayments = ref([]);
 const bills = ref([]);
 const payments = ref([]);
@@ -107,6 +113,7 @@ async function load() {
     const { data } = await dashboardService.admin();
     stats.value = data.stats || {};
     dorms.value = data.dorms || [];
+    students.value = data.students || [];
     recentPayments.value = data.recent_payments || [];
     const [b, p, m] = await Promise.all([billingService.list(), paymentService.list(), maintenanceService.list()]);
     bills.value = b.data.data || b.data || [];

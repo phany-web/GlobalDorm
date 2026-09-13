@@ -18,6 +18,7 @@ export const adminMenu = [
   { key: 'nav.documents', label: 'Documents', to: '/admin/documents', icon: 'FileText' },
   { key: 'nav.reports', label: 'Reports', to: '/admin/reports', icon: 'BarChart3' },
   { key: 'nav.settings', label: 'Settings', to: '/admin/settings', icon: 'Settings' },
+  { key: 'nav.profile', label: 'Profile', to: '/admin/profile', icon: 'User' },
 ];
 
 export const leaderMenu = [
@@ -30,6 +31,7 @@ export const leaderMenu = [
   { key: 'nav.maintenance', label: 'Maintenance', to: '/leader/maintenance', icon: 'Wrench' },
   { key: 'nav.announcements', label: 'Announcements', to: '/leader/announcements', icon: 'Megaphone' },
   { key: 'nav.reports', label: 'Reports', to: '/leader/reports', icon: 'BarChart3' },
+  { key: 'nav.profile', label: 'Profile', to: '/leader/profile', icon: 'User' },
 ];
 
 export const studentMenu = [

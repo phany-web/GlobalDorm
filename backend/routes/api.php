@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\LeaderController;
 use App\Http\Controllers\Api\MaintenanceController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\RoomController;
 use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\StudentController;
@@ -33,6 +34,12 @@ Route::middleware('auth:sanctum')->group(function () {
     // Auth
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+
+    // My Profile - available to every authenticated role.
+    // POST (not just PUT) because the payload may carry file uploads, and PHP
+    // does not parse multipart bodies for PUT requests.
+    Route::match(['post', 'put'], '/profile', [ProfileController::class, 'update']);
+    Route::put('/profile/password', [ProfileController::class, 'password']);
 
     // Dashboard
     Route::get('/dashboard/admin', [DashboardController::class, 'admin'])->middleware('role:admin');

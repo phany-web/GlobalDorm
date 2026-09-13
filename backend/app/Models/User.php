@@ -75,6 +75,38 @@ class User extends Authenticatable
         return $this->usesGoogle();
     }
 
+    /**
+     * The shape the SPA receives after login / register / me / profile update.
+     * Role-specific data (student record, leader floors) is attached here so
+     * every endpoint returns an identical payload.
+     */
+    public function toAuthArray(): array
+    {
+        $data = [
+            'id' => $this->id,
+            'name' => $this->name,
+            'email' => $this->email,
+            'role' => $this->role,
+            'phone' => $this->phone,
+            'photo' => $this->photo,
+            'approval_status' => $this->approval_status,
+            'approved_at' => $this->approved_at,
+        ];
+
+        if ($this->role === 'student') {
+            $student = $this->student()->with(['bed.room.floor.building.dorm'])->first();
+            if ($student) {
+                $data['student'] = $student;
+            }
+        }
+
+        if ($this->role === 'leader') {
+            $data['floors'] = $this->floors()->with(['building.dorm'])->get();
+        }
+
+        return $data;
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Admin approval
