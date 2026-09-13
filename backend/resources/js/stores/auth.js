@@ -1,10 +1,81 @@
 import { defineStore } from 'pinia';
 import { authService } from '../services/authService';
 
+const USER_KEY = 'dormpay_user';
+const TOKEN_KEY = 'dormpay_token';
+const ROLE_KEY = 'dormpay_role';
+
+/** Drop every cached credential. */
+function clearSession() {
+  try {
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(ROLE_KEY);
+  } catch (e) {
+    /* storage unavailable */
+  }
+}
+
+/**
+ * Read the cached user safely.
+ *
+ * `JSON.stringify(undefined)` returns `undefined`, and
+ * `localStorage.setItem(key, undefined)` stores the literal string
+ * "undefined", which used to crash JSON.parse on every boot. Anything that
+ * cannot be parsed is treated as a signed-out session instead.
+ */
+function readUser() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(USER_KEY);
+  } catch (e) {
+    return null;
+  }
+
+  if (raw === null || raw === '' || raw === 'undefined' || raw === 'null') {
+    if (raw) clearSession();
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') {
+      clearSession();
+      return null;
+    }
+    return parsed;
+  } catch (e) {
+    clearSession();
+    return null;
+  }
+}
+
+/** Persist a user, ignoring anything that is not a real object. */
+function writeUser(user) {
+  if (!user || typeof user !== 'object') {
+    clearSession();
+    return;
+  }
+  try {
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    localStorage.setItem(ROLE_KEY, user.role || '');
+  } catch (e) {
+    /* storage unavailable */
+  }
+}
+
+function readToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY) || null;
+  } catch (e) {
+    return null;
+  }
+}
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
-    user: JSON.parse(localStorage.getItem('dormpay_user') || 'null'),
-    token: localStorage.getItem('dormpay_token') || null,
+    user: readUser(),
+    token: readToken(),
     loading: false,
   }),
   getters: {
@@ -17,22 +88,29 @@ export const useAuthStore = defineStore('auth', {
   },
   actions: {
     setAuth(token, user) {
+      if (!token || !user) return;
       this.token = token;
       this.user = user;
-      localStorage.setItem('dormpay_token', token);
-      localStorage.setItem('dormpay_user', JSON.stringify(user));
-      localStorage.setItem('dormpay_role', user.role);
+      try {
+        localStorage.setItem(TOKEN_KEY, token);
+      } catch (e) {
+        /* storage unavailable */
+      }
+      writeUser(user);
     },
     /** Replace the cached user (e.g. after a profile update). */
     setUser(user) {
+      if (!user) return;
       this.user = user;
-      localStorage.setItem('dormpay_user', JSON.stringify(user));
-      localStorage.setItem('dormpay_role', user.role);
+      writeUser(user);
     },
     async login(email, password) {
       this.loading = true;
       try {
         const { data } = await authService.login({ email, password });
+        if (!data || !data.token || !data.user) {
+          throw new Error('Unexpected response from the login endpoint.');
+        }
         this.setAuth(data.token, data.user);
         return data.user;
       } finally {
@@ -45,8 +123,11 @@ export const useAuthStore = defineStore('auth', {
         const { data } = await authService.register(payload);
         // Self-registered students are NOT signed in straight away: an admin
         // has to confirm the account first.
-        if (data.pending || !data.token) {
+        if (data && (data.pending || !data.token)) {
           return { pending: true, user: data.user, message: data.message };
+        }
+        if (!data || !data.user) {
+          throw new Error('Unexpected response from the register endpoint.');
         }
         this.setAuth(data.token, data.user);
         return { pending: false, user: data.user };
@@ -58,12 +139,19 @@ export const useAuthStore = defineStore('auth', {
       this.loading = true;
       try {
         // The interceptor reads the token from localStorage, so store it first.
-        localStorage.setItem('dormpay_token', token);
+        try {
+          localStorage.setItem(TOKEN_KEY, token);
+        } catch (e) {
+          /* storage unavailable */
+        }
         const { data } = await authService.me();
+        if (!data || !data.user) {
+          throw new Error('Unexpected response from the /me endpoint.');
+        }
         this.setAuth(token, data.user);
         return data.user;
       } catch (e) {
-        localStorage.removeItem('dormpay_token');
+        clearSession();
         throw e;
       } finally {
         this.loading = false;
@@ -71,18 +159,17 @@ export const useAuthStore = defineStore('auth', {
     },
     async fetchMe() {
       const { data } = await authService.me();
-      this.user = data.user;
-      localStorage.setItem('dormpay_user', JSON.stringify(data.user));
-      localStorage.setItem('dormpay_role', data.user.role);
+      if (!data || !data.user) {
+        throw new Error('Unexpected response from the /me endpoint.');
+      }
+      this.setUser(data.user);
       return data.user;
     },
     async logout() {
       try { await authService.logout(); } catch (e) {}
       this.token = null;
       this.user = null;
-      localStorage.removeItem('dormpay_token');
-      localStorage.removeItem('dormpay_user');
-      localStorage.removeItem('dormpay_role');
+      clearSession();
     },
   },
 });

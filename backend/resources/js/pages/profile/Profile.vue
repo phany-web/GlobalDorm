@@ -312,6 +312,9 @@ async function save() {
     }
 
     const { data } = await profileService.update(payload);
+    if (!data || !data.user) {
+      throw new Error('Unexpected response from the profile endpoint.');
+    }
     auth.setUser(data.user);
     hydrate(data.user);
     files.photo = null;

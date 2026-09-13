@@ -1,0 +1,25 @@
+fix(auth): stop corrupted localStorage from crashing the app on boot
+
+Symptom: `SyntaxError: "undefined" is not valid JSON` thrown from the auth
+store's state() on every page load.
+
+Cause: JSON.stringify(undefined) returns undefined, and localStorage.setItem
+coerces that to the literal string "undefined". The store then parsed it with
+JSON.parse on the next boot and threw.
+
+Anything that handed the store an undefined user could trigger it - most
+likely a 200 HTML response (the SPA catch-all in routes/web.php serves
+index.html for unknown paths) reaching a caller that expected JSON.
+
+Fixes
+- stores/auth.js rewritten around readUser()/writeUser()/clearSession():
+  a stored value of 'undefined' / 'null' / '' or unparseable JSON is discarded
+  and the session cleared, so the app self-heals on the next load and simply
+  sends the user to /login
+- writeUser() refuses anything that is not an object, so it cannot recur
+- setAuth()/setUser() ignore a missing token or user
+- login / register / loginWithToken / fetchMe throw a clear error when the
+  response does not contain the expected user object
+- services/api.js rejects a 2xx response whose body is HTML instead of handing
+  a string to callers
+- pages/profile/Profile.vue guards the profile response before setUser()
