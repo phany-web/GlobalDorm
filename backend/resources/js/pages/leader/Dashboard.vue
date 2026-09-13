@@ -1,37 +1,37 @@
 <template>
   <div>
-    <AppPageHeader title="Leader Dashboard" :subtitle="'Managing ' + floors.length + ' assigned floor(s)'" />
+    <AppPageHeader :title="$t('dashboard.leaderTitle')" :subtitle="floorSubtitle" />
     <AppErrorState v-if="error" @retry="load" />
     <template v-else>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-        <StatCard label="Students" :value="students.length" icon="GraduationCap" tone="indigo" />
-        <StatCard label="Paid" :value="stats.paid_count || 0" icon="CircleCheck" tone="emerald" />
-        <StatCard label="Unpaid" :value="stats.unpaid_count || 0" icon="AlertTriangle" tone="rose" />
-        <StatCard label="Collected" :value="formatMoney(stats.total_collected || 0)" icon="MoneyBillWave" tone="sky" />
+        <StatCard :label="$t('dashboard.statStudents')" :value="students.length" icon="GraduationCap" tone="indigo" />
+        <StatCard :label="$t('dashboard.statPaid')" :value="stats.paid_count || 0" icon="CircleCheck" tone="emerald" />
+        <StatCard :label="$t('dashboard.statUnpaid')" :value="stats.unpaid_count || 0" icon="AlertTriangle" tone="rose" />
+        <StatCard :label="$t('dashboard.statCollected')" :value="formatMoney(stats.total_collected || 0)" icon="MoneyBillWave" tone="sky" />
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
-        <AppCard title="Paid vs Unpaid"><DoughnutChart :data="paidChart" /></AppCard>
-        <AppCard title="Maintenance" class="lg:col-span-2"><BarChart :data="maintenanceChart" /></AppCard>
+        <AppCard :title="$t('dashboard.cardPaidVsUnpaid')"><DoughnutChart :data="paidChart" /></AppCard>
+        <AppCard :title="$t('dashboard.cardMaintenance')" class="lg:col-span-2"><BarChart :data="maintenanceChart" /></AppCard>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <AppCard title="My Floors" no-body>
+        <AppCard :title="$t('dashboard.cardMyFloors')" no-body>
           <div class="divide-y divide-slate-100">
             <div v-for="f in floors" :key="f.id" class="px-5 py-3 flex items-center justify-between">
               <div><div class="text-sm font-medium">{{ f.name }}</div><div class="text-xs text-slate-400">{{ f.building && f.building.name }}</div></div>
-              <AppBadge :label="f.gender" :tone="f.gender === 'female' ? 'violet' : 'blue'" />
+              <AppBadge :label="genderLabel(f.gender)" :tone="f.gender === 'female' ? 'violet' : 'blue'" />
             </div>
-            <AppEmptyState v-if="!floors.length" title="No floors assigned" />
+            <AppEmptyState v-if="!floors.length" :title="$t('dashboard.noFloorsAssigned')" />
           </div>
         </AppCard>
-        <AppCard title="Pending Maintenance" no-body>
+        <AppCard :title="$t('dashboard.cardPendingMaintenance')" no-body>
           <div class="divide-y divide-slate-100">
             <div v-for="m in pendingMaintenance" :key="m.id" class="px-5 py-3 flex items-center justify-between">
               <div><div class="text-sm font-medium">{{ m.title }}</div><div class="text-xs text-slate-400">{{ m.student && m.student.full_name }}</div></div>
-              <AppBadge :label="m.status.replace('_', ' ')" :tone="m.status === 'fixed' ? 'green' : m.status === 'submitted' ? 'blue' : 'amber'" />
+              <AppBadge :label="maintenanceLabel(m.status)" :tone="m.status === 'fixed' ? 'green' : m.status === 'submitted' ? 'blue' : 'amber'" />
             </div>
-            <AppEmptyState v-if="!pendingMaintenance.length" title="Nothing pending" />
+            <AppEmptyState v-if="!pendingMaintenance.length" :title="$t('dashboard.nothingPending')" />
           </div>
         </AppCard>
       </div>
@@ -55,7 +55,11 @@ import DoughnutChart from '../../components/dashboard/DoughnutChart.vue';
 import BarChart from '../../components/dashboard/BarChart.vue';
 import StudentDetailsTable from '../../components/dashboard/StudentDetailsTable.vue';
 import { dashboardService } from '../../services/dashboardService';
+import { apiError } from '../../services/api';
 import { formatMoney } from '../../utils/format';
+import { useI18n } from '../../i18n';
+
+const { t } = useI18n();
 
 const stats = ref({});
 const floors = ref([]);
@@ -65,14 +69,31 @@ const maintenance = ref([]);
 const error = ref('');
 
 const pendingMaintenance = computed(() => maintenance.value.filter((m) => m.status === 'submitted' || m.status === 'in_progress'));
+const floorSubtitle = computed(() => t('dashboard.managingFloors').replace('{count}', String(floors.value.length)));
+
+const MAINTENANCE_KEYS = { submitted: 'chartSubmitted', in_progress: 'chartInProgress', fixed: 'chartFixed', rejected: 'chartRejected' };
+
+function maintenanceLabel(status) {
+  return MAINTENANCE_KEYS[status] ? t('dashboard.' + MAINTENANCE_KEYS[status]) : status;
+}
+
+function genderLabel(gender) {
+  if (gender === 'male') return t('auth.male');
+  if (gender === 'female') return t('auth.female');
+  return gender || '-';
+}
+
 const paidChart = computed(() => ({
-  labels: ['Paid', 'Unpaid'],
+  labels: [t('dashboard.chartPaid'), t('dashboard.chartUnpaid')],
   datasets: [{ data: [Number(stats.value.paid_count || 0), Number(stats.value.unpaid_count || 0)], backgroundColor: ['#10b981', '#ef4444'] }],
 }));
 const maintenanceChart = computed(() => {
   const c = { submitted: 0, in_progress: 0, fixed: 0, rejected: 0 };
   maintenance.value.forEach((m) => { if (c[m.status] !== undefined) c[m.status]++; });
-  return { labels: ['Submitted', 'In Progress', 'Fixed', 'Rejected'], datasets: [{ data: [c.submitted, c.in_progress, c.fixed, c.rejected], backgroundColor: ['#0ea5e9', '#f59e0b', '#10b981', '#ef4444'], borderRadius: 6 }] };
+  return {
+    labels: [t('dashboard.chartSubmitted'), t('dashboard.chartInProgress'), t('dashboard.chartFixed'), t('dashboard.chartRejected')],
+    datasets: [{ data: [c.submitted, c.in_progress, c.fixed, c.rejected], backgroundColor: ['#0ea5e9', '#f59e0b', '#10b981', '#ef4444'], borderRadius: 6 }],
+  };
 });
 
 async function load() {
@@ -84,7 +105,7 @@ async function load() {
     students.value = r.data.students || [];
     bills.value = r.data.bills || [];
     maintenance.value = r.data.maintenance || [];
-  } catch (e) { error.value = e; }
+  } catch (e) { error.value = apiError(e, t('common.unableToLoad')); }
 }
 onMounted(load);
 </script>

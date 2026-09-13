@@ -45,14 +45,14 @@
             </td>
             <td>{{ s.student_id }}</td>
             <td>{{ s.age === null || s.age === undefined ? '-' : s.age }}</td>
-            <td><AppBadge :label="s.gender" :tone="s.gender === 'female' ? 'violet' : 'blue'" /></td>
+            <td><AppBadge :label="$t('auth.' + s.gender, s.gender)" :tone="s.gender === 'female' ? 'violet' : 'blue'" /></td>
             <td>{{ roomLabel(s) }}</td>
             <td class="text-right">
               <span v-if="s.unpaid_bills_count" class="font-semibold text-rose-600">{{ s.unpaid_bills_count }}</span>
               <span v-else class="text-slate-300">0</span>
             </td>
             <td>
-              <AppBadge :label="s.status" :tone="s.status === 'active' ? 'green' : 'slate'" />
+              <AppBadge :label="$t('status.' + s.status, s.status)" :tone="s.status === 'active' ? 'green' : 'slate'" />
             </td>
           </tr>
         </tbody>

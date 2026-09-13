@@ -69,6 +69,7 @@ export default {
     settings: 'Settings',
     myRoom: 'My Room',
     notifications: 'Notifications',
+    profile: 'Profile',
   },
 
   role: {
@@ -270,6 +271,7 @@ export default {
   },
 
   dashboard: {
+    // Student details table
     studentDetails: 'Student Details',
     name: 'Student',
     studentId: 'Student ID',
@@ -278,6 +280,109 @@ export default {
     room: 'Room',
     unpaid: 'Unpaid',
     age: 'Age',
+
+    // Page headers
+    title: 'Dashboard',
+    subtitle: 'Overview of your dormitory operation',
+    leaderTitle: 'Leader Dashboard',
+    managingFloors: 'Managing {count} assigned floor(s)',
+
+    // Stat cards
+    statStudents: 'Students',
+    statOccupiedBeds: 'Occupied Beds',
+    statAvailableBeds: 'Available Beds',
+    statUnpaidBills: 'Unpaid Bills',
+    statDormitories: 'Dormitories',
+    statOccupancyRate: 'Occupancy Rate',
+    statMonthlyRevenue: 'Monthly Revenue',
+    statPendingMaintenance: 'Pending Maintenance',
+    statPaid: 'Paid',
+    statUnpaid: 'Unpaid',
+    statCollected: 'Collected',
+
+    // Hints shown under a stat value
+    hintActivelyEnrolled: 'actively enrolled',
+    hintCurrentlyInUse: 'currently in use',
+    hintReadyToAssign: 'ready to assign',
+    hintOutstanding: 'outstanding',
+
+    // Card titles
+    cardRevenue: 'Monthly Revenue (USD)',
+    cardPaymentStatus: 'Payment Status',
+    cardBedOccupancy: 'Bed Occupancy',
+    cardMaintenanceRequests: 'Maintenance Requests',
+    cardRecentPayments: 'Recent Payments',
+    cardPaidVsUnpaid: 'Paid vs Unpaid',
+    cardMaintenance: 'Maintenance',
+    cardMyFloors: 'My Floors',
+    cardPendingMaintenance: 'Pending Maintenance',
+    cardCurrentBill: 'Current Bill',
+    cardRecentPayment: 'Recent Payment',
+    cardAnnouncements: 'Announcements',
+    cardMakePayment: 'Make a Payment',
+
+    // Chart legends and labels
+    chartRevenue: 'Revenue',
+    chartPaid: 'Paid',
+    chartPartial: 'Partial',
+    chartUnpaid: 'Unpaid',
+    chartOverdue: 'Overdue',
+    chartOccupied: 'Occupied',
+    chartAvailable: 'Available',
+    chartSubmitted: 'Submitted',
+    chartInProgress: 'In Progress',
+    chartFixed: 'Fixed',
+    chartRejected: 'Rejected',
+
+    // Month names for the revenue chart
+    months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+
+    // Empty states
+    noPaymentsYet: 'No payments yet',
+    noFloorsAssigned: 'No floors assigned',
+    nothingPending: 'Nothing pending',
+
+    // Student dashboard
+    goodMorning: 'Good morning',
+    goodAfternoon: 'Good afternoon',
+    goodEvening: 'Good evening',
+    payNow: 'Pay Now',
+    allPaid: 'All Paid',
+    dueLabel: 'Due',
+    dueDate: 'Due Date',
+    rent: 'Rent',
+    electricity: 'Electricity',
+    water: 'Water',
+    internet: 'Internet',
+    cleaningFee: 'Cleaning',
+    otherCharges: 'Other',
+    lateFees: 'Late Fees',
+    discounts: 'Discounts',
+    total: 'Total',
+    totalDue: 'Total Due',
+    remainingBalance: 'Remaining Balance',
+    amountLabel: 'Amount',
+    paymentMethod: 'Payment Method',
+    referenceNumber: 'Reference Number (optional)',
+    confirmPayment: 'Confirm Payment',
+    paymentSuccessful: 'Payment successful',
+    errAmount: 'Please enter a valid amount.',
+    errPaymentFailed: 'Payment failed.',
+    studentFallback: 'Student',
+  },
+
+  status: {
+    active: 'Active',
+    inactive: 'Inactive',
+  },
+
+  method: {
+    cash: 'Cash',
+    bank_transfer: 'Bank Transfer',
+    aba: 'ABA Bank',
+    wing: 'Wing',
+    piay: 'Piay Pay',
+    credit_card: 'Credit Card',
   },
 
   currency: {

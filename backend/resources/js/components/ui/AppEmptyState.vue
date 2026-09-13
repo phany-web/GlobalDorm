@@ -5,7 +5,7 @@
         <AppIcon name="FileText" :size="28" />
       </slot>
     </div>
-    <h3 class="font-semibold text-slate-700">{{ title }}</h3>
+    <h3 class="font-semibold text-slate-700">{{ title || $t('common.noData') }}</h3>
     <p v-if="description" class="text-sm text-slate-400 mt-1 max-w-sm">{{ description }}</p>
     <div v-if="$slots.action" class="mt-5"><slot name="action" /></div>
   </div>
@@ -14,5 +14,5 @@
 <script setup>
 import AppIcon from '../common/AppIcon.vue';
 
-defineProps({ title: { type: String, default: 'Nothing here yet' }, description: { type: String, default: '' } });
+defineProps({ title: { type: String, default: '' }, description: { type: String, default: '' } });
 </script>

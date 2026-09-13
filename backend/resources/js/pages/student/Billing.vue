@@ -119,7 +119,7 @@ async function submitPay() {
 }
 async function load() {
   loading.value = true; error.value = '';
-  try { const r = await dashboardService.student(); data.value = r.data; } catch (e) { error.value = e; } finally { loading.value = false; }
+  try { const r = await dashboardService.student(); data.value = r.data; } catch (e) { error.value = apiError(e, t('common.unableToLoad')); } finally { loading.value = false; }
 }
 onMounted(load);
 </script>

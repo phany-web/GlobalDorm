@@ -69,6 +69,7 @@ export default {
     settings: 'ការកំណត់',
     myRoom: 'បន្ទប់របស់ខ្ញុំ',
     notifications: 'ការជូនដំណឹង',
+    profile: 'ប្រវត្តិរូប',
   },
 
   role: {
@@ -264,6 +265,7 @@ export default {
   },
 
   dashboard: {
+    // Student details table
     studentDetails: 'ព័ត៌មានលម្អិតនិស្សិត',
     name: 'និស្សិត',
     studentId: 'លេខសម្គាល់និស្សិត',
@@ -272,6 +274,112 @@ export default {
     room: 'បន្ទប់',
     unpaid: 'មិនទាន់បង់',
     age: 'អាយុ',
+
+    // Page headers
+    title: 'ផ្ទាំងគ្រប់គ្រង',
+    subtitle: 'ទិដ្ឋភាពរួមនៃប្រតិបត្តិការអគារស្នាក់នៅរបស់អ្នក',
+    leaderTitle: 'ផ្ទាំងគ្រប់គ្រងរបស់អ្នកដឹកនាំ',
+    managingFloors: 'កំពុងគ្រប់គ្រងជាន់ចំនួន {count}',
+
+    // Stat cards
+    statStudents: 'និស្សិត',
+    statOccupiedBeds: 'គ្រៀដែលកាន់កាប់',
+    statAvailableBeds: 'គ្រៀទំនេរ',
+    statUnpaidBills: 'វិក្កយបត្រមិនទាន់បង់',
+    statDormitories: 'អគារស្នាក់នៅ',
+    statOccupancyRate: 'អត្រាកាន់កាប់',
+    statMonthlyRevenue: 'ចំណូលប្រចាំខែ',
+    statPendingMaintenance: 'ការជួសជុលរង់ចាំ',
+    statPaid: 'បានបង់',
+    statUnpaid: 'មិនទាន់បង់',
+    statCollected: 'ប្រមូលបាន',
+
+    // Hints shown under a stat value
+    hintActivelyEnrolled: 'កំពុងសិក្សា',
+    hintCurrentlyInUse: 'កំពុងប្រើប្រាស់',
+    hintReadyToAssign: 'អាចចាត់តាំងបាន',
+    hintOutstanding: 'នៅសល់ត្រូវបង់',
+
+    // Card titles
+    cardRevenue: 'ចំណូលប្រចាំខែ (ដុល្លារ)',
+    cardPaymentStatus: 'ស្ថានភាពនៃការបង់ប្រាក់',
+    cardBedOccupancy: 'ការកាន់កាប់គ្រៀ',
+    cardMaintenanceRequests: 'សំណើសុំជួសជុល',
+    cardRecentPayments: 'ការបង់ប្រាក់ថ្មីៗ',
+    cardPaidVsUnpaid: 'បានបង់ និងមិនទាន់បង់',
+    cardMaintenance: 'ការជួសជុល',
+    cardMyFloors: 'ជាន់របស់ខ្ញុំ',
+    cardPendingMaintenance: 'ការជួសជុលរង់ចាំ',
+    cardCurrentBill: 'វិក្កយបត្របច្ចុប្បន្ន',
+    cardRecentPayment: 'ការបង់ប្រាក់ថ្មីៗ',
+    cardAnnouncements: 'សេចក្តីជូនដំណឹង',
+    cardMakePayment: 'ធ្វើការបង់ប្រាក់',
+
+    // Chart legends and labels
+    chartRevenue: 'ចំណូល',
+    chartPaid: 'បានបង់',
+    chartPartial: 'បង់មួយផ្នែក',
+    chartUnpaid: 'មិនទាន់បង់',
+    chartOverdue: 'ហួសកំណត់',
+    chartOccupied: 'កាន់កាប់',
+    chartAvailable: 'ទំនេរ',
+    chartSubmitted: 'បានដាក់ស្នើ',
+    chartInProgress: 'កំពុងដំណើរការ',
+    chartFixed: 'បានជួសជុល',
+    chartRejected: 'បានបដិសេធ',
+
+    // Month names for the revenue chart
+    months: [
+      'មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា',
+      'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ',
+    ],
+
+    // Empty states
+    noPaymentsYet: 'មិនទាន់មានការបង់ប្រាក់ទេ',
+    noFloorsAssigned: 'មិនទាន់មានជាន់ចាត់តាំងទេ',
+    nothingPending: 'គ្មានអ្វីរង់ចាំទេ',
+
+    // Student dashboard
+    goodMorning: 'អរុណសួស្តី',
+    goodAfternoon: 'ទិវាសួស្តី',
+    goodEvening: 'សាយណ្ហសួស្តី',
+    payNow: 'បង់ប្រាក់ឥឡូវនេះ',
+    allPaid: 'បង់អស់ហើយ',
+    dueLabel: 'កំណត់បង់',
+    dueDate: 'ថ្ងៃកំណត់បង់',
+    rent: 'ថ្លៃជួលបន្ទប់',
+    electricity: 'អគ្គិសនី',
+    water: 'ទឹក',
+    internet: 'អ៊ីនធឺណិត',
+    cleaningFee: 'ថ្លៃសម្អាត',
+    otherCharges: 'ផ្សេងៗ',
+    lateFees: 'ថ្លៃបង់យឺត',
+    discounts: 'ការបញ្ចុះតម្លៃ',
+    total: 'សរុប',
+    totalDue: 'សរុបត្រូវបង់',
+    remainingBalance: 'សមតុល្យនៅសល់',
+    amountLabel: 'ចំនួនទឹកប្រាក់',
+    paymentMethod: 'វិធីបង់ប្រាក់',
+    referenceNumber: 'លេខយោង (មិនចាំបាច់)',
+    confirmPayment: 'បញ្ជាក់ការបង់ប្រាក់',
+    paymentSuccessful: 'ការបង់ប្រាក់បានជោគជ័យ',
+    errAmount: 'សូមបញ្ចូលចំនួនទឹកប្រាក់ត្រឹមត្រូវ។',
+    errPaymentFailed: 'ការបង់ប្រាក់បានបរាជ័យ។',
+    studentFallback: 'និស្សិត',
+  },
+
+  status: {
+    active: 'កំពុងសកម្ម',
+    inactive: 'អសកម្ម',
+  },
+
+  method: {
+    cash: 'សាច់ប្រាក់',
+    bank_transfer: 'ផ្ទេរតាមធនាគារ',
+    aba: 'ធនាគារ ABA',
+    wing: 'Wing',
+    piay: 'Piay Pay',
+    credit_card: 'កាតឥណទាន',
   },
 
   currency: {
