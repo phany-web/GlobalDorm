@@ -36,6 +36,16 @@ export default {
     confirmDeleteBody: 'វានឹងលុបជាអចិន្ត្រៃយ៍',
   },
 
+  photo: {
+    profile: 'រូបភាពប្រវត្តិរូប',
+    upload: 'ផ្ទុករូបភាពឡើង',
+    change: 'ប្តូររូបភាព',
+    hint: 'JPG ឬ PNG រហូតដល់ 4 MB',
+    clickToUpload: 'ចុចដើម្បីផ្ទុកឡើង',
+    photo1: 'រូបភាពទី ១',
+    photo2: 'រូបភាពទី ២',
+  },
+
   nav: {
     dashboard: 'ផ្ទាំងគ្រប់គ្រង',
     approvals: 'ការអនុម័ត',
@@ -112,6 +122,30 @@ export default {
     workplace: 'ទីកន្លែងធ្វើការ (មិនចាំបាច់)',
     contactName: 'ឈ្មោះអ្នកទំនាក់ទំនង',
     contactPhone: 'លេខទូរស័ព្ទអ្នកទំនាក់ទំនង',
+
+    dateOfBirth: 'ថ្ងៃខែឆ្នាំកំណើត',
+    age: 'អាយុ',
+    years: 'ឆ្នាំ',
+    ageHint: 'អាយុត្រូវបានគណនាដោយស្វ័យប្រវត្តិ',
+
+    vehicle: 'ម៉ូតូ / កង់',
+    vehicleQuestion: 'តើអ្នកមានម៉ូតូ ឬកង់នៅក្នុងបរិវេណទេ?',
+    vehicleNone: 'គ្មានយានយន្ត',
+    vehicleMotorcycle: 'ម៉ូតូ',
+    vehicleBicycle: 'កង់',
+    vehiclePlate: 'ស្លាកលេខ',
+    vehicleModel: 'ម៉ូដែល',
+    vehicleModelHint: 'ឧ. Honda Dream, Giant ATX',
+    vehiclePhotos: 'រូបភាពយានយន្ត (២)',
+    vehiclePhoto1: 'រូបទី ១ - ផ្នែកខាងមុខមានស្លាកលេខ',
+    vehiclePhoto2: 'រូបទី ២ - ទិដ្ឋភាពចំហៀង',
+    vehicleNote: 'ការិយាល័យប្រើរូបភាពទាំងនេះដើម្បីសម្គាល់យានយន្តរបស់អ្នក។',
+
+    errDob: 'សូមបញ្ចូលថ្ងៃខែឆ្នាំកំណើតត្រឹមត្រូវ។',
+    errVehiclePlate: 'ត្រូវបញ្ចូលស្លាកលេខសម្រាប់ម៉ូតូ។',
+    errVehicleModel: 'សូមបញ្ចូលម៉ូដែលយានយន្ត។',
+    errVehiclePhoto1: 'សូមផ្ទុករូបភាពយានយន្តទី ១ ឡើង។',
+    errVehiclePhoto2: 'សូមផ្ទុករូបភាពយានយន្តទី ២ ឡើង។',
 
     errFullName: 'ត្រូវបញ្ចូលឈ្មោះពេញ។',
     errStudentId: 'ត្រូវបញ្ចូលលេខសម្គាល់និស្សិត។',

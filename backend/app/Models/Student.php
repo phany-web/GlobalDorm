@@ -17,6 +17,7 @@ class Student extends Model
         'student_id',
         'full_name',
         'gender',
+        'date_of_birth',
         'university',
         'faculty',
         'major',
@@ -24,6 +25,11 @@ class Student extends Model
         'study_type',
         'workplace',
         'position',
+        'vehicle_type',
+        'vehicle_plate',
+        'vehicle_model',
+        'vehicle_photo_1',
+        'vehicle_photo_2',
         'emergency_contact_name',
         'emergency_contact_phone',
         'check_in_date',
@@ -34,7 +40,27 @@ class Student extends Model
     protected $casts = [
         'check_in_date' => 'date',
         'check_out_date' => 'date',
+        'date_of_birth' => 'date',
     ];
+
+    /** Always expose the computed age to the SPA. */
+    protected $appends = ['age'];
+
+    public function getAgeAttribute(): ?int
+    {
+        return $this->date_of_birth ? $this->date_of_birth->age : null;
+    }
+
+    /** True when the student registered a motorcycle or a bicycle. */
+    public function hasVehicle(): bool
+    {
+        return in_array($this->vehicle_type, ['motorcycle', 'bicycle'], true);
+    }
+
+    public function getVehiclePhotosAttribute(): array
+    {
+        return array_values(array_filter([$this->vehicle_photo_1, $this->vehicle_photo_2]));
+    }
 
     public function user(): BelongsTo
     {

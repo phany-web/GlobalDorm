@@ -8,7 +8,7 @@ const STORAGE_KEY = 'dormpay_locale';
 
 export const LOCALES = [
   { value: 'en', label: 'English', short: 'EN' },
-  { value: 'km', label: 'ខ្មែរ', short: 'ខ' },
+  { value: 'km', label: 'khmer', short: 'KH' },
 ];
 
 function initialLocale() {

@@ -10,6 +10,7 @@ import {
   faCircleNotch, faUpload, faEnvelope, faLock, faPhone, faIdCard, faUserPlus, faArrowRightToBracket, faPaperPlane, faCircleExclamation, faSchool,
   faUserCheck, faUserXmark, faClock, faUserClock,
   faSun, faMoon, faDesktop, faLanguage,
+  faMotorcycle, faBicycle,
 } from '@fortawesome/free-solid-svg-icons';
 
 export const icons = {
@@ -94,6 +95,8 @@ export const icons = {
   Moon: faMoon,
   Desktop: faDesktop,
   Languages: faLanguage,
+  Motorcycle: faMotorcycle,
+  Bicycle: faBicycle,
 };
 
 export const logoIcon = faBuildingUser;

@@ -24,7 +24,13 @@
       <div v-for="row in rows" :key="row.id" class="card p-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="flex items-start gap-3">
-            <div class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-sm font-bold text-white">
+            <img
+              v-if="row.user && row.user.photo"
+              :src="row.user.photo"
+              class="h-11 w-11 flex-shrink-0 rounded-xl object-cover"
+              alt=""
+            />
+            <div v-else class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-sm font-bold text-white">
               {{ initials(row.full_name) }}
             </div>
             <div>
@@ -56,6 +62,25 @@
             <dd class="font-medium text-slate-700">{{ f.value || '-' }}</dd>
           </div>
         </dl>
+
+        <!-- Vehicle photos -->
+        <div v-if="vehiclePhotos(row).length" class="mt-3 border-t border-slate-100 pt-3">
+          <p class="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+            {{ $t('auth.vehiclePhotos') }}
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <a
+              v-for="(src, i) in vehiclePhotos(row)"
+              :key="i"
+              :href="src"
+              target="_blank"
+              rel="noopener"
+              class="block h-20 w-28 overflow-hidden rounded-xl border border-slate-200 transition-transform hover:scale-[1.03]"
+            >
+              <img :src="src" class="h-full w-full object-cover" alt="" />
+            </a>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -84,7 +109,7 @@ import AppConfirmDialog from '../../../components/modals/AppConfirmDialog.vue';
 import { studentService } from '../../../services/studentService';
 import { useToast } from '../../../composables/useToast';
 import { apiError } from '../../../services/api';
-import { initials, timeAgo, capitalize } from '../../../utils/format';
+import { initials, timeAgo, capitalize, formatDate } from '../../../utils/format';
 import { t } from '../../../i18n';
 
 const toast = useToast();
@@ -103,8 +128,20 @@ const subtitle = computed(() => {
     : rows.value.length + ' ' + t('approvals.manySubtitle');
 });
 
+function vehiclePhotos(row) {
+  return [row.vehicle_photo_1, row.vehicle_photo_2].filter(Boolean);
+}
+
+function vehicleLabel(row) {
+  if (row.vehicle_type === 'motorcycle') return t('auth.vehicleMotorcycle');
+  if (row.vehicle_type === 'bicycle') return t('auth.vehicleBicycle');
+  return t('auth.vehicleNone');
+}
+
 function details(row) {
   return [
+    { label: t('auth.dateOfBirth'), value: formatDate(row.date_of_birth) },
+    { label: t('auth.age'), value: row.age === null || row.age === undefined ? '' : row.age + ' ' + t('auth.years') },
     { label: t('approvals.phone'), value: row.user && row.user.phone },
     { label: t('auth.gender'), value: row.gender ? t('auth.' + row.gender, capitalize(row.gender)) : '' },
     { label: t('approvals.studyStatus'), value: row.study_type ? t('studyType.' + row.study_type) : '' },
@@ -113,6 +150,9 @@ function details(row) {
     { label: t('approvals.major'), value: row.major },
     { label: t('approvals.year'), value: row.year_of_study },
     { label: t('approvals.workplace'), value: row.workplace },
+    { label: t('auth.vehicle'), value: vehicleLabel(row) },
+    { label: t('auth.vehiclePlate'), value: row.vehicle_plate },
+    { label: t('auth.vehicleModel'), value: row.vehicle_model },
     { label: t('approvals.contact'), value: row.emergency_contact_name },
     { label: t('approvals.contactPhone'), value: row.emergency_contact_phone },
   ];

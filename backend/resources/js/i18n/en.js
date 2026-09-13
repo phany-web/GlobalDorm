@@ -36,6 +36,16 @@ export default {
     confirmDeleteBody: 'This will permanently delete this',
   },
 
+  photo: {
+    profile: 'Profile picture',
+    upload: 'Upload photo',
+    change: 'Change photo',
+    hint: 'JPG or PNG, up to 4 MB',
+    clickToUpload: 'Click to upload',
+    photo1: 'Photo 1',
+    photo2: 'Photo 2',
+  },
+
   nav: {
     dashboard: 'Dashboard',
     approvals: 'Approvals',
@@ -114,6 +124,30 @@ export default {
     workplace: 'Workplace (optional)',
     contactName: 'Contact name',
     contactPhone: 'Contact phone',
+
+    dateOfBirth: 'Date of birth',
+    age: 'Age',
+    years: 'years old',
+    ageHint: 'Age updates automatically',
+
+    vehicle: 'Motorbike / Bicycle',
+    vehicleQuestion: 'Do you keep a motorbike or bicycle on campus?',
+    vehicleNone: 'No vehicle',
+    vehicleMotorcycle: 'Motorcycle',
+    vehicleBicycle: 'Bicycle',
+    vehiclePlate: 'License plate',
+    vehicleModel: 'Model',
+    vehicleModelHint: 'e.g. Honda Dream, Giant ATX',
+    vehiclePhotos: 'Vehicle photos (2)',
+    vehiclePhoto1: 'Photo 1 - front with plate',
+    vehiclePhoto2: 'Photo 2 - side view',
+    vehicleNote: 'The dorm office uses these photos to identify your vehicle.',
+
+    errDob: 'Please enter a valid date of birth.',
+    errVehiclePlate: 'License plate is required for a motorcycle.',
+    errVehicleModel: 'Please enter the vehicle model.',
+    errVehiclePhoto1: 'Please upload the first vehicle photo.',
+    errVehiclePhoto2: 'Please upload the second vehicle photo.',
 
     // Validation
     errFullName: 'Full name is required.',

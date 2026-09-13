@@ -172,6 +172,53 @@ GET /api/auth/google/redirect   → 302 to Google's consent screen
 GET /api/auth/google/callback   → 302 back to the SPA with ?token= or ?error=
 ```
 
+## 🎓 Student registration extras
+
+The sign-up form also collects:
+
+| Field | Where it is stored |
+|---|---|
+| **Profile picture** | `users.photo` — on the `public` disk under `avatars/` |
+| **Date of birth** | `students.date_of_birth` — the form shows the **age live**, and the API exposes a computed `age` attribute |
+| **Vehicle** | `students.vehicle_type` = `none` / `motorcycle` / `bicycle` |
+| ↳ motorcycle | license plate + model + **2 photos** (all required) |
+| ↳ bicycle | model + **2 photos** (no plate — bicycles have none) |
+
+Vehicle columns: `vehicle_plate`, `vehicle_model`, `vehicle_photo_1`,
+`vehicle_photo_2`; the photos live under `vehicles/` on the `public` disk.
+Everything is validated server-side and mirrored in the form, and the admin
+sees the profile picture, the age and the vehicle photos in **Approvals**.
+
+### ⚠️ PHP upload settings on Windows (required for photos)
+
+WAMP/XAMPP usually point `upload_tmp_dir` at a folder the current Windows user
+**cannot write to** (e.g. `E:\wamp64\tmp`). PHP then falls back to the system
+temp directory and prints a startup notice **into the response body**, which
+corrupts every JSON response containing an upload:
+
+```html
+<br /><b>Notice</b>: PHP Request Startup: file created in ...{"message": ...
+```
+
+Fix it once:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/fix-php-uploads.ps1
+```
+
+That writes `backend/.php-ini/zz-dormpay.ini` — a writable `upload_tmp_dir`
+plus `upload_max_filesize = 8M` and `post_max_size = 24M` (PHP's default 2M is
+too small for phone photos) — and points PHP at it through the **user-scoped**
+`PHP_INI_SCAN_DIR` variable. No admin rights needed.
+
+**Then restart the terminal and `php artisan serve`.**
+
+Undo:
+
+```powershell
+[Environment]::SetEnvironmentVariable('PHP_INI_SCAN_DIR', $null, 'User')
+```
+
 ## 🌗 Theme & 🇰🇭 Language
 
 Switches live in the **sidebar footer** (and at the **top-right of the auth

@@ -63,6 +63,8 @@ const props = defineProps({
   autocomplete: { type: String, default: 'off' },
   error: { type: String, default: '' },
   disabled: Boolean,
+  // Keep the label raised even when empty (needed for type="date").
+  floatAlways: Boolean,
   id: { type: String, default: () => 'fi-' + Math.random().toString(36).slice(2, 8) },
 });
 defineEmits(['update:modelValue']);
@@ -73,7 +75,7 @@ const reveal = ref(false);
 const password = computed(() => props.type === 'password');
 const actualType = computed(() => (password.value && reveal.value ? 'text' : props.type));
 const hasValue = computed(() => props.modelValue !== '' && props.modelValue !== null && props.modelValue !== undefined);
-const floating = computed(() => focused.value || hasValue.value);
+const floating = computed(() => props.floatAlways || focused.value || hasValue.value);
 
 const inputClass = computed(() => {
   if (props.error) return 'border-rose-400 ring-4 ring-rose-500/10';

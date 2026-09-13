@@ -14,6 +14,16 @@
         </div>
       </template>
       <template #cell-gender="{ row }"><AppBadge :label="row.gender" :tone="row.gender === 'female' ? 'violet' : 'blue'" /></template>
+      <template #cell-age="{ row }">
+        <span v-if="row.age !== null && row.age !== undefined" class="text-slate-700">{{ row.age }}</span>
+        <span v-else class="text-slate-400">-</span>
+      </template>
+      <template #cell-vehicle="{ row }">
+        <AppBadge
+          :label="row.vehicle_type === 'motorcycle' ? 'Motorcycle' : row.vehicle_type === 'bicycle' ? 'Bicycle' : 'None'"
+          :tone="row.vehicle_type === 'motorcycle' ? 'indigo' : row.vehicle_type === 'bicycle' ? 'green' : 'slate'"
+        />
+      </template>
       <template #cell-status="{ row }"><AppBadge :label="row.status" :tone="row.status === 'active' ? 'green' : 'slate'" /></template>
       <template #cell-housing="{ row }">{{ row.bed ? row.bed.room.room_number + ' / ' + row.bed.bed_number : 'Not assigned' }}</template>
     </ResourceManager>
@@ -33,8 +43,10 @@ const columns = [
   { key: 'full_name', label: 'Name' },
   { key: 'student_id', label: 'Student ID' },
   { key: 'gender', label: 'Gender' },
+  { key: 'age', label: 'Age' },
   { key: 'university', label: 'University' },
   { key: 'major', label: 'Major' },
+  { key: 'vehicle', label: 'Vehicle' },
   { key: 'housing', label: 'Room / Bed' },
   { key: 'status', label: 'Status' },
 ];
@@ -44,6 +56,7 @@ const fields = [
   { key: 'email', label: 'Email', type: 'email' },
   { key: 'phone', label: 'Phone' },
   { key: 'gender', label: 'Gender', type: 'select', default: 'male', options: [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }] },
+  { key: 'date_of_birth', label: 'Date of Birth', type: 'date' },
   { key: 'university', label: 'University' },
   { key: 'faculty', label: 'Faculty' },
   { key: 'major', label: 'Major' },
@@ -51,6 +64,19 @@ const fields = [
   { key: 'study_type', label: 'Study Status', type: 'select', default: 'study', options: STUDY_TYPES },
   { key: 'workplace', label: 'Workplace' },
   { key: 'position', label: 'Position' },
+  {
+    key: 'vehicle_type',
+    label: 'Vehicle',
+    type: 'select',
+    default: 'none',
+    options: [
+      { value: 'none', label: 'None' },
+      { value: 'motorcycle', label: 'Motorcycle' },
+      { value: 'bicycle', label: 'Bicycle' },
+    ],
+  },
+  { key: 'vehicle_plate', label: 'License Plate (motorcycle)' },
+  { key: 'vehicle_model', label: 'Vehicle Model' },
   { key: 'emergency_contact_name', label: 'Emergency Contact' },
   { key: 'emergency_contact_phone', label: 'Emergency Phone' },
 ];

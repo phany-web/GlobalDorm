@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Student;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -65,9 +67,11 @@ class AuthController extends Controller
             'email' => 'required|email|unique:users',
             'password' => 'required|min:6',
             'phone' => 'nullable|string',
+            'photo' => 'nullable|image|max:4096',
             'student_id' => 'required|string|unique:students',
             'full_name' => 'required|string|max:255',
             'gender' => 'required|in:male,female',
+            'date_of_birth' => 'nullable|date|before:today|after:1900-01-01',
             'university' => 'nullable|string',
             'faculty' => 'nullable|string',
             'major' => 'nullable|string',
@@ -75,36 +79,73 @@ class AuthController extends Controller
             'study_type' => 'nullable|in:study,work,work_study',
             'workplace' => 'nullable|string',
             'position' => 'nullable|string',
+
+            // Vehicle: a motorcycle also needs a plate; both types need 2 photos.
+            'vehicle_type' => 'required|in:none,motorcycle,bicycle',
+            'vehicle_plate' => 'required_if:vehicle_type,motorcycle|nullable|string|max:50',
+            'vehicle_model' => 'required_unless:vehicle_type,none|nullable|string|max:255',
+            'vehicle_photo_1' => 'required_unless:vehicle_type,none|nullable|image|max:4096',
+            'vehicle_photo_2' => 'required_unless:vehicle_type,none|nullable|image|max:4096',
+
             'emergency_contact_name' => 'nullable|string',
             'emergency_contact_phone' => 'nullable|string',
         ]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => $request->password,
-            'role' => 'student',
-            'phone' => $request->phone,
-            'approval_status' => 'pending',
-        ]);
+        // Profile picture + vehicle photos are stored on the public disk so
+        // the SPA can render them straight from the returned URL.
+        $avatar = $request->hasFile('photo')
+            ? Storage::url($request->file('photo')->store('avatars', 'public'))
+            : null;
 
-        $student = Student::create([
-            'user_id' => $user->id,
-            'student_id' => $request->student_id,
-            'full_name' => $request->full_name,
-            'gender' => $request->gender,
-            'university' => $request->university,
-            'faculty' => $request->faculty,
-            'major' => $request->major,
-            'year_of_study' => $request->year_of_study,
-            'study_type' => $request->study_type ?? 'study',
-            'workplace' => $request->workplace,
-            'position' => $request->position,
-            'emergency_contact_name' => $request->emergency_contact_name,
-            'emergency_contact_phone' => $request->emergency_contact_phone,
-            'check_in_date' => now(),
-            'status' => 'active',
-        ]);
+        $vehicleType = (string) $request->input('vehicle_type', 'none');
+        $hasVehicle = in_array($vehicleType, ['motorcycle', 'bicycle'], true);
+
+        $vehiclePhotos = [
+            $hasVehicle && $request->hasFile('vehicle_photo_1')
+                ? Storage::url($request->file('vehicle_photo_1')->store('vehicles', 'public'))
+                : null,
+            $hasVehicle && $request->hasFile('vehicle_photo_2')
+                ? Storage::url($request->file('vehicle_photo_2')->store('vehicles', 'public'))
+                : null,
+        ];
+
+        [$user] = DB::transaction(function () use ($request, $avatar, $vehicleType, $hasVehicle, $vehiclePhotos) {
+            $user = User::create([
+                'name' => $request->name,
+                'email' => $request->email,
+                'password' => $request->password,
+                'role' => 'student',
+                'phone' => $request->phone,
+                'photo' => $avatar,
+                'approval_status' => 'pending',
+            ]);
+
+            $student = Student::create([
+                'user_id' => $user->id,
+                'student_id' => $request->student_id,
+                'full_name' => $request->full_name,
+                'gender' => $request->gender,
+                'date_of_birth' => $request->date_of_birth,
+                'university' => $request->university,
+                'faculty' => $request->faculty,
+                'major' => $request->major,
+                'year_of_study' => $request->year_of_study,
+                'study_type' => $request->study_type ?? 'study',
+                'workplace' => $request->workplace,
+                'position' => $request->position,
+                'vehicle_type' => $vehicleType ?: 'none',
+                'vehicle_plate' => $vehicleType === 'motorcycle' ? $request->vehicle_plate : null,
+                'vehicle_model' => $hasVehicle ? $request->vehicle_model : null,
+                'vehicle_photo_1' => $vehiclePhotos[0],
+                'vehicle_photo_2' => $vehiclePhotos[1],
+                'emergency_contact_name' => $request->emergency_contact_name,
+                'emergency_contact_phone' => $request->emergency_contact_phone,
+                'check_in_date' => now(),
+                'status' => 'active',
+            ]);
+
+            return [$user, $student];
+        });
 
         // Self-registration: no token yet - an admin must confirm the account
         // before the student can sign in.

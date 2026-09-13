@@ -2,10 +2,10 @@
   <div>
     <label class="label">{{ label }}</label>
     <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center hover:border-indigo-400 transition">
-      <input ref="input" type="file" class="hidden" :accept="accept" @change="onChange" />
-      <div v-if="!preview" class="text-slate-400 text-sm cursor-pointer" @click="input.click()">
-        <AppIcon name="Upload" :size="32" class="mx-auto mb-1" />
-        Click to upload ({{ accept }})
+      <input ref="fileInput" type="file" class="hidden" :accept="accept" @change="onChange" />
+      <div v-if="!preview" class="text-slate-400 text-sm cursor-pointer" @click="fileInput.click()">
+        <AppIcon name="Upload" :size="30" class="mx-auto mb-1" />
+        {{ $t('photo.clickToUpload') }}
       </div>
       <div v-else class="relative inline-block">
         <img :src="preview" class="max-h-40 rounded-lg mx-auto" />
@@ -22,7 +22,7 @@ import AppIcon from '../common/AppIcon.vue';
 
 const props = defineProps({ label: { type: String, default: 'Photo' }, accept: { type: String, default: 'image/*' }, error: { type: String, default: '' } });
 const emit = defineEmits(['change']);
-const input = ref(null);
+const fileInput = ref(null);
 const preview = ref('');
 
 function onChange(e) {
@@ -31,5 +31,5 @@ function onChange(e) {
   if (file.type.startsWith('image/')) preview.value = URL.createObjectURL(file);
   emit('change', file);
 }
-function clear() { preview.value = ''; if (input.value) input.value.value = ''; emit('change', null); }
+function clear() { preview.value = ''; if (fileInput.value) fileInput.value.value = ''; emit('change', null); }
 </script>
