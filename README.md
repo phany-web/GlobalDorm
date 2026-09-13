@@ -258,6 +258,36 @@ Data comes from `GET /api/dashboard/admin|leader` under the `students` key;
 each row includes `bed.room.floor.building.dorm` plus an `unpaid_bills_count`.
 Leader data stays scoped to the floors they are assigned to.
 
+## 💱 Currency (USD / KHR)
+
+Every amount is **stored in USD**; the currency is only a *display* choice.
+
+Pick it in **Sidebar → Currency** (`$` / `៛`) or set the dorm-wide default in
+**Settings → Default Currency**. Switching re-renders every amount in the app
+instantly — tables, cards, invoices, receipts, dashboards, student pages.
+
+| | |
+|---|---|
+| `resources/js/composables/useCurrency.js` | reactive display currency + KHR rate, persisted in `localStorage`, loaded from the server on sign-in |
+| `resources/js/utils/format.js` | `formatMoney()` now renders in the current display currency |
+| `GET /api/app-settings` | currency + exchange rate + dorm name + language for **every** role (the `/api/settings` list stays admin-only) |
+| `AppCurrencySwitch.vue` | the `$ / ៛` switcher in the sidebar |
+
+```js
+formatMoney(80)              // "$80.00"  or  "328,000 ៛"  depending on the setting
+formatMoney(x, 'USD')        // x is already USD - never converted
+formatMoney(x, 'KHR')        // x is already KHR - never converted
+formatIn(80, 'KHR')          // convert from USD and format
+```
+
+`displayCurrencyRef` and `khrRateRef` are **Vue refs** on purpose: `formatMoney()`
+is called straight from templates, so the dependency is tracked and the whole UI
+updates the moment the currency changes.
+
+The exchange rate is editable at **Settings → KHR Exchange Rate** (default 4100),
+with a live preview, and the **Language** setting there also switches the app
+between English and Khmer.
+
 ## 🌗 Theme & 🇰🇭 Language
 
 Switches live in the **sidebar footer** (and at the **top-right of the auth

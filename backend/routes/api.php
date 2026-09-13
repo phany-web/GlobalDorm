@@ -41,6 +41,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::match(['post', 'put'], '/profile', [ProfileController::class, 'update']);
     Route::put('/profile/password', [ProfileController::class, 'password']);
 
+    // Currency / exchange rate / dorm name / language - needed by every role.
+    Route::get('/app-settings', [SettingController::class, 'appSettings']);
+
     // Dashboard
     Route::get('/dashboard/admin', [DashboardController::class, 'admin'])->middleware('role:admin');
     Route::get('/dashboard/leader', [DashboardController::class, 'leader'])->middleware('role:leader');

@@ -13,6 +13,10 @@
       </nav>
       <div class="space-y-2 border-t border-white/5 p-3">
         <div class="flex items-center justify-between gap-2 px-1">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{{ $t('common.currency') }}</span>
+          <AppCurrencySwitch tone="sidebar" />
+        </div>
+        <div class="flex items-center justify-between gap-2 px-1">
           <AppThemeToggle tone="sidebar" />
           <AppLocaleSwitch tone="sidebar" />
         </div>
@@ -64,6 +68,7 @@ import AppIcon from '../components/common/AppIcon.vue';
 import AppLogo from '../components/common/AppLogo.vue';
 import AppThemeToggle from '../components/common/AppThemeToggle.vue';
 import AppLocaleSwitch from '../components/common/AppLocaleSwitch.vue';
+import AppCurrencySwitch from '../components/common/AppCurrencySwitch.vue';
 import { useAuthStore } from '../stores/auth';
 import { studentMenu } from '../utils/nav';
 import api from '../services/api';

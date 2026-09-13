@@ -14,6 +14,26 @@ class SettingController extends Controller
         return response()->json($settings);
     }
 
+    /**
+     * The handful of settings the SPA needs everywhere (every authenticated
+     * user, not just admins): which currency money is displayed in, the KHR
+     * exchange rate, the dorm name and the language.
+     */
+    public function appSettings()
+    {
+        $settings = Setting::whereIn('key', ['currency', 'khr_exchange_rate', 'dorm_name', 'language'])
+            ->pluck('value', 'key');
+
+        $currency = strtoupper((string) ($settings['currency'] ?? 'USD'));
+
+        return response()->json([
+            'currency' => in_array($currency, ['USD', 'KHR'], true) ? $currency : 'USD',
+            'khr_exchange_rate' => (float) ($settings['khr_exchange_rate'] ?? 4100),
+            'dorm_name' => $settings['dorm_name'] ?? 'DormPay Student Housing',
+            'language' => $settings['language'] ?? 'en',
+        ]);
+    }
+
     public function store(Request $request)
     {
         $request->validate([

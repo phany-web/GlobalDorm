@@ -1,15 +1,78 @@
+import { ref } from 'vue';
 import { DEFAULT_KHR_RATE } from './constants';
 
-let khrRate = DEFAULT_KHR_RATE;
-export function setKhrRate(rate) { khrRate = Number(rate) || DEFAULT_KHR_RATE; }
-export function usdToKhr(usd) { return Math.round((parseFloat(usd) || 0) * khrRate); }
-export function formatMoney(amount, currency = 'USD') {
-  const v = parseFloat(amount);
-  if (amount === null || amount === undefined || isNaN(v)) return currency === 'KHR' ? '0 KHR' : '$0.00';
-  if (currency === 'KHR') return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(v) + ' KHR';
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(v);
+/* ---------------------------------------------------------------------------
+   Currency
+   ---------------------------------------------------------------------------
+   Every amount in the database is stored in USD. The app can display them in
+   USD ($) or KHR (riel).
+
+   These are Vue refs on purpose: formatMoney() is called straight from
+   templates, so reading `displayCurrencyRef.value` registers a dependency and
+   every page re-renders the moment the currency is switched.
+--------------------------------------------------------------------------- */
+
+export const khrRateRef = ref(DEFAULT_KHR_RATE);
+export const displayCurrencyRef = ref('USD');
+
+export function setKhrRate(rate) {
+  khrRateRef.value = Number(rate) || DEFAULT_KHR_RATE;
 }
-export function formatDual(usd) { return { usd: formatMoney(usd, 'USD'), khr: formatMoney(usdToKhr(usd), 'KHR') }; }
+
+export function getKhrRate() {
+  return khrRateRef.value;
+}
+
+export function setDisplayCurrency(currency) {
+  displayCurrencyRef.value = currency === 'KHR' ? 'KHR' : 'USD';
+}
+
+export function getDisplayCurrency() {
+  return displayCurrencyRef.value;
+}
+
+export function usdToKhr(usd) {
+  return Math.round((parseFloat(usd) || 0) * khrRateRef.value);
+}
+
+export function khrToUsd(khr) {
+  return (parseFloat(khr) || 0) / (khrRateRef.value || DEFAULT_KHR_RATE);
+}
+
+/**
+ * Format a monetary value.
+ *
+ *   formatMoney(x)          x is USD, rendered in the CURRENT display currency
+ *   formatMoney(x, 'USD')   x is already USD - force USD output
+ *   formatMoney(x, 'KHR')   x is already KHR - force KHR output
+ *
+ * Passing a currency explicitly never converts, which keeps existing calls
+ * such as formatMoney(usdToKhr(amount), 'KHR') correct.
+ */
+export function formatMoney(amount, currency) {
+  const target = currency === 'USD' || currency === 'KHR' ? currency : displayCurrencyRef.value;
+
+  if (target === 'KHR') {
+    const khr = currency === 'KHR' ? parseFloat(amount) : usdToKhr(amount);
+    if (amount === null || amount === undefined || Number.isNaN(khr)) return '0 ៛';
+    return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(khr) + ' ៛';
+  }
+
+  const value = parseFloat(amount);
+  if (amount === null || amount === undefined || Number.isNaN(value)) return '$0.00';
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+}
+
+/** Convert a USD amount and format it in the requested currency. */
+export function formatIn(usd, currency) {
+  return currency === 'KHR' ? formatMoney(usdToKhr(usd), 'KHR') : formatMoney(usd, 'USD');
+}
+
+/** Both currencies at once. */
+export function formatDual(usd) {
+  return { usd: formatMoney(usd, 'USD'), khr: formatMoney(usdToKhr(usd), 'KHR') };
+}
+
 export function formatDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '-'; }
 export function formatDateTime(d) { return d ? new Date(d).toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'; }
 export function timeAgo(d) {

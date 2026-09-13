@@ -23,6 +23,7 @@ export default {
     profile: 'ប្រវត្តិរូប',
     language: 'ភាសា',
     theme: 'ផ្ទាំងពណ៌',
+    currency: 'រូបិយប័ណ្ណ',
     light: 'ភ្លឺ',
     dark: 'ងងឹត',
     system: 'តាមប្រព័ន្ធ',
@@ -270,5 +271,14 @@ export default {
     room: 'បន្ទប់',
     unpaid: 'មិនទាន់បង់',
     age: 'អាយុ',
+  },
+
+  currency: {
+    usd: 'ដុល្លារអាមេរិក (USD)',
+    khr: 'រៀលកម្ពុជា (KHR)',
+  },
+
+  settings: {
+    preview: 'មើលជាមុន',
   },
 };

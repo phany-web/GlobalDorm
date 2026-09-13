@@ -23,6 +23,7 @@ export default {
     profile: 'Profile',
     language: 'Language',
     theme: 'Theme',
+    currency: 'Currency',
     light: 'Light',
     dark: 'Dark',
     system: 'System',
@@ -276,5 +277,14 @@ export default {
     room: 'Room',
     unpaid: 'Unpaid',
     age: 'Age',
+  },
+
+  currency: {
+    usd: 'US Dollar (USD)',
+    khr: 'Cambodian Riel (KHR)',
+  },
+
+  settings: {
+    preview: 'Preview',
   },
 };

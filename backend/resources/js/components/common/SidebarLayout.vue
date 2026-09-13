@@ -25,6 +25,10 @@
       </nav>
       <div class="space-y-2 border-t border-white/5 p-3">
         <div class="flex items-center justify-between gap-2 px-1">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{{ $t('common.currency') }}</span>
+          <AppCurrencySwitch tone="sidebar" />
+        </div>
+        <div class="flex items-center justify-between gap-2 px-1">
           <AppThemeToggle tone="sidebar" />
           <AppLocaleSwitch tone="sidebar" />
         </div>
@@ -77,6 +81,7 @@ import AppIcon from './AppIcon.vue';
 import AppLogo from './AppLogo.vue';
 import AppThemeToggle from './AppThemeToggle.vue';
 import AppLocaleSwitch from './AppLocaleSwitch.vue';
+import AppCurrencySwitch from './AppCurrencySwitch.vue';
 import { useAuthStore } from '../../stores/auth';
 import { useNotificationStore } from '../../stores/notification';
 import { initials } from '../../utils/format';

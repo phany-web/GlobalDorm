@@ -23,7 +23,7 @@
           <AppInput v-model="model.late_fee_per_day" type="number" step="0.01" label="Late Fee Per Day (USD)" />
         </div>
         <div class="mt-4 p-3 bg-indigo-50 rounded-xl text-sm text-indigo-700">
-          Preview: $80.00 = {{ previewKhr }} KHR
+          {{ $t('settings.preview') }}: $80.00 = {{ previewKhr }}
         </div>
       </AppCard>
 
@@ -54,7 +54,9 @@ import AppErrorState from '../../../components/ui/AppErrorState.vue';
 import { settingService } from '../../../services/settingService';
 import { useToast } from '../../../composables/useToast';
 import { apiError } from '../../../services/api';
-import { formatMoney, usdToKhr, setKhrRate } from '../../../utils/format';
+import { formatMoney, usdToKhr } from '../../../utils/format';
+import { useCurrency } from '../../../composables/useCurrency';
+import { useI18n } from '../../../i18n';
 
 const currencyOptions = [{ value: 'USD', label: 'USD ($)' }, { value: 'KHR', label: 'KHR (riel)' }];
 const languageOptions = [{ value: 'en', label: 'English' }, { value: 'km', label: 'Khmer' }];
@@ -63,6 +65,8 @@ const saving = ref(false);
 const error = ref('');
 const items = ref([]);
 const toast = useToast();
+const { setCurrency, setRate } = useCurrency();
+const { setLocale } = useI18n();
 
 const model = reactive({
   dorm_name: 'DormPay Student Housing', currency: 'USD', khr_exchange_rate: 4100,
@@ -70,7 +74,11 @@ const model = reactive({
   timezone: 'Asia/Phnom_Penh', language: 'en',
 });
 
-const previewKhr = computed(() => formatMoney(usdToKhr(80), 'KHR'));
+// Preview uses the rate currently typed in the form, not the saved one.
+const previewKhr = computed(() => {
+  const rate = Number(model.khr_exchange_rate) || 4100;
+  return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.round(80 * rate)) + ' ៛';
+});
 
 async function load() {
   loading.value = true; error.value = '';
@@ -78,8 +86,17 @@ async function load() {
     const r = await settingService.list();
     items.value = r.data.data || r.data || [];
     items.value.forEach((s) => { if (model[s.key] !== undefined) model[s.key] = s.value; });
-    setKhrRate(model.khr_exchange_rate);
   } catch (e) { error.value = e; } finally { loading.value = false; }
+}
+
+/**
+ * Push the saved currency / rate / language into the running app so money is
+ * re-rendered everywhere straight away.
+ */
+function applySettings() {
+  setRate(model.khr_exchange_rate);
+  setCurrency(model.currency);
+  if (model.language) setLocale(model.language);
 }
 
 async function save() {
@@ -91,7 +108,7 @@ async function save() {
       if (existing) await settingService.update(existing.id, { key, value, group: 'general' });
       else { const r = await settingService.create({ key, value, group: 'general' }); const created = r.data.data || r.data; items.value.push(created); }
     }
-    setKhrRate(model.khr_exchange_rate);
+    applySettings();
     toast.success('Settings saved');
   } catch (e) { toast.error(apiError(e)); } finally { saving.value = false; }
 }
