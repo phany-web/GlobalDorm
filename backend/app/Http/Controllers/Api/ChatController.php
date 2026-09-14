@@ -7,8 +7,8 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\User;
 use Illuminate\Http\Request;
+use App\Services\MediaStorage;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class ChatController extends Controller
 {
@@ -232,7 +232,7 @@ class ChatController extends Controller
         ];
 
         if ($file) {
-            $data['attachment_path'] = $file->store('chat', 'public');
+            $data['attachment_path'] = MediaStorage::put($file, 'chat');
             $data['attachment_mime'] = $file->getMimeType();
             $data['attachment_size'] = $file->getSize();
             $data['attachment_duration'] = $request->type === 'voice' ? (int) $request->duration : null;

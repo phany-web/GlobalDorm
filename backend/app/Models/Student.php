@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\MediaStorage;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -59,7 +60,10 @@ class Student extends Model
 
     public function getVehiclePhotosAttribute(): array
     {
-        return array_values(array_filter([$this->vehicle_photo_1, $this->vehicle_photo_2]));
+        return array_values(array_filter([
+            MediaStorage::url($this->vehicle_photo_1),
+            MediaStorage::url($this->vehicle_photo_2),
+        ]));
     }
 
     public function user(): BelongsTo

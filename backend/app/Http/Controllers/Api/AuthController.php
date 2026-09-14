@@ -8,7 +8,7 @@ use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
+use App\Services\MediaStorage;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -91,10 +91,11 @@ class AuthController extends Controller
             'emergency_contact_phone' => 'nullable|string',
         ]);
 
-        // Profile picture + vehicle photos are stored on the public disk so
-        // the SPA can render them straight from the returned URL.
+        // Profile picture + vehicle photos are uploaded to Cloudinary (falling
+        // back to the local public disk when it is not configured) so the SPA
+        // can render them straight from the returned URL.
         $avatar = $request->hasFile('photo')
-            ? Storage::url($request->file('photo')->store('avatars', 'public'))
+            ? MediaStorage::put($request->file('photo'), 'avatars')
             : null;
 
         $vehicleType = (string) $request->input('vehicle_type', 'none');
@@ -102,10 +103,10 @@ class AuthController extends Controller
 
         $vehiclePhotos = [
             $hasVehicle && $request->hasFile('vehicle_photo_1')
-                ? Storage::url($request->file('vehicle_photo_1')->store('vehicles', 'public'))
+                ? MediaStorage::put($request->file('vehicle_photo_1'), 'vehicles')
                 : null,
             $hasVehicle && $request->hasFile('vehicle_photo_2')
-                ? Storage::url($request->file('vehicle_photo_2')->store('vehicles', 'public'))
+                ? MediaStorage::put($request->file('vehicle_photo_2'), 'vehicles')
                 : null,
         ];
 

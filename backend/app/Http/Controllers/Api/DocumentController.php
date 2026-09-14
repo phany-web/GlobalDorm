@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Document;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use App\Services\MediaStorage;
 
 class DocumentController extends Controller
 {
@@ -35,7 +35,7 @@ class DocumentController extends Controller
             'description' => 'nullable|string',
         ]);
 
-        $path = $request->file('file')->store('documents', 'public');
+        $path = MediaStorage::put($request->file('file'), 'documents');
 
         $document = Document::create([
             'title' => $request->title,
@@ -59,9 +59,16 @@ class DocumentController extends Controller
 
     public function download(Document $document)
     {
-        $path = storage_path('app/public/' . $document->file_path);
+        // A Cloudinary-hosted file is simply redirected to, so the browser
+        // fetches it straight from the CDN. Local files are streamed as before.
+        if (MediaStorage::isCloudinary($document->file_path)) {
+            return redirect()->away(MediaStorage::url($document->file_path));
+        }
 
-        if (!file_exists($path)) {
+        $relative = MediaStorage::localPath($document->file_path);
+        $path = $relative ? storage_path('app/public/'.$relative) : null;
+
+        if (! $path || ! file_exists($path)) {
             return response()->json(['message' => 'File not found'], 404);
         }
 
@@ -82,7 +89,7 @@ class DocumentController extends Controller
 
     public function destroy(Document $document)
     {
-        Storage::disk('public')->delete($document->file_path);
+        MediaStorage::forget($document->file_path);
         $document->delete();
         return response()->json(['message' => 'Document deleted']);
     }

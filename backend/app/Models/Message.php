@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use App\Services\MediaStorage;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Storage;
 
 class Message extends Model
 {
@@ -38,8 +38,6 @@ class Message extends Model
 
     public function getAttachmentUrlAttribute(): ?string
     {
-        return $this->attachment_path
-            ? Storage::disk('public')->url($this->attachment_path)
-            : null;
+        return MediaStorage::url($this->attachment_path);
     }
 }

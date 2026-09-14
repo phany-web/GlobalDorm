@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\MaintenanceRequest;
 use App\Models\Notification;
+use App\Services\MediaStorage;
 use Illuminate\Http\Request;
 
 class MaintenanceController extends Controller
@@ -78,7 +79,7 @@ class MaintenanceController extends Controller
         ];
 
         if ($request->hasFile('photo')) {
-            $data['photo'] = $request->file('photo')->store('maintenance', 'public');
+            $data['photo'] = MediaStorage::put($request->file('photo'), 'maintenance');
         }
 
         $maintenance = MaintenanceRequest::create($data);

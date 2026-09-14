@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
+use App\Services\MediaStorage;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -55,8 +55,8 @@ class ProfileController extends Controller
         $user->phone = $request->phone;
 
         if ($request->hasFile('photo')) {
-            $this->deleteStoredFile($user->photo);
-            $user->photo = Storage::url($request->file('photo')->store('avatars', 'public'));
+            MediaStorage::forget($user->photo);
+            $user->photo = MediaStorage::put($request->file('photo'), 'avatars');
         }
 
         $user->save();
@@ -83,14 +83,14 @@ class ProfileController extends Controller
             if (! $hasVehicle) {
                 // "No vehicle" also removes any photos stored earlier.
                 foreach (['vehicle_photo_1', 'vehicle_photo_2'] as $slot) {
-                    $this->deleteStoredFile($student->{$slot});
+                    MediaStorage::forget($student->{$slot});
                     $student->{$slot} = null;
                 }
             } else {
                 foreach (['vehicle_photo_1', 'vehicle_photo_2'] as $slot) {
                     if ($request->hasFile($slot)) {
-                        $this->deleteStoredFile($student->{$slot});
-                        $student->{$slot} = Storage::url($request->file($slot)->store('vehicles', 'public'));
+                        MediaStorage::forget($student->{$slot});
+                        $student->{$slot} = MediaStorage::put($request->file($slot), 'vehicles');
                     }
                 }
             }
@@ -130,18 +130,11 @@ class ProfileController extends Controller
     }
 
     /**
-     * Remove a previously uploaded file. Google avatar URLs are left alone.
+     * Remove a previously uploaded file. Values that are not ours (a Google
+     * avatar URL, for example) are left alone by MediaStorage.
      */
     private function deleteStoredFile(?string $url): void
     {
-        if (! $url || ! str_starts_with($url, '/storage/')) {
-            return;
-        }
-
-        $path = ltrim(substr($url, strlen('/storage/')), '/');
-
-        if ($path !== '' && Storage::disk('public')->exists($path)) {
-            Storage::disk('public')->delete($path);
-        }
+        MediaStorage::forget($url);
     }
 }
