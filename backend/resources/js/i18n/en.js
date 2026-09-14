@@ -284,6 +284,10 @@ export default {
     leaderSubtitle: 'Students on your assigned floors',
     searchPlaceholder: 'Search by name, ID or license plate...',
     noFound: 'No students found',
+    housingDetails: 'Housing Details',
+    roommates: 'Roommates',
+    monthlyRent: 'Monthly Rent',
+    noRoommates: 'No roommates yet',
   },
 
   dashboard: {

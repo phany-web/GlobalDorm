@@ -157,8 +157,20 @@ class DashboardController extends Controller
                 ->orWhere('student_id', $student->id);
         })->orderBy('created_at', 'desc')->get();
 
+        // Roommates: the other students sharing this room. Students are not
+        // allowed to read the /students list (that is admin only, and calling it
+        // from the room page returned 403), so the room page gets them from here.
+        $roommates = $student->bed && $student->bed->room_id
+            ? Student::where('id', '!=', $student->id)
+                ->whereHas('bed', fn ($query) => $query->where('room_id', $student->bed->room_id))
+                ->with(['user', 'bed'])
+                ->orderBy('full_name')
+                ->get()
+            : collect();
+
         return response()->json([
             'student' => $student,
+            'roommates' => $roommates,
             'current_bill' => $currentBill,
             'bills' => $bills,
             'payments' => $payments,

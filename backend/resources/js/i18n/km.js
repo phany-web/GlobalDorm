@@ -278,6 +278,10 @@ export default {
     leaderSubtitle: 'និស្សិតនៅលើជាន់ដែលអ្នកទទួលបន្ទុក',
     searchPlaceholder: 'ស្វែងរកតាមឈ្មោះ លេខសម្គាល់ ឬស្លាកលេខ...',
     noFound: 'រកមិនឃើញនិស្សិតទេ',
+    housingDetails: 'ព័ត៌មានលម្អិតបន្ទប់',
+    roommates: 'អ្នករួមបន្ទប់',
+    monthlyRent: 'ថ្លៃជួលប្រចាំខែ',
+    noRoommates: 'មិនទាន់មានអ្នករួមបន្ទប់ទេ',
   },
 
   dashboard: {
