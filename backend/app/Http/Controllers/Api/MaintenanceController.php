@@ -12,6 +12,20 @@ class MaintenanceController extends Controller
     public function index(Request $request)
     {
         $query = MaintenanceRequest::with(['student.user', 'room.floor.building.dorm', 'bed', 'assignedTo']);
+        $user = $request->user();
+
+        // Students only ever see their own requests. Without this they were sent
+        // every request in the dorm, along with the other students' details.
+        if ($user->role === 'student') {
+            $query->where('student_id', $user->student?->id);
+        }
+
+        // Leaders only see requests for the floors they manage - the same
+        // scoping the leader dashboard already applies.
+        if ($user->role === 'leader') {
+            $floorIds = $user->floors()->pluck('floors.id');
+            $query->whereHas('room.floor', fn ($q) => $q->whereIn('floors.id', $floorIds));
+        }
 
         if ($request->has('status')) {
             $query->where('status', $request->status);
@@ -28,16 +42,35 @@ class MaintenanceController extends Controller
             'description' => 'required|string',
             'priority' => 'nullable|in:low,normal,high,urgent',
             'photo' => 'nullable|image|max:5120',
-            'room_id' => 'required|exists:rooms,id',
+            'room_id' => 'nullable|exists:rooms,id',
             'bed_id' => 'nullable|exists:beds,id',
         ]);
 
-        $student = $request->user()->student;
+        $user = $request->user();
+        $student = $user->student;
+
+        if (! $student) {
+            return response()->json(['message' => 'No student profile is linked to this account.'], 422);
+        }
+
+        // A student's room is taken from their own bed, never from the request,
+        // so a request can never be filed against someone else's room. The
+        // student form only posts title/description/priority/photo, and room_id
+        // used to be required here - which made every submission fail with 422.
+        $bed = $student->bed;
+        $roomId = $user->role === 'student' ? $bed?->room_id : ($request->room_id ?? $bed?->room_id);
+        $bedId = $user->role === 'student' ? $bed?->id : ($request->bed_id ?? $bed?->id);
+
+        if (! $roomId) {
+            return response()->json([
+                'message' => 'You do not have a room assigned yet, so a request cannot be filed.',
+            ], 422);
+        }
 
         $data = [
             'student_id' => $student->id,
-            'room_id' => $request->room_id,
-            'bed_id' => $request->bed_id,
+            'room_id' => $roomId,
+            'bed_id' => $bedId,
             'title' => $request->title,
             'description' => $request->description,
             'priority' => $request->priority ?? 'normal',
@@ -50,9 +83,9 @@ class MaintenanceController extends Controller
 
         $maintenance = MaintenanceRequest::create($data);
 
-        // Notify leaders of the floor
-        $floor = $maintenance->room->floor;
-        foreach ($floor->leaders as $leader) {
+        // Notify the leaders of the floor the room sits on.
+        $floor = $maintenance->room?->floor;
+        foreach ($floor ? $floor->leaders : [] as $leader) {
             Notification::create([
                 'user_id' => $leader->id,
                 'title' => 'New Maintenance Request',

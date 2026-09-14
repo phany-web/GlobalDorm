@@ -403,6 +403,32 @@ export default {
     credit_card: 'កាតឥណទាន',
   },
 
+  priority: {
+    low: 'ទាប',
+    normal: 'ធម្មតា',
+    high: 'ខ្ពស់',
+    urgent: 'បន្ទាន់',
+  },
+
+  maintenance: {
+    report: 'រាយការណ៍បញ្ហា',
+    newRequest: 'សំណើសុំជួសជុលថ្មី',
+    title: 'ចំណងជើង',
+    titlePlaceholder: 'ឧ. ម៉ាស៊ីនត្រជាក់មិនដំណើរការ',
+    description: 'ការពិពណ៌នា',
+    descriptionPlaceholder: 'ពិពណ៌នាអំពីបញ្ហា',
+    priority: 'អាទិភាព',
+    photo: 'រូបភាព (មិនចាំបាច់)',
+    submit: 'ដាក់ស្នើសំណើ',
+    myRequests: 'សំណើរបស់ខ្ញុំ',
+    noRequests: 'មិនទាន់មានសំណើទេ',
+    noRequestsHint: 'រាយការណ៍បញ្ហា ហើយយើងនឹងដោះស្រាយជូន។',
+    resolution: 'ដំណោះស្រាយ',
+    submitted: 'បានដាក់ស្នើសំណើ',
+    errTitle: 'សូមបញ្ចូលចំណងជើងខ្លីៗ។',
+    errSubmit: 'មិនអាចដាក់ស្នើសំណើបានទេ។ សូមព្យាយាមម្តងទៀត។',
+  },
+
   currency: {
     usd: 'ដុល្លារអាមេរិក (USD)',
     khr: 'រៀលកម្ពុជា (KHR)',

@@ -406,6 +406,32 @@ export default {
     credit_card: 'Credit Card',
   },
 
+  priority: {
+    low: 'Low',
+    normal: 'Normal',
+    high: 'High',
+    urgent: 'Urgent',
+  },
+
+  maintenance: {
+    report: 'Report Problem',
+    newRequest: 'New Maintenance Request',
+    title: 'Title',
+    titlePlaceholder: 'e.g. Air conditioner not working',
+    description: 'Description',
+    descriptionPlaceholder: 'Describe the problem',
+    priority: 'Priority',
+    photo: 'Photo (optional)',
+    submit: 'Submit Request',
+    myRequests: 'My Requests',
+    noRequests: 'No requests yet',
+    noRequestsHint: "Report a problem and we'll take care of it.",
+    resolution: 'Resolution',
+    submitted: 'Request submitted',
+    errTitle: 'Please enter a short title.',
+    errSubmit: 'Could not submit your request. Please try again.',
+  },
+
   currency: {
     usd: 'US Dollar (USD)',
     khr: 'Cambodian Riel (KHR)',
