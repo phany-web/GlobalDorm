@@ -3,6 +3,10 @@ import { createRouter, createWebHistory } from 'vue-router';
 // One editable profile page, shared by every role.
 const ProfilePage = () => import('../pages/profile/Profile.vue');
 
+// One notifications page, shared by every role - the API is scoped to the
+// signed-in user, so admins, leaders and students all see their own.
+const NotificationsPage = () => import('../pages/Notifications.vue');
+
 const adminPages = {
   Dashboard: () => import('../pages/admin/Dashboard.vue'),
   Approvals: () => import('../pages/admin/approvals/Index.vue'),
@@ -35,7 +39,6 @@ const studentPages = {
   Payments: () => import('../pages/student/Payments.vue'),
   Maintenance: () => import('../pages/student/Maintenance.vue'),
   Documents: () => import('../pages/student/Documents.vue'),
-  Notifications: () => import('../pages/student/Notifications.vue'),
   Profile: ProfilePage,
 };
 
@@ -80,6 +83,7 @@ const routes = [
       { path: 'documents', component: adminPages.Documents, meta: { title: 'nav.documents' } },
       { path: 'reports', component: adminPages.Reports, meta: { title: 'nav.reports' } },
       { path: 'settings', component: adminPages.Settings, meta: { title: 'nav.settings' } },
+      { path: 'notifications', component: NotificationsPage, meta: { title: 'nav.notifications' } },
       { path: 'profile', component: ProfilePage, meta: { title: 'profile.title' } },
     ],
   },
@@ -96,6 +100,7 @@ const routes = [
       { path: 'maintenance', component: () => import('../pages/leader/Maintenance.vue'), meta: { title: 'nav.maintenance' } },
       { path: 'announcements', component: () => import('../pages/leader/Announcements.vue'), meta: { title: 'nav.announcements' } },
       { path: 'reports', component: () => import('../pages/leader/Reports.vue'), meta: { title: 'nav.reports' } },
+      { path: 'notifications', component: NotificationsPage, meta: { title: 'nav.notifications' } },
       { path: 'profile', component: ProfilePage, meta: { title: 'profile.title' } },
     ],
   },
@@ -109,7 +114,7 @@ const routes = [
       { path: 'payments', component: studentPages.Payments, meta: { title: 'nav.payments' } },
       { path: 'maintenance', component: studentPages.Maintenance, meta: { title: 'nav.maintenance' } },
       { path: 'documents', component: studentPages.Documents, meta: { title: 'nav.documents' } },
-      { path: 'notifications', component: studentPages.Notifications, meta: { title: 'nav.notifications' } },
+      { path: 'notifications', component: NotificationsPage, meta: { title: 'nav.notifications' } },
       { path: 'profile', component: studentPages.Profile, meta: { title: 'nav.profile' } },
     ],
   },

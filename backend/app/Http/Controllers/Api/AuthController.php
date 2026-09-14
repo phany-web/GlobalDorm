@@ -147,6 +147,12 @@ class AuthController extends Controller
             return [$user, $student];
         });
 
+        // Tell the admins somebody is waiting for approval.
+        \App\Models\Notification::toAdmins(
+            'New student registration',
+            $student->full_name.' ('.$student->student_id.') is waiting for approval.',
+        );
+
         // Self-registration: no token yet - an admin must confirm the account
         // before the student can sign in.
         return response()->json([

@@ -10,10 +10,22 @@ class NotificationController extends Controller
 {
     public function index(Request $request)
     {
-        $notifications = $request->user()->notifications()
-            ->orderBy('created_at', 'desc')
-            ->take(50)
-            ->get();
+        $query = $request->user()->notifications()->orderBy('created_at', 'desc');
+
+        // The notifications page offers All / Unread / Read tabs.
+        $filter = $request->query('filter');
+        if ($filter === 'unread') {
+            $query->where('is_read', false);
+        } elseif ($filter === 'read') {
+            $query->where('is_read', true);
+        }
+
+        if ($request->filled('type')) {
+            $query->where('type', $request->query('type'));
+        }
+
+        $limit = (int) $request->query('per_page', 50);
+        $notifications = $query->take(min(max($limit, 1), 200))->get();
 
         return response()->json($notifications);
     }

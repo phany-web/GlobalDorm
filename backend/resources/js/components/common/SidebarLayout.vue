@@ -85,7 +85,6 @@ import AppCurrencySwitch from './AppCurrencySwitch.vue';
 import { useAuthStore } from '../../stores/auth';
 import { useNotificationStore } from '../../stores/notification';
 import { initials } from '../../utils/format';
-import api from '../../services/api';
 import { t } from '../../i18n';
 
 const props = defineProps({
@@ -100,7 +99,10 @@ const auth = useAuthStore();
 const route = useRoute();
 const router = useRouter();
 const open = ref(false);
-const unread = ref(0);
+// Read from the shared store so marking notifications read updates the badge
+// immediately without a page reload.
+const notifications = useNotificationStore();
+const unread = computed(() => notifications.unreadCount);
 const pageTitle = computed(() => (route.meta.title ? t(route.meta.title) : 'DormPay'));
 
 function isActive(to) { return route.path === to || route.path.startsWith(to + '/'); }
@@ -109,9 +111,7 @@ async function logout() { await auth.logout(); router.push('/login'); }
 
 watch(() => route.path, () => { open.value = false; });
 
-onMounted(async () => {
-  if (props.notificationsTo) {
-    try { const { data } = await api.get('/notifications/unread-count'); unread.value = data.unread_count || 0; } catch (e) {}
-  }
+onMounted(() => {
+  if (props.notificationsTo) notifications.fetchUnreadCount();
 });
 </script>

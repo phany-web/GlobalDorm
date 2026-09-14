@@ -432,6 +432,33 @@ export default {
     errSubmit: 'Could not submit your request. Please try again.',
   },
 
+  notifications: {
+    title: 'Notifications',
+    subtitle: 'Everything that needs your attention',
+    unreadCount: '{count} unread',
+    allCaughtUp: "You're all caught up",
+    markAllRead: 'Mark all as read',
+    all: 'All',
+    unread: 'Unread',
+    read: 'Read',
+    today: 'Today',
+    yesterday: 'Yesterday',
+    earlier: 'Earlier',
+    empty: 'No notifications yet',
+    emptyHint: "We'll let you know as soon as something happens.",
+    emptyUnread: 'No unread notifications',
+    emptyUnreadHint: 'You have already read everything.',
+    types: {
+      payment_success: 'Payment',
+      rent_due: 'Rent',
+      payment_overdue: 'Overdue',
+      maintenance_update: 'Maintenance',
+      announcement: 'Announcement',
+      room_change: 'Room',
+      general: 'General',
+    },
+  },
+
   currency: {
     usd: 'US Dollar (USD)',
     khr: 'Cambodian Riel (KHR)',

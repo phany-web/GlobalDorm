@@ -28,4 +28,22 @@ class Notification extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    /**
+     * Send the same notification to every administrator.
+     *
+     * Admins had no notifications of their own at all - a new registration or a
+     * payment coming in never reached them.
+     */
+    public static function toAdmins(string $title, string $message, string $type = 'general'): void
+    {
+        foreach (User::where('role', 'admin')->pluck('id') as $adminId) {
+            static::create([
+                'user_id' => $adminId,
+                'title' => $title,
+                'message' => $message,
+                'type' => $type,
+            ]);
+        }
+    }
 }

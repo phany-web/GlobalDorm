@@ -429,6 +429,33 @@ export default {
     errSubmit: 'មិនអាចដាក់ស្នើសំណើបានទេ។ សូមព្យាយាមម្តងទៀត។',
   },
 
+  notifications: {
+    title: 'ការជូនដំណឹង',
+    subtitle: 'អ្វីៗទាំងអស់ដែលត្រូវការការយកចិត្តទុកដាក់ពីអ្នក',
+    unreadCount: 'មិនទាន់អាន {count}',
+    allCaughtUp: 'អ្នកបានអានអស់ហើយ',
+    markAllRead: 'សម្គាល់ថាបានអានទាំងអស់',
+    all: 'ទាំងអស់',
+    unread: 'មិនទាន់អាន',
+    read: 'បានអាន',
+    today: 'ថ្ងៃនេះ',
+    yesterday: 'ម្សិលមិញ',
+    earlier: 'មុននេះ',
+    empty: 'មិនទាន់មានការជូនដំណឹងទេ',
+    emptyHint: 'យើងនឹងជូនដំណឹងអ្នកភ្លាមៗនៅពេលមានអ្វីកើតឡើង។',
+    emptyUnread: 'គ្មានការជូនដំណឹងមិនទាន់អានទេ',
+    emptyUnreadHint: 'អ្នកបានអានអស់រួចហើយ។',
+    types: {
+      payment_success: 'ការបង់ប្រាក់',
+      rent_due: 'ថ្លៃជួល',
+      payment_overdue: 'ហួសកំណត់',
+      maintenance_update: 'ការជួសជុល',
+      announcement: 'សេចក្តីជូនដំណឹង',
+      room_change: 'បន្ទប់',
+      general: 'ទូទៅ',
+    },
+  },
+
   currency: {
     usd: 'ដុល្លារអាមេរិក (USD)',
     khr: 'រៀលកម្ពុជា (KHR)',

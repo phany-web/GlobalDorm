@@ -1,4 +1,4 @@
-<template><SidebarLayout :menu="leaderMenu" role-key="role.leader" notifications-to="/leader/maintenance" /></template>
+<template><SidebarLayout :menu="leaderMenu" role-key="role.leader" notifications-to="/leader/notifications" /></template>
 
 <script setup>
 import SidebarLayout from '../components/common/SidebarLayout.vue';

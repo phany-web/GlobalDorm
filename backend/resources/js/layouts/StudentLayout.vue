@@ -70,18 +70,20 @@ import AppThemeToggle from '../components/common/AppThemeToggle.vue';
 import AppLocaleSwitch from '../components/common/AppLocaleSwitch.vue';
 import AppCurrencySwitch from '../components/common/AppCurrencySwitch.vue';
 import { useAuthStore } from '../stores/auth';
+import { useNotificationStore } from '../stores/notification';
 import { studentMenu } from '../utils/nav';
-import api from '../services/api';
 import { t } from '../i18n';
 
 const auth = useAuthStore();
 const route = useRoute();
 const router = useRouter();
-const unread = ref(0);
+// Shared store so the badge updates the moment notifications are read.
+const notifications = useNotificationStore();
+const unread = computed(() => notifications.unreadCount);
 const menu = studentMenu;
 const bottom = studentMenu.filter((m) => ['Dashboard', 'My Room', 'Billing', 'Maintenance', 'Profile'].includes(m.label));
 const pageTitle = computed(() => (route.meta.title ? t(route.meta.title) : 'DormPay'));
 function isActive(to) { return route.path === to || route.path.startsWith(to + '/'); }
 async function logout() { await auth.logout(); router.push('/login'); }
-onMounted(async () => { try { const { data } = await api.get('/notifications/unread-count'); unread.value = data.unread_count || 0; } catch (e) {} });
+onMounted(() => { notifications.fetchUnreadCount(); });
 </script>

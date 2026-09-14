@@ -100,6 +100,13 @@ class PaymentController extends Controller
             'type' => 'payment_success',
         ]);
 
+        // ...and let the admins know money came in.
+        Notification::toAdmins(
+            'Payment submitted',
+            $bill->student->full_name.' paid $'.number_format($amountInUSD, 2).' for bill '.$bill->bill_number.'.',
+            'payment_success',
+        );
+
         $payment->load(['student.user', 'bill']);
         return response()->json($payment, 201);
     }

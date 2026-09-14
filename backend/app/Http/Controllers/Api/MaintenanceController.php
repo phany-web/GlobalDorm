@@ -94,6 +94,13 @@ class MaintenanceController extends Controller
             ]);
         }
 
+        // ...and the admins as well.
+        Notification::toAdmins(
+            'New maintenance request',
+            $student->full_name.' submitted: '.$request->title,
+            'maintenance_update',
+        );
+
         $maintenance->load(['student.user', 'room.floor.building.dorm', 'bed']);
         return response()->json($maintenance, 201);
     }

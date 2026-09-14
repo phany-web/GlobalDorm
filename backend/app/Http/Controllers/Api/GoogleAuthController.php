@@ -274,6 +274,12 @@ class GoogleAuthController extends Controller
                 'status' => 'active',
             ]);
 
+            // Let the admins know there is a new Google sign-up to review.
+            \App\Models\Notification::toAdmins(
+                'New student registration',
+                $name.' signed up with Google and is waiting for approval.',
+            );
+
             return $user;
         });
     }
