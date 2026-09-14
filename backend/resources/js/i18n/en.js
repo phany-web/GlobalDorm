@@ -36,6 +36,11 @@ export default {
     confirmDeleteTitle: 'Delete record?',
     confirmDeleteBody: 'This will permanently delete this',
     download: 'Download',
+    updated: 'Updated successfully',
+    created: 'Created successfully',
+    deleted: 'Deleted successfully',
+    editTitle: 'Edit {name}',
+    addTitle: 'Add {name}',
   },
 
   photo: {
@@ -270,6 +275,17 @@ export default {
     },
   },
 
+  students: {
+    name: 'Name',
+    add: 'Add Student',
+    vehicle: 'Vehicle',
+    roomBed: 'Room / Bed',
+    myStudents: 'My Students',
+    leaderSubtitle: 'Students on your assigned floors',
+    searchPlaceholder: 'Search by name, ID or license plate...',
+    noFound: 'No students found',
+  },
+
   dashboard: {
     // Student details table
     studentDetails: 'Student Details',
@@ -374,6 +390,7 @@ export default {
   status: {
     active: 'Active',
     inactive: 'Inactive',
+    graduated: 'Graduated',
   },
 
   method: {

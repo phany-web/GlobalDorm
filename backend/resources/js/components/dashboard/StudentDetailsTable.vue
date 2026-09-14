@@ -20,6 +20,7 @@
             <th>{{ $t('dashboard.age') }}</th>
             <th>{{ $t('auth.gender') }}</th>
             <th>{{ $t('dashboard.room') }}</th>
+            <th>{{ $t('auth.vehiclePlate') }}</th>
             <th class="text-right">{{ $t('dashboard.unpaid') }}</th>
             <th>{{ $t('common.status') }}</th>
           </tr>
@@ -47,6 +48,10 @@
             <td>{{ s.age === null || s.age === undefined ? '-' : s.age }}</td>
             <td><AppBadge :label="$t('auth.' + s.gender, s.gender)" :tone="s.gender === 'female' ? 'violet' : 'blue'" /></td>
             <td>{{ roomLabel(s) }}</td>
+            <td>
+              <span v-if="s.vehicle_plate" class="font-mono text-xs text-slate-600">{{ s.vehicle_plate }}</span>
+              <span v-else class="text-slate-300">-</span>
+            </td>
             <td class="text-right">
               <span v-if="s.unpaid_bills_count" class="font-semibold text-rose-600">{{ s.unpaid_bills_count }}</span>
               <span v-else class="text-slate-300">0</span>
@@ -69,6 +74,7 @@ import AppIcon from '../common/AppIcon.vue';
 import AppBadge from '../ui/AppBadge.vue';
 import AppEmptyState from '../ui/AppEmptyState.vue';
 import { initials } from '../../utils/format';
+import { matchesAny } from '../../utils/search';
 
 const props = defineProps({
   students: { type: Array, default: () => [] },
@@ -77,17 +83,20 @@ const props = defineProps({
 const search = ref('');
 
 const filtered = computed(() => {
-  const query = search.value.trim().toLowerCase();
+  const query = search.value.trim();
   if (!query) return props.students;
 
-  return props.students.filter((s) => {
-    const haystack = [
-      s.full_name, s.student_id, s.university, s.major, s.workplace,
-      s.user && s.user.email, s.user && s.user.phone,
-    ].filter(Boolean);
-
-    return haystack.some((value) => String(value).toLowerCase().includes(query));
-  });
+  return props.students.filter((s) =>
+    matchesAny(
+      [
+        s.full_name, s.student_id, s.university, s.major, s.workplace,
+        // find a student by the plate or model of their motorbike / bicycle
+        s.vehicle_plate, s.vehicle_model,
+        s.user && s.user.email, s.user && s.user.phone,
+      ],
+      query,
+    ),
+  );
 });
 
 function roomLabel(student) {

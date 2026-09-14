@@ -52,7 +52,7 @@
       </div>
     </div>
 
-    <AppModal v-model="showModal" :title="editing ? 'Edit ' + singular : 'Add ' + singular">
+    <AppModal v-model="showModal" :title="editing ? $t('common.editTitle').replace('{name}', singular) : $t('common.addTitle').replace('{name}', singular)">
       <form :id="formId" class="grid grid-cols-1 sm:grid-cols-2 gap-4" @submit.prevent="save">
         <template v-for="f in fields" :key="f.key">
           <div :class="f.span === 2 ? 'sm:col-span-2' : ''">
@@ -97,8 +97,10 @@ import AppSkeleton from '../ui/AppSkeleton.vue';
 import AppErrorState from '../ui/AppErrorState.vue';
 import AppPagination from '../tables/AppPagination.vue';
 import { formatMoney, formatDate } from '../../utils/format';
+import { matchesAny } from '../../utils/search';
 import { apiError } from '../../services/api';
 import { useToast } from '../../composables/useToast';
+import { t } from '../../i18n';
 
 const props = defineProps({
   title: { type: String, required: true },
@@ -135,9 +137,11 @@ const form = reactive({});
 const formId = 'rm-' + Math.random().toString(36).slice(2, 8);
 
 const filtered = computed(() => {
-  const q = search.value.trim().toLowerCase();
-  if (!q) return items.value;
-  return items.value.filter((row) => props.searchKeys.some((k) => String(getByPath(row, k) || '').toLowerCase().includes(q)));
+  const query = search.value.trim();
+  if (!query) return items.value;
+  // matchesText ignores case and separators, so a license plate is found
+  // whether it is typed as "1A-2345", "1a 2345" or "1a2345".
+  return items.value.filter((row) => matchesAny(props.searchKeys.map((k) => getByPath(row, k)), query));
 });
 const lastPage = computed(() => Math.max(1, Math.ceil(filtered.value.length / props.perPage)));
 const paged = computed(() => { const s = (page.value - 1) * props.perPage; return filtered.value.slice(s, s + props.perPage); });
@@ -160,8 +164,8 @@ function resetForm() { Object.keys(form).forEach((k) => delete form[k]); props.f
 async function save() {
   saving.value = true; saveError.value = '';
   try {
-    if (editing.value) { await props.updateFn(editing.value.id, { ...form }); toast.success('Updated successfully'); }
-    else { await props.createFn({ ...form }); toast.success('Created successfully'); }
+    if (editing.value) { await props.updateFn(editing.value.id, { ...form }); toast.success(t('common.updated')); }
+    else { await props.createFn({ ...form }); toast.success(t('common.created')); }
     showModal.value = false; await load(); emit('saved');
   } catch (e) { saveError.value = apiError(e); }
   finally { saving.value = false; }
@@ -170,7 +174,7 @@ async function save() {
 function askDelete(row) { target.value = row; showDelete.value = true; }
 async function confirmDelete() {
   deleting.value = true;
-  try { await props.deleteFn(target.value.id); toast.success('Deleted'); showDelete.value = false; await load(); emit('deleted'); }
+  try { await props.deleteFn(target.value.id); toast.success(t('common.deleted')); showDelete.value = false; await load(); emit('deleted'); }
   catch (e) { toast.error(apiError(e)); }
   finally { deleting.value = false; }
 }

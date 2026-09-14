@@ -36,6 +36,11 @@ export default {
     confirmDeleteTitle: 'លុបកំណត់ត្រានេះ?',
     confirmDeleteBody: 'វានឹងលុបជាអចិន្ត្រៃយ៍',
     download: 'ទាញយក',
+    updated: 'បានធ្វើបច្ចុប្បន្នភាពដោយជោគជ័យ',
+    created: 'បានបង្កើតដោយជោគជ័យ',
+    deleted: 'បានលុបដោយជោគជ័យ',
+    editTitle: 'កែប្រែ {name}',
+    addTitle: 'បន្ថែម {name}',
   },
 
   photo: {
@@ -240,7 +245,7 @@ export default {
     building: 'អគារ',
     floor: 'ជាន់',
     room: 'បន្ទប់',
-    bed: 'គ្រៀ',
+    bed: 'គ្រែ',
     noRoom: 'មិនទាន់មានបន្ទប់ទេ',
     noStudentRecord: 'គ្មានកំណត់ត្រានិស្សិតភ្ជាប់នឹងគណនីនេះទេ។',
     saved: 'បានធ្វើបច្ចុប្បន្នភាពប្រវត្តិរូប។',
@@ -264,6 +269,17 @@ export default {
     },
   },
 
+  students: {
+    name: 'ឈ្មោះ',
+    add: 'បន្ថែមនិស្សិត',
+    vehicle: 'យានយន្ត',
+    roomBed: 'បន្ទប់ / គ្រែ',
+    myStudents: 'និស្សិតរបស់ខ្ញុំ',
+    leaderSubtitle: 'និស្សិតនៅលើជាន់ដែលអ្នកទទួលបន្ទុក',
+    searchPlaceholder: 'ស្វែងរកតាមឈ្មោះ លេខសម្គាល់ ឬស្លាកលេខ...',
+    noFound: 'រកមិនឃើញនិស្សិតទេ',
+  },
+
   dashboard: {
     // Student details table
     studentDetails: 'ព័ត៌មានលម្អិតនិស្សិត',
@@ -283,8 +299,8 @@ export default {
 
     // Stat cards
     statStudents: 'និស្សិត',
-    statOccupiedBeds: 'គ្រៀដែលកាន់កាប់',
-    statAvailableBeds: 'គ្រៀទំនេរ',
+    statOccupiedBeds: 'គ្រែដែលកាន់កាប់',
+    statAvailableBeds: 'គ្រែទំនេរ',
     statUnpaidBills: 'វិក្កយបត្រមិនទាន់បង់',
     statDormitories: 'អគារស្នាក់នៅ',
     statOccupancyRate: 'អត្រាកាន់កាប់',
@@ -303,7 +319,7 @@ export default {
     // Card titles
     cardRevenue: 'ចំណូលប្រចាំខែ (ដុល្លារ)',
     cardPaymentStatus: 'ស្ថានភាពនៃការបង់ប្រាក់',
-    cardBedOccupancy: 'ការកាន់កាប់គ្រៀ',
+    cardBedOccupancy: 'ការកាន់កាប់គ្រែ',
     cardMaintenanceRequests: 'សំណើសុំជួសជុល',
     cardRecentPayments: 'ការបង់ប្រាក់ថ្មីៗ',
     cardPaidVsUnpaid: 'បានបង់ និងមិនទាន់បង់',
@@ -371,6 +387,7 @@ export default {
   status: {
     active: 'កំពុងសកម្ម',
     inactive: 'អសកម្ម',
+    graduated: 'បានបញ្ចប់ការសិក្សា',
   },
 
   method: {
