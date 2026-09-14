@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BedController;
 use App\Http\Controllers\Api\BillController;
 use App\Http\Controllers\Api\BuildingController;
+use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\DormController;
@@ -150,4 +151,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
     Route::put('/notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
+
+    // Chat - every role can message every other role, one to one or in a group.
+    Route::get('/chat/users', [ChatController::class, 'users']);
+    Route::get('/chat/unread-count', [ChatController::class, 'unreadCount']);
+    Route::get('/chat/conversations', [ChatController::class, 'conversations']);
+    Route::post('/chat/conversations', [ChatController::class, 'store']);
+    Route::get('/chat/conversations/{conversation}/messages', [ChatController::class, 'messages']);
+    Route::post('/chat/conversations/{conversation}/messages', [ChatController::class, 'send']);
+    Route::post('/chat/conversations/{conversation}/read', [ChatController::class, 'read']);
+    Route::post('/chat/conversations/{conversation}/participants', [ChatController::class, 'addParticipants']);
+    Route::delete('/chat/conversations/{conversation}/leave', [ChatController::class, 'leave']);
 });

@@ -7,6 +7,9 @@ const ProfilePage = () => import('../pages/profile/Profile.vue');
 // signed-in user, so admins, leaders and students all see their own.
 const NotificationsPage = () => import('../pages/Notifications.vue');
 
+// One chat page, shared by every role. Any role can message any other role.
+const ChatPage = () => import('../pages/Chat.vue');
+
 const adminPages = {
   Dashboard: () => import('../pages/admin/Dashboard.vue'),
   Approvals: () => import('../pages/admin/approvals/Index.vue'),
@@ -61,6 +64,7 @@ const routes = [
     children: [
       { path: '', redirect: '/admin/dashboard' },
       { path: 'dashboard', component: adminPages.Dashboard, meta: { title: 'nav.dashboard' } },
+      { path: 'chat', component: ChatPage, meta: { title: 'nav.chat' } },
       { path: 'approvals', component: adminPages.Approvals, meta: { title: 'approvals.title' } },
       { path: 'students', component: adminPages.StudentsIndex, meta: { title: 'nav.students' } },
       { path: 'students/create', component: adminPages.StudentForm, meta: { title: 'Add Student' } },
@@ -92,6 +96,7 @@ const routes = [
     children: [
       { path: '', redirect: '/leader/dashboard' },
       { path: 'dashboard', component: () => import('../pages/leader/Dashboard.vue'), meta: { title: 'nav.dashboard' } },
+      { path: 'chat', component: ChatPage, meta: { title: 'nav.chat' } },
       { path: 'students', component: () => import('../pages/leader/Students.vue'), meta: { title: 'nav.students' } },
       { path: 'rooms', component: () => import('../pages/leader/Rooms.vue'), meta: { title: 'nav.rooms' } },
       { path: 'beds', component: () => import('../pages/leader/Beds.vue'), meta: { title: 'nav.beds' } },
@@ -109,6 +114,7 @@ const routes = [
     children: [
       { path: '', redirect: '/student/dashboard' },
       { path: 'dashboard', component: studentPages.Dashboard, meta: { title: 'nav.dashboard' } },
+      { path: 'chat', component: ChatPage, meta: { title: 'nav.chat' } },
       { path: 'room', component: studentPages.MyRoom, meta: { title: 'nav.myRoom' } },
       { path: 'billing', component: studentPages.Billing, meta: { title: 'nav.billing' } },
       { path: 'payments', component: studentPages.Payments, meta: { title: 'nav.payments' } },

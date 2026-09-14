@@ -2,6 +2,7 @@
 // English fallback and is also used as a stable identifier in some layouts.
 export const adminMenu = [
   { key: 'nav.dashboard', label: 'Dashboard', to: '/admin/dashboard', icon: 'LayoutDashboard' },
+  { key: 'nav.chat', label: 'Chat', to: '/admin/chat', icon: 'Comments' },
   { key: 'nav.approvals', label: 'Approvals', to: '/admin/approvals', icon: 'UserCheck' },
   { key: 'nav.students', label: 'Students', to: '/admin/students', icon: 'Users' },
   { key: 'nav.leaders', label: 'Leaders', to: '/admin/leaders', icon: 'UserCog' },
@@ -24,6 +25,7 @@ export const adminMenu = [
 
 export const leaderMenu = [
   { key: 'nav.dashboard', label: 'Dashboard', to: '/leader/dashboard', icon: 'LayoutDashboard' },
+  { key: 'nav.chat', label: 'Chat', to: '/leader/chat', icon: 'Comments' },
   { key: 'nav.students', label: 'Students', to: '/leader/students', icon: 'Users' },
   { key: 'nav.rooms', label: 'Rooms', to: '/leader/rooms', icon: 'DoorOpen' },
   { key: 'nav.beds', label: 'Beds', to: '/leader/beds', icon: 'BedDouble' },
@@ -38,6 +40,7 @@ export const leaderMenu = [
 
 export const studentMenu = [
   { key: 'nav.dashboard', label: 'Dashboard', to: '/student/dashboard', icon: 'LayoutDashboard' },
+  { key: 'nav.chat', label: 'Chat', to: '/student/chat', icon: 'Comments' },
   { key: 'nav.myRoom', label: 'My Room', to: '/student/room', icon: 'Home' },
   { key: 'nav.billing', label: 'Billing', to: '/student/billing', icon: 'Receipt' },
   { key: 'nav.payments', label: 'Payments', to: '/student/payments', icon: 'CreditCard' },
