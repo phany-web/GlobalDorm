@@ -11,6 +11,7 @@ import {
   faUserCheck, faUserXmark, faClock, faUserClock,
   faSun, faMoon, faDesktop, faLanguage,
   faMotorcycle, faBicycle, faCheckDouble, faBellSlash, faComments, faComment, faMicrophone, faImage,
+  faCalendarCheck, faQrcode, faFileExport, faFileExcel, faTableCells, faClipboardCheck,
 } from '@fortawesome/free-solid-svg-icons';
 
 export const icons = {
@@ -103,6 +104,12 @@ export const icons = {
   Comment: faComment,
   Microphone: faMicrophone,
   Image: faImage,
+  CalendarCheck: faCalendarCheck,
+  QrCode: faQrcode,
+  FileExport: faFileExport,
+  FileExcel: faFileExcel,
+  TableCells: faTableCells,
+  ClipboardCheck: faClipboardCheck,
 };
 
 export const logoIcon = faBuildingUser;

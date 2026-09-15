@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\FloorController;
 use App\Http\Controllers\Api\GoogleAuthController;
 use App\Http\Controllers\Api\LeaderController;
 use App\Http\Controllers\Api\MaintenanceController;
+use App\Http\Controllers\Api\MeetingController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ProfileController;
@@ -162,4 +163,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/chat/conversations/{conversation}/read', [ChatController::class, 'read']);
     Route::post('/chat/conversations/{conversation}/participants', [ChatController::class, 'addParticipants']);
     Route::delete('/chat/conversations/{conversation}/leave', [ChatController::class, 'leave']);
+
+    // Meetings + QR check-in attendance. Staff (admin/leader) manage the
+    // register; anybody invited checks in by scanning the session QR code.
+    Route::get('/meetings', [MeetingController::class, 'index']);
+    Route::post('/meetings', [MeetingController::class, 'store']);
+    Route::post('/meetings/check-in', [MeetingController::class, 'checkIn']);
+    Route::get('/meetings/{meeting}', [MeetingController::class, 'show']);
+    Route::put('/meetings/{meeting}', [MeetingController::class, 'update']);
+    Route::delete('/meetings/{meeting}', [MeetingController::class, 'destroy']);
+    Route::put('/meetings/{meeting}/status', [MeetingController::class, 'setStatus']);
+    Route::put('/meetings/{meeting}/attendance/{user}', [MeetingController::class, 'markAttendance']);
+    Route::post('/meetings/{meeting}/mark-absent', [MeetingController::class, 'markAbsent']);
+    Route::get('/meetings/{meeting}/export', [MeetingController::class, 'export']);
 });

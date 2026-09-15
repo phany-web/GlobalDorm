@@ -10,6 +10,11 @@ const NotificationsPage = () => import('../pages/Notifications.vue');
 // One chat page, shared by every role. Any role can message any other role.
 const ChatPage = () => import('../pages/Chat.vue');
 
+// Meetings + QR attendance, shared by every role (the API decides what each
+// person is allowed to see).
+const MeetingsIndex = () => import('../pages/meetings/Index.vue');
+const MeetingShow = () => import('../pages/meetings/Show.vue');
+
 const adminPages = {
   Dashboard: () => import('../pages/admin/Dashboard.vue'),
   Approvals: () => import('../pages/admin/approvals/Index.vue'),
@@ -65,6 +70,8 @@ const routes = [
       { path: '', redirect: '/admin/dashboard' },
       { path: 'dashboard', component: adminPages.Dashboard, meta: { title: 'nav.dashboard' } },
       { path: 'chat', component: ChatPage, meta: { title: 'nav.chat' } },
+      { path: 'meetings', component: MeetingsIndex, meta: { title: 'nav.meetings' } },
+      { path: 'meetings/:id', component: MeetingShow, meta: { title: 'nav.meetings' } },
       { path: 'approvals', component: adminPages.Approvals, meta: { title: 'approvals.title' } },
       { path: 'students', component: adminPages.StudentsIndex, meta: { title: 'nav.students' } },
       { path: 'students/create', component: adminPages.StudentForm, meta: { title: 'Add Student' } },
@@ -97,6 +104,8 @@ const routes = [
       { path: '', redirect: '/leader/dashboard' },
       { path: 'dashboard', component: () => import('../pages/leader/Dashboard.vue'), meta: { title: 'nav.dashboard' } },
       { path: 'chat', component: ChatPage, meta: { title: 'nav.chat' } },
+      { path: 'meetings', component: MeetingsIndex, meta: { title: 'nav.meetings' } },
+      { path: 'meetings/:id', component: MeetingShow, meta: { title: 'nav.meetings' } },
       { path: 'students', component: () => import('../pages/leader/Students.vue'), meta: { title: 'nav.students' } },
       { path: 'rooms', component: () => import('../pages/leader/Rooms.vue'), meta: { title: 'nav.rooms' } },
       { path: 'beds', component: () => import('../pages/leader/Beds.vue'), meta: { title: 'nav.beds' } },
@@ -115,6 +124,8 @@ const routes = [
       { path: '', redirect: '/student/dashboard' },
       { path: 'dashboard', component: studentPages.Dashboard, meta: { title: 'nav.dashboard' } },
       { path: 'chat', component: ChatPage, meta: { title: 'nav.chat' } },
+      { path: 'meetings', component: MeetingsIndex, meta: { title: 'nav.meetings' } },
+      { path: 'meetings/:id', component: MeetingShow, meta: { title: 'nav.meetings' } },
       { path: 'room', component: studentPages.MyRoom, meta: { title: 'nav.myRoom' } },
       { path: 'billing', component: studentPages.Billing, meta: { title: 'nav.billing' } },
       { path: 'payments', component: studentPages.Payments, meta: { title: 'nav.payments' } },
@@ -124,6 +135,11 @@ const routes = [
       { path: 'profile', component: studentPages.Profile, meta: { title: 'nav.profile' } },
     ],
   },
+  // The QR code at a meeting points here. It sits outside the role layouts so
+  // one code works for everybody, and is guarded so a signed-out scan is sent
+  // to the login page and then straight back to the check-in.
+  { path: '/checkin/:token', component: () => import('../pages/meetings/CheckIn.vue'), meta: { auth: true } },
+
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ];
 
@@ -134,9 +150,14 @@ router.beforeEach((to) => {
   const role = localStorage.getItem('dormpay_role');
   const home = role === 'admin' ? '/admin/dashboard' : role === 'leader' ? '/leader/dashboard' : '/student/dashboard';
 
-  if (to.meta.auth && !token) return '/login';
+  // Keep the destination when signing in is required, so scanning a meeting QR
+  // while logged out still lands on the check-in afterwards.
+  if (to.meta.auth && !token) {
+    localStorage.setItem('dormpay_redirect', to.fullPath);
+    return '/login';
+  }
   if (to.matched.some((r) => r.meta.role) && to.meta.role && to.meta.role !== role) return token ? home : '/login';
-  if (to.meta.guest && token) return home;
+  if (to.meta.guest && token) return localStorage.getItem('dormpay_redirect') || home;
   return true;
 });
 
