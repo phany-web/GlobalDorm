@@ -38,15 +38,12 @@
           </div>
         </div>
 
-        <AppCard :title="$t('meetings.howToCheckIn')">
-          <div class="flex flex-col items-center gap-3 py-2 text-center">
-            <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-              <AppIcon name="QrCode" :size="26" />
-            </div>
-            <p class="max-w-md text-sm text-slate-500">{{ $t('meetings.scanHint') }}</p>
-            <p v-if="meeting.status !== 'open'" class="text-xs font-semibold text-rose-500">{{ $t('meetings.closedHint') }}</p>
-          </div>
-        </AppCard>
+        <!-- Their own code, which the office scans to mark them present. -->
+        <AttendanceQrCard />
+
+        <p v-if="meeting.status !== 'open'" class="text-center text-xs font-semibold text-rose-500">
+          {{ $t('meetings.closedHint') }}
+        </p>
 
         <AppCard v-if="meeting.description" :title="$t('meetings.form.notes')">
           <p class="whitespace-pre-wrap text-sm text-slate-600">{{ meeting.description }}</p>
@@ -107,6 +104,9 @@
                 <option value="">{{ $t('meetings.allStatuses') }}</option>
                 <option v-for="s in statuses" :key="s" :value="s">{{ $t('meetings.attendance.' + s) }}</option>
               </select>
+              <AppButton variant="secondary" size="sm" @click="showScanner = true">
+                <AppIcon name="QrCode" :size="13" /> {{ $t('meetings.scan.title') }}
+              </AppButton>
               <AppButton variant="secondary" size="sm" :loading="working" @click="markAllAbsent">
                 <AppIcon name="UserX" :size="13" /> {{ $t('meetings.markAbsent') }}
               </AppButton>
@@ -160,6 +160,9 @@
         </AppCard>
       </template>
     </template>
+
+    <!-- The office scanning somebody's own code to mark them in. -->
+    <QrScannerModal v-if="meeting" v-model="showScanner" :meeting-id="meeting.id" @scanned="onScanned" />
   </div>
 </template>
 
@@ -174,6 +177,8 @@ import AppBadge from '../../components/ui/AppBadge.vue';
 import AppSkeleton from '../../components/ui/AppSkeleton.vue';
 import AppEmptyState from '../../components/ui/AppEmptyState.vue';
 import AppErrorState from '../../components/ui/AppErrorState.vue';
+import AttendanceQrCard from '../../components/meetings/AttendanceQrCard.vue';
+import QrScannerModal from '../../components/meetings/QrScannerModal.vue';
 import { meetingService } from '../../services/meetingService';
 import { apiError } from '../../services/api';
 import { useAuthStore } from '../../stores/auth';
@@ -192,6 +197,7 @@ const error = ref('');
 const working = ref(false);
 const exporting = ref('');
 const qrImage = ref('');
+const showScanner = ref(false);
 const search = ref('');
 const rosterFilter = ref('');
 
@@ -299,6 +305,20 @@ async function load() {
     error.value = apiError(e, t('common.unableToLoad'));
   } finally {
     loading.value = false;
+  }
+}
+
+/**
+ * Once a code has been scanned, pull the register again so the counts and rows
+ * match. Deliberately not the full load(): that flashes the loading skeleton,
+ * and the scanner keeps its own confirmation on screen meanwhile.
+ */
+async function onScanned() {
+  try {
+    const { data } = await meetingService.show(meeting.value.id);
+    meeting.value = data;
+  } catch (e) {
+    error.value = apiError(e, t('common.unableToLoad'));
   }
 }
 

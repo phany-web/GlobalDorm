@@ -30,6 +30,9 @@
       </div>
     </div>
 
+    <!-- The code this person carries, which the office scans at the meeting. -->
+    <AttendanceQrCard v-if="!isAdmin" />
+
     <AppErrorState v-if="error" :message="error" @retry="load" />
     <div v-else-if="loading" class="card p-6"><AppSkeleton :rows="4" /></div>
 
@@ -133,6 +136,7 @@ import AppBadge from '../../components/ui/AppBadge.vue';
 import AppSkeleton from '../../components/ui/AppSkeleton.vue';
 import AppEmptyState from '../../components/ui/AppEmptyState.vue';
 import AppErrorState from '../../components/ui/AppErrorState.vue';
+import AttendanceQrCard from '../../components/meetings/AttendanceQrCard.vue';
 import { meetingService } from '../../services/meetingService';
 import { apiError } from '../../services/api';
 import { useAuthStore } from '../../stores/auth';

@@ -140,6 +140,10 @@ const routes = [
   // to the login page and then straight back to the check-in.
   { path: '/checkin/:token', component: () => import('../pages/meetings/CheckIn.vue'), meta: { auth: true } },
 
+  // Somebody's own QR carries this URL, so a phone's camera app can open it.
+  // Staff only in practice - the page itself explains that to anybody else.
+  { path: '/scan/:token', component: () => import('../pages/meetings/ScanLanding.vue'), meta: { auth: true } },
+
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ];
 

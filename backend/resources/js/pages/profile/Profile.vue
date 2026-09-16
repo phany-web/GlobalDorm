@@ -32,6 +32,9 @@
         </div>
       </div>
 
+      <!-- The code this person carries, which the office scans at a meeting. -->
+      <AttendanceQrCard />
+
       <!-- account -->
       <AppCard :title="$t('profile.account')">
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -159,6 +162,7 @@ import AppCard from '../../components/ui/AppCard.vue';
 import AppBadge from '../../components/ui/AppBadge.vue';
 import AppLoading from '../../components/ui/AppLoading.vue';
 import AppErrorState from '../../components/ui/AppErrorState.vue';
+import AttendanceQrCard from '../../components/meetings/AttendanceQrCard.vue';
 import AppFloatInput from '../../components/forms/AppFloatInput.vue';
 import AppFloatSelect from '../../components/forms/AppFloatSelect.vue';
 import AppAvatarUpload from '../../components/forms/AppAvatarUpload.vue';

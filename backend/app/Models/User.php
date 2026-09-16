@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
@@ -31,6 +32,10 @@ class User extends Authenticatable
         'password',
         'remember_token',
         'google_id',
+        // The attendance code identifies somebody in person, so it must never
+        // ride along in a list of users. It is handed out one at a time by
+        // MeetingController::myCode() instead.
+        'check_in_token',
     ];
 
     /** Always sent to the SPA so it can label Google accounts. */
@@ -73,6 +78,54 @@ class User extends Authenticatable
     public function getUsesGoogleAttribute(): bool
     {
         return $this->usesGoogle();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Attendance QR code
+    |--------------------------------------------------------------------------
+    | Each person carries their own code, which the office scans at a meeting.
+    | It belongs to the person rather than to one session, so the same code
+    | works month after month and can be printed onto a card that still works
+    | with no signal in the hall.
+    |
+    | Staff confirm who they are looking at from the photo and name that come
+    | back with the scan, and a code that has leaked can be replaced at any
+    | time - which kills the old one immediately.
+    */
+
+    /** This person's code, minted the first time it is asked for. */
+    public function checkInToken(): string
+    {
+        if (empty($this->check_in_token)) {
+            $this->newCheckInToken();
+        }
+
+        return $this->check_in_token;
+    }
+
+    /** Replace the code; the previous one stops working straight away. */
+    public function newCheckInToken(): string
+    {
+        do {
+            $token = Str::random(40);
+        } while (static::where('check_in_token', $token)->exists());
+
+        // forceFill rather than fill: the code is deliberately not mass
+        // assignable, so no request payload can ever set somebody's identity.
+        $this->forceFill(['check_in_token' => $token])->save();
+
+        return $token;
+    }
+
+    /**
+     * The URL the QR code carries. Encoding a URL rather than the bare code
+     * means a phone's own camera app can open it too, which matters because
+     * browsers refuse camera access on anything but a secure origin.
+     */
+    public function checkInUrl(): string
+    {
+        return url('/scan/'.$this->checkInToken());
     }
 
     /**

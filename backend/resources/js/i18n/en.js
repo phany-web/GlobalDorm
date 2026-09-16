@@ -567,6 +567,34 @@ export default {
       errWhen: 'Please choose a date and time.',
       errCreate: 'The meeting could not be created.',
     },
+
+    // The QR code each person carries, and the scan the office performs.
+    myQr: {
+      title: 'My attendance code',
+      hint: 'Show this to the office at the meeting. They scan it and you are marked present.',
+      print: 'Print my card',
+      refresh: 'Replace code',
+      refreshTitle: 'Replace your code?',
+      refreshMessage: 'A new code is ready straight away and the old one stops working. If you printed the old card, print the new one.',
+      refreshed: 'Your new code is ready.',
+      refreshFailed: 'A new code could not be made.',
+      cardLabel: 'Attendance code',
+      cardHint: 'Show this to the office',
+    },
+    scan: {
+      title: 'Scan a code',
+      starting: 'Starting the camera...',
+      aim: 'Point the camera at the code on the person\u2019s own screen or card.',
+      cameraFailed: 'The camera could not be started.',
+      cameraHint: 'Allow camera access, or open the page over https or localhost. You can still type the code below, or scan it with your phone\u2019s camera app.',
+      cameraUnavailable: 'This browser cannot use a camera.',
+      paste: 'Or type the code',
+      pastePlaceholder: 'Paste the code here',
+      mark: 'Mark',
+      failed: 'That code could not be marked.',
+      pickMeeting: 'Which meeting is this?',
+      verifyFace: 'Check the photo and name before accepting this.',
+    },
   },
 
   checkin: {
@@ -576,6 +604,20 @@ export default {
     late: 'Checked in - you are late',
     failed: 'Check-in failed',
     failedHint: 'Please scan the code again.',
+    viewMeetings: 'View meetings',
+  },
+
+  // Landing page for the URL inside somebody's own QR code.
+  scan: {
+    working: 'Marking attendance...',
+    workingHint: 'This only takes a moment.',
+    staffOnly: 'Staff only',
+    staffOnlyHint: 'Only an administrator or a leader can scan attendance codes.',
+    pickMeeting: 'Which meeting is this?',
+    verifyFace: 'Check that this is the person in front of you.',
+    alreadyHint: 'They were already checked in, so nothing changed.',
+    failed: 'That code could not be used',
+    failedHint: 'Ask them to show the code again, or find them in the register.',
     viewMeetings: 'View meetings',
   },
 

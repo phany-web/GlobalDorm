@@ -231,6 +231,152 @@ class MeetingController extends Controller
     }
 
     /* ---------------------------------------------------------------------
+     | Personal QR codes
+     |--------------------------------------------------------------------- */
+
+    /**
+     * The caller's own attendance code, plus the URL it encodes.
+     *
+     * Strictly their own: everybody's code is absent from every other response
+     * because the code is what proves who is standing in front of the scanner.
+     */
+    public function myCode(Request $request)
+    {
+        $me = $request->user();
+
+        return response()->json([
+            'name' => $me->name,
+            'token' => $me->checkInToken(),
+            'url' => $me->checkInUrl(),
+        ]);
+    }
+
+    /**
+     * Replace the caller's code. Any card, screenshot or shared copy of the
+     * old one stops working the moment this returns.
+     */
+    public function refreshMyCode(Request $request)
+    {
+        $me = $request->user();
+
+        return response()->json([
+            'message' => 'Your code has been replaced.',
+            'name' => $me->name,
+            'token' => $me->newCheckInToken(),
+            'url' => $me->checkInUrl(),
+        ]);
+    }
+
+    /**
+     * Scan somebody in. The office points a camera at the person's own QR code
+     * and this turns it into a Present (or Late) row, stamped with who did the
+     * scanning.
+     *
+     * The person's name, role and photo come back with the result so whoever
+     * is scanning can see they are looking at the right human being.
+     */
+    public function scan(Request $request)
+    {
+        $this->staffOnly($request);
+
+        $data = $request->validate([
+            'token' => 'required|string',
+            'meeting_id' => 'nullable|integer',
+        ]);
+
+        $person = User::where('check_in_token', $this->codeFromScan($data['token']))->first();
+
+        if (! $person) {
+            return response()->json([
+                'message' => 'That code is not recognised. It may have been replaced.',
+            ], 404);
+        }
+
+        // The in-page scanner knows which meeting it is on. When the code was
+        // opened by a phone's own camera app there is no such context, so the
+        // meeting has to be worked out - or chosen.
+        if (! empty($data['meeting_id'])) {
+            $meeting = Meeting::find($data['meeting_id']);
+
+            if (! $meeting) {
+                return response()->json(['message' => 'That meeting no longer exists.'], 404);
+            }
+        } else {
+            $open = Meeting::where('status', 'open')->orderByDesc('scheduled_at')->get();
+
+            if ($open->isEmpty()) {
+                return response()->json([
+                    'message' => 'No meeting has check-in open right now.',
+                ], 422);
+            }
+
+            if ($open->count() > 1) {
+                // Two registers open at once: ask rather than guess, because
+                // marking the wrong one is worse than one extra tap.
+                return response()->json([
+                    'message' => 'More than one meeting is open. Which one is this?',
+                    'needs_meeting' => true,
+                    'person' => $this->scanPerson($person),
+                    'meetings' => $open->map(fn (Meeting $m) => [
+                        'id' => $m->id,
+                        'title' => $m->title,
+                        'scheduled_at' => $m->scheduled_at,
+                    ])->values()->all(),
+                ], 409);
+            }
+
+            $meeting = $open->first();
+        }
+
+        if (! $meeting->isOpen()) {
+            return response()->json(['message' => 'Check-in for this meeting is closed.'], 422);
+        }
+
+        if (! $this->isExpected($meeting, $person)) {
+            return response()->json([
+                'message' => $person->name.' was not invited to this meeting.',
+            ], 403);
+        }
+
+        $existing = MeetingAttendance::where('meeting_id', $meeting->id)
+            ->where('user_id', $person->id)
+            ->first();
+
+        if ($existing && in_array($existing->status, ['present', 'late'], true)) {
+            return response()->json([
+                'message' => $person->name.' is already checked in.',
+                'already' => true,
+                'status' => $existing->status,
+                'person' => $this->scanPerson($person),
+                'meeting' => $this->summary($meeting, $request->user()),
+            ]);
+        }
+
+        // Turning up overrides an earlier "absent" or "excused" by hand.
+        $late = now()->greaterThan($meeting->lateThreshold());
+        $status = $late ? 'late' : 'present';
+
+        MeetingAttendance::updateOrCreate(
+            ['meeting_id' => $meeting->id, 'user_id' => $person->id],
+            [
+                'status' => $status,
+                'checked_in_at' => now(),
+                'method' => 'qr',
+                'note' => null,
+                'marked_by' => $request->user()->id,
+            ],
+        );
+
+        return response()->json([
+            'message' => $person->name.' is marked '.$status.'.',
+            'already' => false,
+            'status' => $status,
+            'person' => $this->scanPerson($person),
+            'meeting' => $this->summary($meeting->fresh(), $request->user()),
+        ]);
+    }
+
+    /* ---------------------------------------------------------------------
      | Export
      |--------------------------------------------------------------------- */
 
@@ -281,6 +427,32 @@ class MeetingController extends Controller
     private function adminOnly(Request $request): void
     {
         abort_unless($request->user()->role === 'admin', 403, 'Only an administrator can do that.');
+    }
+
+    /**
+     * The QR code carries a URL so a phone's own camera app can open it, but
+     * the in-page scanner reads the very same code raw. Accept both shapes.
+     */
+    private function codeFromScan(string $raw): string
+    {
+        $raw = trim($raw);
+
+        if (preg_match('~/scan/([^/?#\s]+)~', $raw, $matches)) {
+            return $matches[1];
+        }
+
+        return $raw;
+    }
+
+    /** What whoever is scanning needs to see: the name, role and face. */
+    private function scanPerson(User $person): array
+    {
+        return [
+            'id' => $person->id,
+            'name' => $person->name,
+            'role' => $person->role,
+            'photo' => $person->photo,
+        ];
     }
 
     /** Is this person on the guest list for that meeting? */

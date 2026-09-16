@@ -164,11 +164,19 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/chat/conversations/{conversation}/participants', [ChatController::class, 'addParticipants']);
     Route::delete('/chat/conversations/{conversation}/leave', [ChatController::class, 'leave']);
 
-    // Meetings + QR check-in attendance. Staff (admin/leader) manage the
-    // register; anybody invited checks in by scanning the session QR code.
+    // Meetings + QR attendance. Staff (admin/leader) manage the register.
+    // Each person carries their own QR code, which the office scans for them.
     Route::get('/meetings', [MeetingController::class, 'index']);
     Route::post('/meetings', [MeetingController::class, 'store']);
     Route::post('/meetings/check-in', [MeetingController::class, 'checkIn']);
+
+    // A person's own code, and the scan the office performs with it. These sit
+    // ahead of /meetings/{meeting} so the wildcard does not swallow "my-code"
+    // and try to load a meeting with that id.
+    Route::get('/meetings/my-code', [MeetingController::class, 'myCode']);
+    Route::post('/meetings/my-code/refresh', [MeetingController::class, 'refreshMyCode']);
+    Route::post('/meetings/scan', [MeetingController::class, 'scan']);
+
     Route::get('/meetings/{meeting}', [MeetingController::class, 'show']);
     Route::put('/meetings/{meeting}', [MeetingController::class, 'update']);
     Route::delete('/meetings/{meeting}', [MeetingController::class, 'destroy']);
