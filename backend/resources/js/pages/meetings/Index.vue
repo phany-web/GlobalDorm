@@ -31,7 +31,7 @@
     </div>
 
     <!-- The code this person carries, which the office scans at the meeting. -->
-    <AttendanceQrCard v-if="!isAdmin" />
+    <AttendanceIdCard v-if="!isAdmin" />
 
     <AppErrorState v-if="error" :message="error" @retry="load" />
     <div v-else-if="loading" class="card p-6"><AppSkeleton :rows="4" /></div>
@@ -107,11 +107,19 @@
             </select>
           </div>
         </div>
-        <div>
-          <label class="label">{{ $t('meetings.form.lateAfter') }}</label>
-          <input v-model.number="form.late_after" type="number" min="0" max="240" class="input" />
-          <p class="mt-1 text-[11px] text-slate-400">{{ $t('meetings.form.lateHint') }}</p>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="label">{{ $t('meetings.form.lateAfter') }}</label>
+            <input v-model.number="form.late_after" type="number" min="0" max="1440" class="input" />
+            <p class="mt-1 text-[11px] text-slate-400">{{ $t('meetings.form.lateHint') }}</p>
+          </div>
+          <div>
+            <label class="label">{{ $t('meetings.form.closesAfter') }}</label>
+            <input v-model.number="form.closes_after" type="number" min="1" max="1440" class="input" />
+            <p class="mt-1 text-[11px] text-slate-400">{{ $t('meetings.form.closesHint') }}</p>
+          </div>
         </div>
+        <p class="text-[11px] text-slate-400">{{ $t('meetings.form.windowHint') }}</p>
         <div>
           <label class="label">{{ $t('meetings.form.notes') }}</label>
           <textarea v-model="form.description" rows="3" class="input"></textarea>
@@ -136,7 +144,7 @@ import AppBadge from '../../components/ui/AppBadge.vue';
 import AppSkeleton from '../../components/ui/AppSkeleton.vue';
 import AppEmptyState from '../../components/ui/AppEmptyState.vue';
 import AppErrorState from '../../components/ui/AppErrorState.vue';
-import AttendanceQrCard from '../../components/meetings/AttendanceQrCard.vue';
+import AttendanceIdCard from '../../components/meetings/AttendanceIdCard.vue';
 import { meetingService } from '../../services/meetingService';
 import { apiError } from '../../services/api';
 import { useAuthStore } from '../../stores/auth';
@@ -160,7 +168,8 @@ const isAdmin = computed(() => auth.role === 'admin');
 const isStaff = computed(() => ['admin', 'leader'].includes(auth.role));
 
 const form = reactive({
-  title: '', description: '', scheduled_at: '', location: '', audience: 'all', late_after: 15,
+  title: '', description: '', scheduled_at: '', location: '', audience: 'all',
+  late_after: 20, closes_after: 30,
 });
 
 const openCount = computed(() => meetings.value.filter((m) => m.status === 'open').length);
@@ -226,7 +235,8 @@ function openCreate() {
   form.description = '';
   form.location = '';
   form.audience = 'all';
-  form.late_after = 15;
+  form.late_after = 20;
+  form.closes_after = 30;
   form.scheduled_at = `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}T${pad(when.getHours())}:${pad(when.getMinutes())}`;
   showCreate.value = true;
 }

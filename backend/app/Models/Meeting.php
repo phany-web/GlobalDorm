@@ -21,6 +21,7 @@ class Meeting extends Model
         'audience',
         'status',
         'late_after',
+        'closes_after',
         'qr_token',
         'created_by',
         'closed_at',
@@ -29,6 +30,8 @@ class Meeting extends Model
     protected $casts = [
         'scheduled_at' => 'datetime',
         'closed_at' => 'datetime',
+        'late_after' => 'integer',
+        'closes_after' => 'integer',
     ];
 
     /** The check-in secret stays out of every normal response. */
@@ -62,10 +65,61 @@ class Meeting extends Model
         return $this->status === 'open';
     }
 
-    /** Anything after this is recorded as "late" rather than "present". */
-    public function lateThreshold(): Carbon
+    /** Until this moment a scan counts as On time. */
+    public function onTimeUntil(): Carbon
     {
         return $this->scheduled_at->copy()->addMinutes((int) $this->late_after);
+    }
+
+    /** After this moment the scanner stops accepting anything, on its own. */
+    public function closesAt(): Carbon
+    {
+        return $this->scheduled_at->copy()->addMinutes((int) $this->closes_after);
+    }
+
+    /**
+     * Is the scanner still taking codes? Both have to hold: somebody left the
+     * register open, and the session's own window has not run out yet.
+     */
+    public function acceptingScans(): bool
+    {
+        return $this->isOpen() && now()->lessThan($this->closesAt());
+    }
+
+    /** What a scan happening right now would be recorded as. */
+    public function statusForScan(): string
+    {
+        return now()->lessThan($this->onTimeUntil()) ? 'present' : 'late';
+    }
+
+    /** Where in the window we are: early | on_time | late | closed. */
+    public function windowState(): string
+    {
+        if (now()->greaterThanOrEqualTo($this->closesAt())) {
+            return 'closed';
+        }
+
+        if (now()->lessThan($this->scheduled_at)) {
+            return 'early';
+        }
+
+        return now()->lessThan($this->onTimeUntil()) ? 'on_time' : 'late';
+    }
+
+    /**
+     * Everything the screens need in order to show the window and count it
+     * down. `server_now` travels with it so a device with a wrong clock still
+     * counts down against the server's idea of the time rather than its own.
+     */
+    public function scanWindow(): array
+    {
+        return [
+            'state' => $this->windowState(),
+            'accepts_scans' => $this->acceptingScans(),
+            'on_time_until' => $this->onTimeUntil()->toIso8601String(),
+            'closes_at' => $this->closesAt()->toIso8601String(),
+            'server_now' => now()->toIso8601String(),
+        ];
     }
 
     /** Everybody expected to be at this meeting. */

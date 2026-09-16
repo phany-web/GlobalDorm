@@ -1,0 +1,50 @@
+feat(meetings): decide attendance by the clock, and put the QR on an ID card
+
+The rules are now the session's own: On time for the first 20 minutes, Late from
+20 to 30, and at 30 the scanner closes itself. Nobody has to watch the clock and
+nobody has to remember to close anything.
+
+Backend:
+- meetings gain closes_after (default 30). late_after becomes the On time / Late
+  boundary and its default moves from 15 to 20
+- the window is derived, never stored: onTimeUntil(), closesAt(),
+  acceptingScans(), statusForScan() and windowState() on the model. A scan is
+  taken only when both hold - somebody left the register open AND the session's
+  30 minutes have not run out
+- both scan paths (the staff scan and the self check-in) enforce it, and turning
+  up still overrides an earlier absent or excused
+- a register still marked open whose window has passed is never offered as a
+  live one, so a scan can no longer land on a session that has already finished
+- the cut-off must come after the late threshold, so a meeting cannot be created
+  with an impossible window
+- the files read "On time" rather than "Present", say "Excused (approved
+  leave)", and spell the window out in the summary: a register invites the
+  question "why was I marked late?", so the answer travels with it
+
+Frontend:
+- the scanner now starts on the FRONT-facing camera, the one a person at a desk
+  is already looking at, with a button to switch to the other
+- a scan-window banner on the meeting page: the phase we are in, a live
+  countdown, the three times, and the rules in words. The countdown runs on the
+  SERVER's clock, because a phone with a wrong clock must not think the window
+  is still open
+- the scan button disables itself once the window shuts, pointing at the
+  register for anyone who arrived late
+- the attendance QR now lives on a student ID card: dorm name, photo, name, ID,
+  room and bed, and a print that comes out at a real 85.6 x 54 mm card size to
+  cut out and carry
+
+On "Present" vs "On time": the register still STORES "present" - the value every
+existing row already has - and only the label changed. Nothing was migrated or
+rewritten, so the registers already in the database keep working untouched.
+
+Translations: en + km, 547 strings each. The templated strings use the
+{placeholder} + .replace() convention that chat and notifications already use,
+and both languages carry the same placeholders so no value can go missing in
+one of them.
+
+Verified: 59 backend assertions (each window phase and its boundary, the cut-off
+refusing at exactly 30 minutes, early arrivals, a refusal writing nothing at
+all, a stale register being skipped, both scan paths, and the exports) plus 65
+frontend checks (translation parity, every {placeholder} having a twin in the
+other language, icons, and the rules wired where they should be).

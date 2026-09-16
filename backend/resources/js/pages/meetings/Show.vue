@@ -21,6 +21,43 @@
     <div v-else-if="loading" class="card p-6"><AppSkeleton :rows="5" /></div>
 
     <template v-else-if="meeting">
+      <!-- The window is decided by the clock: On time, Late, then closed. -->
+      <div class="card p-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl" :class="windowTone.box">
+            <AppIcon :name="windowTone.icon" :size="18" />
+          </div>
+
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-baseline gap-2">
+              <span class="text-sm font-bold" :class="windowTone.text">{{ windowTone.label }}</span>
+              <span v-if="countdown && accepting" class="text-xs font-medium text-slate-400">
+                {{ $t('meetings.window.closesIn').replace('{time}', countdown) }}
+              </span>
+              <span v-else-if="meeting.window" class="text-xs font-medium text-slate-400">
+                {{ $t('meetings.window.closedAt').replace('{time}', clockTime(meeting.window.closes_at)) }}
+              </span>
+            </div>
+            <p class="mt-0.5 text-xs text-slate-400">{{ windowTone.hint }}</p>
+          </div>
+
+          <div class="flex flex-col items-end gap-0.5 text-right text-[11px] text-slate-400">
+            <span>{{ $t('meetings.window.opensAt').replace('{time}', clockTime(meeting.scheduled_at)) }}</span>
+            <span>{{ $t('meetings.window.onTimeUntil').replace('{time}', clockTime(onTimeUntil)) }}</span>
+            <span>{{ $t('meetings.window.closesAt').replace('{time}', clockTime(closesAt)) }}</span>
+          </div>
+        </div>
+
+        <div class="mt-3 border-t border-slate-100 pt-3 text-[11px] leading-relaxed text-slate-400">
+          <div class="font-semibold uppercase tracking-wider">{{ $t('meetings.window.ruleTitle') }}</div>
+          <ul class="mt-1 space-y-0.5">
+            <li>{{ $t('meetings.window.ruleOnTime').replace('{late}', meeting.late_after) }}</li>
+            <li>{{ $t('meetings.window.ruleLate').replace('{late}', meeting.late_after).replace('{closes}', meeting.closes_after) }}</li>
+            <li>{{ $t('meetings.window.ruleAbsent') }}</li>
+          </ul>
+        </div>
+      </div>
+
       <!-- ── Student: their own record ─────────────────────────────── -->
       <template v-if="!isStaff">
         <div class="rounded-2xl p-5 text-white shadow-lg" :class="myTone">
@@ -39,7 +76,7 @@
         </div>
 
         <!-- Their own code, which the office scans to mark them present. -->
-        <AttendanceQrCard />
+        <AttendanceIdCard />
 
         <p v-if="meeting.status !== 'open'" class="text-center text-xs font-semibold text-rose-500">
           {{ $t('meetings.closedHint') }}
@@ -104,7 +141,13 @@
                 <option value="">{{ $t('meetings.allStatuses') }}</option>
                 <option v-for="s in statuses" :key="s" :value="s">{{ $t('meetings.attendance.' + s) }}</option>
               </select>
-              <AppButton variant="secondary" size="sm" @click="showScanner = true">
+              <AppButton
+                variant="secondary"
+                size="sm"
+                :disabled="!accepting"
+                :title="accepting ? $t('meetings.scan.title') : $t('meetings.window.manualHint')"
+                @click="showScanner = true"
+              >
                 <AppIcon name="QrCode" :size="13" /> {{ $t('meetings.scan.title') }}
               </AppButton>
               <AppButton variant="secondary" size="sm" :loading="working" @click="markAllAbsent">
@@ -162,12 +205,18 @@
     </template>
 
     <!-- The office scanning somebody's own code to mark them in. -->
-    <QrScannerModal v-if="meeting" v-model="showScanner" :meeting-id="meeting.id" @scanned="onScanned" />
+    <QrScannerModal
+      v-if="meeting"
+      v-model="showScanner"
+      :meeting-id="meeting.id"
+      :scan-window="meeting.window"
+      @scanned="onScanned"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute } from 'vue-router';
 import QRCode from 'qrcode';
 import AppIcon from '../../components/common/AppIcon.vue';
@@ -177,7 +226,7 @@ import AppBadge from '../../components/ui/AppBadge.vue';
 import AppSkeleton from '../../components/ui/AppSkeleton.vue';
 import AppEmptyState from '../../components/ui/AppEmptyState.vue';
 import AppErrorState from '../../components/ui/AppErrorState.vue';
-import AttendanceQrCard from '../../components/meetings/AttendanceQrCard.vue';
+import AttendanceIdCard from '../../components/meetings/AttendanceIdCard.vue';
 import QrScannerModal from '../../components/meetings/QrScannerModal.vue';
 import { meetingService } from '../../services/meetingService';
 import { apiError } from '../../services/api';
@@ -198,6 +247,64 @@ const working = ref(false);
 const exporting = ref('');
 const qrImage = ref('');
 const showScanner = ref(false);
+
+/*
+ * The scan window counts down on the SERVER's clock, not this device's. A
+ * phone with a wrong clock must not think the window is still open when the
+ * API has already stopped accepting, so the offset between the two is worked
+ * out once per load and applied to every tick.
+ */
+const tick = ref(Date.now());
+const skew = ref(0);
+let ticker = null;
+
+/** This moment, as the server would tell it. */
+const serverNow = computed(() => tick.value + skew.value);
+
+const startsAt = computed(() => (meeting.value ? new Date(meeting.value.scheduled_at).getTime() : 0));
+const onTimeUntil = computed(() =>
+  meeting.value && meeting.value.window ? new Date(meeting.value.window.on_time_until).getTime() : 0);
+const closesAt = computed(() =>
+  meeting.value && meeting.value.window ? new Date(meeting.value.window.closes_at).getTime() : 0);
+
+const secondsLeft = computed(() => Math.max(0, Math.round((closesAt.value - serverNow.value) / 1000)));
+
+/** Is the scanner still taking codes right now, by our own reckoning? */
+const accepting = computed(() => !!meeting.value && meeting.value.status === 'open' && secondsLeft.value > 0);
+
+const countdown = computed(() => {
+  if (secondsLeft.value <= 0) return '';
+  const minutes = Math.floor(secondsLeft.value / 60);
+  const seconds = secondsLeft.value % 60;
+  return minutes + ':' + String(seconds).padStart(2, '0');
+});
+
+const PHASES = {
+  before: { icon: 'Clock', box: 'bg-slate-100 text-slate-500', text: 'text-slate-600', hint: 'beforeHint' },
+  on_time: { icon: 'CircleCheck', box: 'bg-emerald-50 text-emerald-600', text: 'text-emerald-600', hint: 'onTimeHint' },
+  late: { icon: 'Clock', box: 'bg-amber-50 text-amber-600', text: 'text-amber-600', hint: 'lateHint' },
+  closed: { icon: 'Lock', box: 'bg-rose-50 text-rose-600', text: 'text-rose-600', hint: 'closedHint' },
+};
+
+/** Which part of the window we are in, judged locally as the clock runs. */
+const phaseKey = computed(() => {
+  if (!accepting.value) return 'closed';
+  if (serverNow.value < startsAt.value) return 'before';
+  return serverNow.value < onTimeUntil.value ? 'on_time' : 'late';
+});
+
+const windowTone = computed(() => {
+  const phase = PHASES[phaseKey.value] || PHASES.on_time;
+
+  return {
+    key: phaseKey.value,
+    icon: phase.icon,
+    box: phase.box,
+    text: phase.text,
+    label: t('meetings.window.' + phaseKey.value),
+    hint: t('meetings.window.' + phase.hint),
+  };
+});
 const search = ref('');
 const rosterFilter = ref('');
 
@@ -285,12 +392,26 @@ function escapeHtml(value) {
    Actions
 --------------------------------------------------------------------------- */
 
+/**
+ * Keep the payload, and re-sync our idea of "now" with the server's so the
+ * countdown is measured against the right clock.
+ */
+function applyMeeting(data) {
+  meeting.value = data;
+
+  if (data.window && data.window.server_now) {
+    skew.value = new Date(data.window.server_now).getTime() - Date.now();
+  }
+
+  tick.value = Date.now();
+}
+
 async function load() {
   loading.value = true;
   error.value = '';
   try {
     const { data } = await meetingService.show(route.params.id);
-    meeting.value = data;
+    applyMeeting(data);
 
     // The QR is drawn in the browser from the check-in link, so the token only
     // ever travels to the organiser's own screen.
@@ -316,7 +437,7 @@ async function load() {
 async function onScanned() {
   try {
     const { data } = await meetingService.show(meeting.value.id);
-    meeting.value = data;
+    applyMeeting(data);
   } catch (e) {
     error.value = apiError(e, t('common.unableToLoad'));
   }
@@ -434,5 +555,14 @@ function printQr() {
   setTimeout(() => w.print(), 350);
 }
 
-onMounted(load);
+onMounted(() => {
+  load();
+
+  // One tick a second keeps the countdown, and the phase it implies, honest.
+  ticker = setInterval(() => { tick.value = Date.now(); }, 1000);
+});
+
+onBeforeUnmount(() => {
+  if (ticker) clearInterval(ticker);
+});
 </script>

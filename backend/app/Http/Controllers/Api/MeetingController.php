@@ -14,6 +14,13 @@ class MeetingController extends Controller
     /** Meetings are organised by an admin; leaders help run them. */
     private const STAFF = ['admin', 'leader'];
 
+    /**
+     * The default scan window: On time for the first 20 minutes, Late from 20
+     * to 30, and then scanning stops on its own. Both are editable per meeting.
+     */
+    private const DEFAULT_LATE_AFTER = 20;
+    private const DEFAULT_CLOSES_AFTER = 30;
+
     /* ---------------------------------------------------------------------
      | Listing
      |--------------------------------------------------------------------- */
@@ -47,8 +54,16 @@ class MeetingController extends Controller
             'scheduled_at' => 'required|date',
             'location' => 'nullable|string|max:150',
             'audience' => 'nullable|in:all,students,leaders',
-            'late_after' => 'nullable|integer|min:0|max:240',
+            'late_after' => 'nullable|integer|min:0|max:1440',
+            'closes_after' => 'nullable|integer|min:1|max:1440',
         ]);
+
+        // The default window: On time for the first 20 minutes, Late until 30,
+        // and then the scanner closes itself.
+        $lateAfter = $data['late_after'] ?? self::DEFAULT_LATE_AFTER;
+        $closesAfter = $data['closes_after'] ?? self::DEFAULT_CLOSES_AFTER;
+
+        abort_if($closesAfter <= $lateAfter, 422, 'The cut-off has to come after the late threshold, otherwise no scan could ever be late.');
 
         $meeting = Meeting::create([
             'title' => $data['title'],
@@ -56,7 +71,8 @@ class MeetingController extends Controller
             'scheduled_at' => $data['scheduled_at'],
             'location' => $data['location'] ?? null,
             'audience' => $data['audience'] ?? 'all',
-            'late_after' => $data['late_after'] ?? 15,
+            'late_after' => $lateAfter,
+            'closes_after' => $closesAfter,
             'status' => 'open',
             'created_by' => $request->user()->id,
         ]);
@@ -74,8 +90,14 @@ class MeetingController extends Controller
             'scheduled_at' => 'sometimes|date',
             'location' => 'nullable|string|max:150',
             'audience' => 'sometimes|in:all,students,leaders',
-            'late_after' => 'sometimes|integer|min:0|max:240',
+            'late_after' => 'sometimes|integer|min:0|max:1440',
+            'closes_after' => 'sometimes|integer|min:1|max:1440',
         ]);
+
+        $lateAfter = $data['late_after'] ?? $meeting->late_after;
+        $closesAfter = $data['closes_after'] ?? $meeting->closes_after;
+
+        abort_if($closesAfter <= $lateAfter, 422, 'The cut-off has to come after the late threshold, otherwise no scan could ever be late.');
 
         $meeting->update($data);
 
@@ -130,8 +152,8 @@ class MeetingController extends Controller
             return response()->json(['message' => 'That QR code is not valid.'], 404);
         }
 
-        if (! $meeting->isOpen()) {
-            return response()->json(['message' => 'Check-in for this meeting is closed.'], 422);
+        if (! $meeting->acceptingScans()) {
+            return response()->json(['message' => $this->closedMessage($meeting)], 422);
         }
 
         $me = $request->user();
@@ -153,12 +175,13 @@ class MeetingController extends Controller
             ]);
         }
 
-        $late = now()->greaterThan($meeting->lateThreshold());
+        // On time or Late, decided by where we are in the window.
+        $status = $meeting->statusForScan();
 
         MeetingAttendance::updateOrCreate(
             ['meeting_id' => $meeting->id, 'user_id' => $me->id],
             [
-                'status' => $late ? 'late' : 'present',
+                'status' => $status,
                 'checked_in_at' => now(),
                 'method' => 'qr',
                 'note' => null,
@@ -167,9 +190,11 @@ class MeetingController extends Controller
         );
 
         return response()->json([
-            'message' => $late ? 'Checked in - you are marked late.' : 'Checked in. Thank you!',
+            'message' => $status === 'late'
+                ? 'Checked in - you are marked late.'
+                : 'Checked in on time. Thank you!',
             'already' => false,
-            'status' => $late ? 'late' : 'present',
+            'status' => $status,
             'meeting' => $this->summary($meeting->fresh(), $me),
         ]);
     }
@@ -302,11 +327,18 @@ class MeetingController extends Controller
                 return response()->json(['message' => 'That meeting no longer exists.'], 404);
             }
         } else {
-            $open = Meeting::where('status', 'open')->orderByDesc('scheduled_at')->get();
+            // Only registers whose window is genuinely still running. A meeting
+            // still marked open whose 30 minutes have gone by must not be
+            // offered here, or the scan would land on a dead session.
+            $open = Meeting::where('status', 'open')
+                ->orderByDesc('scheduled_at')
+                ->get()
+                ->filter(fn (Meeting $m) => $m->acceptingScans())
+                ->values();
 
             if ($open->isEmpty()) {
                 return response()->json([
-                    'message' => 'No meeting has check-in open right now.',
+                    'message' => 'No meeting is taking scans right now.',
                 ], 422);
             }
 
@@ -328,8 +360,8 @@ class MeetingController extends Controller
             $meeting = $open->first();
         }
 
-        if (! $meeting->isOpen()) {
-            return response()->json(['message' => 'Check-in for this meeting is closed.'], 422);
+        if (! $meeting->acceptingScans()) {
+            return response()->json(['message' => $this->closedMessage($meeting, true)], 422);
         }
 
         if (! $this->isExpected($meeting, $person)) {
@@ -352,9 +384,9 @@ class MeetingController extends Controller
             ]);
         }
 
-        // Turning up overrides an earlier "absent" or "excused" by hand.
-        $late = now()->greaterThan($meeting->lateThreshold());
-        $status = $late ? 'late' : 'present';
+        // Turning up overrides an earlier "absent" or "excused" by hand. On
+        // time or Late follows from where we are in the window.
+        $status = $meeting->statusForScan();
 
         MeetingAttendance::updateOrCreate(
             ['meeting_id' => $meeting->id, 'user_id' => $person->id],
@@ -430,6 +462,29 @@ class MeetingController extends Controller
     }
 
     /**
+     * Why the scanner is not taking anything, in one sentence.
+     *
+     * Two quite different reasons hide behind "closed": somebody shut the
+     * register, or the 30-minute window simply ran out. Staff get told what to
+     * do about it either way.
+     */
+    private function closedMessage(Meeting $meeting, bool $forStaff = false): string
+    {
+        if (! $meeting->isOpen()) {
+            return $forStaff
+                ? 'The register is closed. Reopen it if you still need to record anyone.'
+                : 'Check-in for this meeting is closed.';
+        }
+
+        $window = 'The scan window closed at '.$meeting->closesAt()->format('H:i')
+            .' - '.$meeting->closes_after.' minutes after the start.';
+
+        return $forStaff
+            ? $window.' Mark anyone who arrived by hand in the register below.'
+            : $window.' Please ask the office to record you.';
+    }
+
+    /**
      * The QR code carries a URL so a phone's own camera app can open it, but
      * the in-page scanner reads the very same code raw. Accept both shapes.
      */
@@ -475,6 +530,9 @@ class MeetingController extends Controller
             'audience' => $meeting->audience,
             'status' => $meeting->status,
             'late_after' => $meeting->late_after,
+            'closes_after' => $meeting->closes_after,
+            // Where the window stands right now, and when it shuts itself.
+            'window' => $meeting->scanWindow(),
             'closed_at' => $meeting->closed_at,
             'creator' => $meeting->creator?->name,
             'my_attendance' => $mine ? [

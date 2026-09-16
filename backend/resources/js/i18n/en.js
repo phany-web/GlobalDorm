@@ -543,12 +543,39 @@ export default {
     audience: { all: 'Everyone', students: 'Students', leaders: 'Leaders' },
     attendance: {
       expected: 'Expected',
-      present: 'Present',
+      // Stored as "present" - that is the value the register has always used -
+      // but a register is read as "On time".
+      present: 'On time',
       late: 'Late',
       absent: 'Absent',
-      excused: 'Excused',
+      excused: 'Excused (leave)',
       rate: 'Rate',
       pending: 'Not recorded',
+    },
+
+    // The scan window is decided by the clock, not by a switch.
+    window: {
+      label: 'Scan window',
+      before: 'Not started',
+      onTime: 'On time',
+      late: 'Late',
+      closed: 'Scans closed',
+      // {time} is filled in with .replace(), the same way the rest of the app
+      // does it - t() itself substitutes nothing.
+      opensAt: 'Starts {time}',
+      onTimeUntil: 'On time until {time}',
+      closesAt: 'Scans close {time}',
+      closesIn: 'Scans close in {time}',
+      closedAt: 'Scanning closed at {time}',
+      beforeHint: 'Has not started yet. A scan right now still counts as On time.',
+      onTimeHint: 'A scan right now counts as On time.',
+      lateHint: 'A scan right now counts as Late.',
+      closedHint: 'The window is over, so the scanner has stopped taking codes.',
+      manualHint: 'Mark anyone who arrived by hand in the register below.',
+      ruleTitle: 'How the clock marks people',
+      ruleOnTime: 'On time - scanned within the first {late} minutes',
+      ruleLate: 'Late - scanned from {late} to {closes} minutes',
+      ruleAbsent: 'Absent - never scanned, unless leave was approved',
     },
     form: {
       title: 'Title',
@@ -558,7 +585,10 @@ export default {
       locationPlaceholder: 'e.g. Main hall',
       audience: 'Who attends',
       lateAfter: 'Late after (minutes)',
-      lateHint: 'A scan after that counts as late rather than present.',
+      lateHint: 'On time until this many minutes have passed.',
+      closesAfter: 'Stop scanning after (minutes)',
+      closesHint: 'After this the scanner closes by itself and takes nothing more.',
+      windowHint: 'Both are counted from the meeting start time.',
       notes: 'Notes',
       create: 'Create meeting',
       created: 'Meeting created.',
@@ -581,6 +611,15 @@ export default {
       cardLabel: 'Attendance code',
       cardHint: 'Show this to the office',
     },
+
+    // The ID card the attendance code is printed on.
+    idCard: {
+      title: 'Student ID card',
+      idLabel: 'ID',
+      qrLabel: 'Attendance QR',
+      scanLine: 'The office scans this code to record your attendance.',
+      printHint: 'Printing gives you a real card at credit-card size (85.6 \u00d7 54 mm) to cut out and carry.',
+    },
     scan: {
       title: 'Scan a code',
       starting: 'Starting the camera...',
@@ -588,6 +627,8 @@ export default {
       cameraFailed: 'The camera could not be started.',
       cameraHint: 'Allow camera access, or open the page over https or localhost. You can still type the code below, or scan it with your phone\u2019s camera app.',
       cameraUnavailable: 'This browser cannot use a camera.',
+      switchCamera: 'Switch camera',
+      facing: { user: 'Front camera', environment: 'Rear camera' },
       paste: 'Or type the code',
       pastePlaceholder: 'Paste the code here',
       mark: 'Mark',

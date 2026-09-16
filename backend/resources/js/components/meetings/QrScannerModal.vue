@@ -29,6 +29,16 @@
       {{ problem }}
     </div>
 
+    <!-- Which phase the clock is in, so it is clear how a scan will be taken. -->
+    <div
+      v-if="phase && !choices.length"
+      class="mb-3 flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium"
+      :class="phase.classes"
+    >
+      <AppIcon :name="phase.icon" :size="14" />
+      <span>{{ phase.label }}</span>
+    </div>
+
     <!-- More than one register open: ask rather than guess. -->
     <div v-if="choices.length" class="space-y-2">
       <p class="text-sm text-slate-600">{{ $t('meetings.scan.pickMeeting') }}</p>
@@ -52,6 +62,21 @@
         <div v-if="streaming" class="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div class="h-3/5 w-3/5 rounded-2xl border-2 border-white/70 shadow-[0_0_0_9999px_rgba(15,23,42,0.45)]"></div>
         </div>
+
+        <!-- Front by default; some desks are easier with the other one. -->
+        <button
+          v-if="streaming"
+          type="button"
+          :title="$t('meetings.scan.switchCamera')"
+          class="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow transition hover:bg-white"
+          @click="switchCamera"
+        >
+          <AppIcon name="CameraRotate" :size="16" />
+        </button>
+
+        <span v-if="streaming" class="absolute bottom-3 left-3 rounded-full bg-slate-900/70 px-2.5 py-1 text-[11px] font-medium text-white">
+          {{ $t('meetings.scan.facing.' + facing) }}
+        </span>
 
         <div v-if="!streaming" class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-slate-300">
           <AppIcon :name="cameraError ? 'CircleExclamation' : 'Spinner'" :size="26" :spin="!cameraError" />
@@ -79,7 +104,7 @@
 </template>
 
 <script setup>
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import jsQR from 'jsqr';
 import AppModal from '../modals/AppModal.vue';
 import AppButton from '../ui/AppButton.vue';
@@ -97,6 +122,8 @@ import { useI18n } from '../../i18n';
 const props = defineProps({
   modelValue: Boolean,
   meetingId: { type: [Number, String], default: null },
+  // Where the clock is in the meeting's window, if the caller knows.
+  scanWindow: { type: Object, default: null },
 });
 const emit = defineEmits(['update:modelValue', 'scanned']);
 
@@ -111,6 +138,10 @@ const problem = ref('');
 const choices = ref([]);
 const manual = ref('');
 const busy = ref(false);
+
+// The office holds the card up to the screen it is already looking at, so the
+// front-facing camera is the useful one by default. A button swaps it.
+const facing = ref('user');
 
 let stream = null;
 let frameId = null;
@@ -150,7 +181,7 @@ async function start() {
 
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment' },
+      video: { facingMode: facing.value },
       audio: false,
     });
     video.value.srcObject = stream;
@@ -177,6 +208,29 @@ function stop() {
   }
   if (video.value) video.value.srcObject = null;
 }
+
+/** Swap between the front and the rear camera and start again. */
+function switchCamera() {
+  facing.value = facing.value === 'user' ? 'environment' : 'user';
+  stop();
+  start();
+}
+
+/** Where the clock is in the window, said plainly. */
+const phase = computed(() => {
+  const state = props.scanWindow && props.scanWindow.state;
+  if (!state) return null;
+
+  const map = {
+    early: { icon: 'Clock', classes: 'bg-slate-100 text-slate-600', key: 'beforeHint' },
+    on_time: { icon: 'CircleCheck', classes: 'bg-emerald-50 text-emerald-700', key: 'onTimeHint' },
+    late: { icon: 'Clock', classes: 'bg-amber-50 text-amber-700', key: 'lateHint' },
+    closed: { icon: 'Lock', classes: 'bg-rose-50 text-rose-600', key: 'closedHint' },
+  };
+  const found = map[state] || map.on_time;
+
+  return { icon: found.icon, classes: found.classes, label: t('meetings.window.' + found.key) };
+});
 
 /** Reads frames and looks for a QR code in them. */
 function tick() {

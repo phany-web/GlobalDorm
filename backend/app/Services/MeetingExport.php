@@ -24,6 +24,18 @@ class MeetingExport
         'student' => 'Student',
     ];
 
+    /**
+     * What each stored status is called on paper. An on-time scan is stored as
+     * "present" - that is the value the register has always used - but people
+     * read it as "On time", so that is what the file says.
+     */
+    private const STATUS_LABELS = [
+        'present' => 'On time',
+        'late' => 'Late',
+        'absent' => 'Absent',
+        'excused' => 'Excused (approved leave)',
+    ];
+
     public static function heading(Meeting $meeting): array
     {
         $stats = $meeting->stats();
@@ -35,10 +47,14 @@ class MeetingExport
             ['Audience', ucfirst($meeting->audience)],
             ['Status', ucfirst($meeting->status)],
             ['Expected', $stats['expected']],
-            ['Present', $stats['present']],
+            ['On time', $stats['present']],
             ['Late', $stats['late']],
             ['Absent', $stats['absent']],
-            ['Excused', $stats['excused']],
+            ['Excused (approved leave)', $stats['excused']],
+            // Spelled out, because "why was I marked late?" is the first
+            // question anybody asks about a register like this.
+            ['Scan window', 'On time 0-'.$meeting->late_after.' min, Late '.$meeting->late_after.'-'.$meeting->closes_after.' min'],
+            ['Scans close', $meeting->closesAt()->format('Y-m-d H:i')],
             ['Attendance rate', $stats['expected'] > 0
                 ? round(($stats['attended'] / $stats['expected']) * 100).'%'
                 : '0%'],
@@ -54,12 +70,16 @@ class MeetingExport
         return $meeting->eligibleUsers()->map(function ($user) use ($byUser) {
             $record = $byUser->get($user->id);
 
+            // No record at all means nobody saw them, which is an absence.
+            $status = $record?->status ?? 'absent';
+
             return [
                 'name' => $user->name,
                 'role' => self::ROLES[$user->role] ?? ucfirst((string) $user->role),
                 'email' => $user->email,
-                // No record means nobody saw them - that is an absence.
-                'status' => ucfirst($record?->status ?? 'absent'),
+                // The raw value drives the row colour; the label is what is read.
+                'status' => $status,
+                'status_label' => self::STATUS_LABELS[$status] ?? ucfirst($status),
                 'checked_in_at' => $record?->checked_in_at?->format('Y-m-d H:i') ?? '-',
                 'method' => $record?->method ? strtoupper($record->method) : '-',
                 'note' => $record?->note ?? '',
@@ -113,7 +133,7 @@ class MeetingExport
             $sheet->setCellValue('B'.$r, $data['name']);
             $sheet->setCellValue('C'.$r, $data['role']);
             $sheet->setCellValue('D'.$r, $data['email']);
-            $sheet->setCellValue('E'.$r, $data['status']);
+            $sheet->setCellValue('E'.$r, $data['status_label']);
             $sheet->setCellValue('F'.$r, $data['checked_in_at']);
             $sheet->setCellValue('G'.$r, $data['method']);
             $sheet->setCellValue('H'.$r, $data['note']);
@@ -164,7 +184,7 @@ class MeetingExport
         foreach (self::rows($meeting) as $index => $data) {
             fputcsv($handle, [
                 $index + 1, $data['name'], $data['role'], $data['email'],
-                $data['status'], $data['checked_in_at'], $data['method'], $data['note'],
+                $data['status_label'], $data['checked_in_at'], $data['method'], $data['note'],
             ]);
         }
 
@@ -183,7 +203,7 @@ class MeetingExport
         foreach (self::rows($meeting) as $index => $data) {
             $lines[] = implode("\t", [
                 $index + 1, $data['name'], $data['role'], $data['email'],
-                $data['status'], $data['checked_in_at'], $data['method'],
+                $data['status_label'], $data['checked_in_at'], $data['method'],
                 str_replace(["\t", "\n"], ' ', $data['note']),
             ]);
         }
