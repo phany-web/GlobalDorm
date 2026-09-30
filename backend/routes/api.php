@@ -90,6 +90,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/students', [StudentController::class, 'store']);
         Route::put('/students/{student}/approve', [StudentController::class, 'approve']);
         Route::put('/students/{student}/reject', [StudentController::class, 'reject']);
+        // The two personal discounts of one student, both opened from the
+        // Create Invoice page: the individual one, which is only good for the
+        // month it was given for, and the comprehensive one, which is saved on
+        // the student and reaches every cost, the arrears included.
+        Route::get('/students/{student}/discount', [StudentController::class, 'discount']);
+        Route::put('/students/{student}/discount', [StudentController::class, 'updateDiscount']);
         Route::get('/students/{student}', [StudentController::class, 'show']);
         Route::put('/students/{student}', [StudentController::class, 'update']);
         Route::delete('/students/{student}', [StudentController::class, 'destroy']);
@@ -102,9 +108,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/leaders/{user}', [LeaderController::class, 'destroy']);
 
         // Bills & payments: admin-only write operations
+        Route::get('/bills/room-summary', [BillController::class, 'roomSummary']);
+        Route::post('/bills/generate', [BillController::class, 'generate']);
         Route::post('/bills', [BillController::class, 'store']);
         Route::put('/bills/{bill}', [BillController::class, 'update']);
         Route::delete('/bills/{bill}', [BillController::class, 'destroy']);
+
+        // The room-wide discount: the whole room, one month only, set from the
+        // Create Invoice page.
+        Route::get('/rooms/{room}/discount', [RoomController::class, 'discount']);
+        Route::put('/rooms/{room}/discount', [RoomController::class, 'updateDiscount']);
 
         Route::put('/payments/{payment}', [PaymentController::class, 'update']);
         Route::delete('/payments/{payment}', [PaymentController::class, 'destroy']);

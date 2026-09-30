@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bill;
+use App\Models\MonthlyDiscount;
+use App\Models\Room;
 use App\Models\Student;
+use App\Services\BillingCalculator;
 use Illuminate\Http\Request;
 
 class BillController extends Controller
@@ -34,6 +37,96 @@ class BillController extends Controller
         return response()->json($bills);
     }
 
+    /**
+     * Occupancy per room plus the saved price list, so the office can see what
+     * every student will be charged before the monthly bills are generated.
+     *
+     * The three discounts travel with it, for the month being looked at: the
+     * room-wide one, each student's individual one, and their comprehensive
+     * one - so the Create Invoice page can show what every bill will come to
+     * before it is made.
+     */
+    public function roomSummary(Request $request)
+    {
+        $month = $request->query('month');
+        $year = (int) $request->query('year');
+
+        // The month-only discounts of the month being looked at, read once:
+        // one row per room, one row per student. A month nobody was discounted
+        // in simply has no rows at all.
+        $hasMonth = $month && $year;
+        $roomRows = $hasMonth
+            ? MonthlyDiscount::forMonth($month, $year)->where('target', MonthlyDiscount::TARGET_ROOM)->get()->keyBy('room_id')
+            : collect();
+        $studentRows = $hasMonth
+            ? MonthlyDiscount::forMonth($month, $year)->where('target', MonthlyDiscount::TARGET_STUDENT)->get()->keyBy('student_id')
+            : collect();
+
+        $rooms = Room::with('floor')
+            ->orderBy('floor_id')
+            ->orderByRaw('CAST(room_number AS UNSIGNED)')
+            ->get()
+            ->map(function (Room $room) use ($month, $year, $roomRows, $studentRows) {
+                $roomRow = $roomRows[$room->id] ?? null;
+                $occupants = BillingCalculator::occupants($room);
+
+                return [
+                    'room_id' => $room->id,
+                    'room_number' => $room->room_number,
+                    'floor' => $room->floor?->name,
+                    'capacity' => (int) $room->capacity,
+                    'standard_rent' => (float) $room->monthly_rent,
+                    'occupants_count' => $occupants->count(),
+                    // The discount the whole room carries for this month.
+                    'month_discount_type' => $roomRow?->discount_type ?? 'none',
+                    'month_discount_value' => (float) ($roomRow?->discount_value ?? 0),
+                    'month_discount_note' => $roomRow?->discount_note,
+                    'month_discount_label' => $roomRow?->label(),
+                    'occupants' => $occupants->map(function (Student $student) use ($month, $year, $studentRows) {
+                        $monthRow = $studentRows[$student->id] ?? null;
+
+                        return [
+                            'student_id' => $student->id,
+                            'name' => $student->full_name,
+                            'bed_number' => $student->bed?->bed_number,
+                            // The individual discount of this one month, when
+                            // the office gave them one.
+                            'month_discount_type' => $monthRow?->discount_type ?? 'none',
+                            'month_discount_value' => (float) ($monthRow?->discount_value ?? 0),
+                            'month_discount_note' => $monthRow?->discount_note,
+                            'month_discount_label' => $monthRow?->label(),
+                            // The comprehensive discount: all costs, the
+                            // arrears included, and every month.
+                            'discount_type' => $student->discount_type ?: 'none',
+                            'discount_value' => (float) $student->discount_value,
+                            'discount_note' => $student->discount_note,
+                            'discount_label' => $student->hasDiscount()
+                                ? BillingCalculator::label($student->discount_type, (float) $student->discount_value)
+                                : null,
+                            'outstanding' => (float) Bill::where('student_id', $student->id)
+                                ->where('remaining_balance', '>', 0)
+                                ->sum('remaining_balance'),
+                            'existing_bill' => ($month && $year)
+                                ? Bill::where('student_id', $student->id)
+                                    ->where('month', $month)
+                                    ->where('year', $year)
+                                    ->value('id')
+                                : null,
+                        ];
+                    })->all(),
+                ];
+            })
+            ->filter(fn (array $room) => $room['occupants_count'] > 0)
+            ->values();
+
+        return response()->json([
+            'rates' => BillingCalculator::rates(),
+            'month' => $month,
+            'year' => $year,
+            'rooms' => $rooms,
+        ]);
+    }
+
     public function store(Request $request)
     {
         $request->validate([
@@ -50,29 +143,89 @@ class BillController extends Controller
             'late_fees' => 'nullable|numeric|min:0',
             'due_date' => 'required|date',
             'notes' => 'nullable|string',
+            // Electricity is read for the whole room and split between its
+            // occupants: either the units used or the amount on the bill.
+            'room_electricity_total' => 'nullable|numeric|min:0',
+            'units' => 'nullable|numeric|min:0',
+            // Set by the Create Invoice page: the room rules decide the rent
+            // share, the water fee and the electricity split.
+            'follow_room_rules' => 'nullable|boolean',
         ]);
 
         $student = Student::find($request->student_id);
 
-        // Get previous unpaid balance
-        $previousBill = Bill::where('student_id', $student->id)
+        // The price list: the rent share, the water fee and the electricity
+        // split all depend on how many students share the student's room.
+        // Internet, cleaning and other charges only count when they are typed.
+        $share = BillingCalculator::shareFor($student, [
+            'electricity' => $request->input('room_electricity_total'),
+            'units' => $request->input('units'),
+            'internet' => $request->input('internet'),
+            'cleaning' => $request->input('cleaning_fee'),
+            'other' => $request->input('other_charges'),
+        ]);
+
+        // Everything the student still owes from earlier months is carried over
+        // (bills for the month being invoiced are not counted twice).
+        $previousBalance = (float) Bill::where('student_id', $student->id)
             ->where('remaining_balance', '>', 0)
-            ->orderBy('created_at', 'desc')
-            ->first();
+            ->where(function ($query) use ($request) {
+                $query->where('month', '!=', $request->month)->orWhere('year', '!=', $request->year);
+            })
+            ->sum('remaining_balance');
 
-        $previousBalance = $previousBill ? $previousBill->remaining_balance : 0;
+        // An amount typed in the form wins; a blank field follows the price list.
+        // With "follow the room rules" on (what the Create Invoice page sends),
+        // the price list wins outright: rent = the whole room rate for a single
+        // occupant or the shared rate per person from two up, water per person,
+        // and the room's electricity divided between its occupants.
+        $followRules = $request->boolean('follow_room_rules');
 
-        $monthlyRent = $request->monthly_rent ?? ($student->bed && $student->bed->room ? $student->bed->room->monthly_rent : 0);
+        $monthlyRent = ($followRules || ! $request->filled('monthly_rent'))
+            ? (float) $share['monthly_rent']
+            : (float) $request->monthly_rent;
+        $electricity = ($followRules || ! $request->filled('electricity'))
+            ? (float) $share['electricity']
+            : (float) $request->electricity;
+        $water = ($followRules || ! $request->filled('water'))
+            ? (float) $share['water']
+            : (float) $request->water;
+        $internet = ($followRules || ! $request->filled('internet'))
+            ? (float) $share['internet']
+            : (float) $request->internet;
+        $cleaningFee = ($followRules || ! $request->filled('cleaning_fee'))
+            ? (float) $share['cleaning_fee']
+            : (float) $request->cleaning_fee;
+        // Other charges are always whatever the office typed (per person).
+        $otherCharges = $request->filled('other_charges')
+            ? (float) $request->other_charges
+            : (float) $share['other_charges'];
+        $lateFees = (float) ($request->late_fees ?? 0);
+        // A discount typed straight into an invoice is a one-off for that bill
+        // only. The three discounts the office sets on the student and on the
+        // room are worked out from what is saved, so nothing has to be typed
+        // for them.
+        $oneOff = (float) ($request->discounts ?? 0);
 
-        $totalDue = $monthlyRent
-            + ($request->electricity ?? 0)
-            + ($request->water ?? 0)
-            + ($request->internet ?? 0)
-            + ($request->cleaning_fee ?? 0)
-            + ($request->other_charges ?? 0)
-            + ($request->late_fees ?? 0)
-            + $previousBalance
-            - ($request->discounts ?? 0);
+        // The room-wide discount for the month, the student's individual one
+        // for it, and their comprehensive one - which is the only one that
+        // reaches the arrears.
+        $story = BillingCalculator::story(
+            $student,
+            [
+                'monthly_rent' => $monthlyRent,
+                'water' => $water,
+                'electricity' => $electricity,
+                'internet' => $internet,
+                'cleaning_fee' => $cleaningFee,
+                'other_charges' => $otherCharges,
+            ],
+            (string) $request->month,
+            (int) $request->year,
+            $previousBalance,
+            $lateFees,
+            $oneOff
+        );
 
         $bill = Bill::create([
             'student_id' => $student->id,
@@ -80,24 +233,180 @@ class BillController extends Controller
             'month' => $request->month,
             'year' => $request->year,
             'monthly_rent' => $monthlyRent,
-            'electricity' => $request->electricity ?? 0,
-            'water' => $request->water ?? 0,
-            'internet' => $request->internet ?? 0,
-            'cleaning_fee' => $request->cleaning_fee ?? 0,
-            'other_charges' => $request->other_charges ?? 0,
-            'discounts' => $request->discounts ?? 0,
-            'late_fees' => $request->late_fees ?? 0,
+            'electricity' => $electricity,
+            'water' => $water,
+            'internet' => $internet,
+            'cleaning_fee' => $cleaningFee,
+            'other_charges' => $otherCharges,
+            'discounts' => $story['discount'],
+            'month_discounts' => $story['month_discount'],
+            'personal_discount' => $story['personal_discount'],
+            'late_fees' => $lateFees,
             'previous_balance' => $previousBalance,
             'amount_paid' => 0,
-            'total_due' => $totalDue,
-            'remaining_balance' => $totalDue,
-            'status' => $totalDue > 0 ? 'unpaid' : 'paid',
+            'total_due' => $story['total'],
+            'remaining_balance' => $story['total'],
+            'status' => $story['total'] > 0 ? 'unpaid' : 'paid',
             'due_date' => $request->due_date,
-            'notes' => $request->notes,
+            'notes' => $request->notes ?? ($share['occupants']
+                ? BillingCalculator::noteFor(
+                    $share,
+                    (float) $share['electricity'] * $share['occupants'],
+                    BillingCalculator::discountSentences($story)
+                )
+                : null),
         ]);
 
         $bill->load(['student.user', 'student.bed.room.floor.building.dorm']);
         return response()->json($bill, 201);
+    }
+
+    /**
+     * Create the month's bills for every occupied bed in one go, following the
+     * price list: the whole room rate when a student lives alone, the shared
+     * per-person rate from two occupants up, per-person water, and the room's
+     * electricity divided between the occupants.
+     *
+     * Every discount the office set for that month comes off as it is written:
+     * the room-wide one, each student's individual one, and the student's
+     * comprehensive one (which is the only one that reaches the arrears that
+     * are carried over).
+     */
+    public function generate(Request $request)
+    {
+        $data = $request->validate([
+            'month' => 'required|string',
+            'year' => 'required|integer',
+            'due_date' => 'required|date',
+            'overwrite' => 'boolean',
+            'rooms' => 'required|array|min:1',
+            'rooms.*.room_id' => 'required|exists:rooms,id',
+            'rooms.*.units' => 'nullable|numeric|min:0',
+            'rooms.*.electricity' => 'nullable|numeric|min:0',
+            'rooms.*.internet' => 'nullable|numeric|min:0',
+            'rooms.*.cleaning' => 'nullable|numeric|min:0',
+            'rooms.*.other' => 'nullable|numeric|min:0',
+        ]);
+
+        $overwrite = (bool) ($data['overwrite'] ?? false);
+        $created = [];
+        $updated = [];
+        $skipped = [];
+        $total = 0.0;
+
+        foreach ($data['rooms'] as $row) {
+            $room = Room::find($row['room_id']);
+            if (! $room) {
+                continue;
+            }
+
+            $utilities = [
+                'units' => $row['units'] ?? null,
+                'electricity' => $row['electricity'] ?? null,
+                'internet' => $row['internet'] ?? null,
+                'cleaning' => $row['cleaning'] ?? null,
+                'other' => $row['other'] ?? null,
+            ];
+            $electricityTotal = BillingCalculator::electricityAmount($utilities);
+
+            foreach (BillingCalculator::roomBills($room, $utilities) as $share) {
+                $student = $share['student'];
+
+                $existing = Bill::where('student_id', $student->id)
+                    ->where('month', $data['month'])
+                    ->where('year', $data['year'])
+                    ->first();
+
+                if ($existing && ! $overwrite) {
+                    $skipped[] = [
+                        'student_id' => $student->id,
+                        'name' => $student->full_name,
+                        'bill_number' => $existing->bill_number,
+                    ];
+                    continue;
+                }
+
+                // Anything still unpaid from an earlier month is carried over.
+                $previousBalance = (float) Bill::where('student_id', $student->id)
+                    ->where('remaining_balance', '>', 0)
+                    ->when($existing, fn ($query) => $query->where('id', '!=', $existing->id))
+                    ->orderBy('created_at', 'desc')
+                    ->value('remaining_balance');
+
+                // The room-wide discount for the month, the student's individual
+                // one for it, and their comprehensive one - the last of which
+                // reaches the arrears carried here as well.
+                $story = BillingCalculator::story(
+                    $student,
+                    $share['amounts'],
+                    (string) $data['month'],
+                    (int) $data['year'],
+                    $previousBalance
+                );
+
+                $payload = [
+                    'monthly_rent' => $share['monthly_rent'],
+                    'electricity' => $share['electricity'],
+                    'water' => $share['water'],
+                    'internet' => $share['internet'],
+                    'cleaning_fee' => $share['cleaning_fee'],
+                    'other_charges' => $share['other_charges'],
+                    'discounts' => $story['discount'],
+                    'month_discounts' => $story['month_discount'],
+                    'personal_discount' => $story['personal_discount'],
+                    'previous_balance' => $previousBalance,
+                    'total_due' => $story['total'],
+                    'due_date' => $data['due_date'],
+                    'notes' => BillingCalculator::noteFor(
+                        $share,
+                        $electricityTotal,
+                        BillingCalculator::discountSentences($story)
+                    ),
+                ];
+
+                if ($existing) {
+                    $amountPaid = (float) $existing->amount_paid;
+                    $remaining = max(0, round($story['total'] - $amountPaid, 2));
+                    $existing->update($payload + [
+                        'remaining_balance' => $remaining,
+                        'status' => $remaining <= 0 ? 'paid' : ($amountPaid > 0 ? 'partial' : 'unpaid'),
+                    ]);
+                    $updated[] = [
+                        'student_id' => $student->id,
+                        'name' => $student->full_name,
+                        'bill_number' => $existing->bill_number,
+                        'total_due' => $story['total'],
+                    ];
+                } else {
+                    $bill = Bill::create($payload + [
+                        'student_id' => $student->id,
+                        'bill_number' => 'BILL-' . strtoupper(substr($data['month'], 0, 3)) . $data['year'] . '-'
+                            . str_pad((string) $student->id, 4, '0', STR_PAD_LEFT),
+                        'month' => $data['month'],
+                        'year' => $data['year'],
+                        'amount_paid' => 0,
+                        'remaining_balance' => $story['total'],
+                        'status' => $story['total'] > 0 ? 'unpaid' : 'paid',
+                    ]);
+                    $created[] = [
+                        'student_id' => $student->id,
+                        'name' => $student->full_name,
+                        'bill_number' => $bill->bill_number,
+                        'total_due' => $story['total'],
+                    ];
+                }
+
+                $total = round($total + $story['total'], 2);
+            }
+        }
+
+        return response()->json([
+            'message' => count($created) . ' bill(s) created, ' . count($updated) . ' updated, ' . count($skipped) . ' skipped.',
+            'created' => $created,
+            'updated' => $updated,
+            'skipped' => $skipped,
+            'total_due' => $total,
+        ], 201);
     }
 
     public function show(Bill $bill, Request $request)

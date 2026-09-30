@@ -67,7 +67,14 @@ const error = ref('');
 
 const lineItems = computed(() => {
   const b = bill.value || {};
-  return [
+  const monthDiscount = parseFloat(b.month_discounts || 0);
+  const personalDiscount = parseFloat(b.personal_discount || 0);
+  const wholeDiscount = parseFloat(b.discounts || 0);
+  // Invoices written before the discounts were kept apart carry the whole
+  // amount in `discounts` alone: for one of those, that single line is it.
+  const split = monthDiscount + personalDiscount > 0;
+
+  const rows = [
     { label: 'Monthly Rent', value: b.monthly_rent },
     { label: 'Electricity', value: b.electricity },
     { label: 'Water', value: b.water },
@@ -76,8 +83,17 @@ const lineItems = computed(() => {
     { label: 'Other Charges', value: b.other_charges },
     { label: 'Late Fees', value: b.late_fees },
     { label: 'Previous Balance', value: b.previous_balance },
-    { label: 'Discounts', value: b.discounts, negative: true },
-  ].filter((r) => parseFloat(r.value || 0) > 0);
+  ];
+  if (split) {
+    // The room-wide and individual discounts only ever touch the month's own
+    // lines; the comprehensive one is the only one that reaches the late fees
+    // and the arrears.
+    rows.push({ label: 'Discount - this month only', value: monthDiscount, negative: true });
+    rows.push({ label: 'Discount - comprehensive (all costs)', value: personalDiscount, negative: true });
+  } else {
+    rows.push({ label: 'Discounts', value: wholeDiscount, negative: true });
+  }
+  return rows.filter((r) => parseFloat(r.value || 0) > 0);
 });
 
 function tone(s) { return { paid: 'green', partial: 'amber', unpaid: 'red', overdue: 'red' }[s] || 'slate'; }

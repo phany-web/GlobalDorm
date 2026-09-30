@@ -14,5 +14,8 @@ export const studentService = {
   pending: () => api.get('/students/pending'),
   approve: (id) => api.put('/students/' + id + '/approve'),
   reject: (id) => api.put('/students/' + id + '/reject'),
+  // The standing discount of one student, and the bill it would change.
+  discount: (id, params) => api.get('/students/' + id + '/discount', { params }),
+  saveDiscount: (id, data) => api.put('/students/' + id + '/discount', data),
 };
 export default studentService;

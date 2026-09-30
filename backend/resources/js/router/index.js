@@ -30,6 +30,7 @@ const adminPages = {
   Assignments: () => import('../pages/admin/assignments/Index.vue'),
   Billing: () => import('../pages/admin/billing/Index.vue'),
   BillingCreate: () => import('../pages/admin/billing/Create.vue'),
+  BillingDiscount: () => import('../pages/admin/billing/Discount.vue'),
   BillingShow: () => import('../pages/admin/billing/Show.vue'),
   Payments: () => import('../pages/admin/payments/Index.vue'),
   PaymentShow: () => import('../pages/admin/payments/Show.vue'),
@@ -86,6 +87,9 @@ const routes = [
       { path: 'assignments', component: adminPages.Assignments, meta: { title: 'nav.assignments' } },
       { path: 'billing', component: adminPages.Billing, meta: { title: 'nav.billing' } },
       { path: 'billing/create', component: adminPages.BillingCreate, meta: { title: 'Create Invoice' } },
+      // A single student's discount. It sits above billing/:id, otherwise the
+      // wildcard would read "discount" as the id of an invoice.
+      { path: 'billing/discount/:studentId', component: adminPages.BillingDiscount, meta: { title: 'Student Discount' } },
       { path: 'billing/:id', component: adminPages.BillingShow, meta: { title: 'Invoice' } },
       { path: 'payments', component: adminPages.Payments, meta: { title: 'nav.payments' } },
       { path: 'payments/:id', component: adminPages.PaymentShow, meta: { title: 'Receipt' } },

@@ -23,6 +23,11 @@ class Bill extends Model
         'cleaning_fee',
         'other_charges',
         'discounts',
+        // The two halves of the discount line: the month-only discounts (the
+        // room-wide and the individual one) and the student's comprehensive
+        // one, which also reaches the late fees and the arrears.
+        'month_discounts',
+        'personal_discount',
         'late_fees',
         'previous_balance',
         'amount_paid',
@@ -42,6 +47,8 @@ class Bill extends Model
         'cleaning_fee' => 'decimal:2',
         'other_charges' => 'decimal:2',
         'discounts' => 'decimal:2',
+        'month_discounts' => 'decimal:2',
+        'personal_discount' => 'decimal:2',
         'late_fees' => 'decimal:2',
         'previous_balance' => 'decimal:2',
         'amount_paid' => 'decimal:2',

@@ -36,13 +36,29 @@ class Student extends Model
         'check_in_date',
         'check_out_date',
         'status',
+        // The student's comprehensive discount (see
+        // BillingCalculator::story): none | amount | percent. It is the one
+        // discount that follows the student into every month and that also
+        // reaches the late fees and the arrears - the room-wide and individual
+        // discounts are only good for one month and live in monthly_discounts.
+        'discount_type',
+        'discount_value',
+        'discount_note',
     ];
 
     protected $casts = [
         'check_in_date' => 'date',
         'check_out_date' => 'date',
         'date_of_birth' => 'date',
+        'discount_value' => 'decimal:2',
     ];
+
+    /** True when the student carries the comprehensive discount (all costs). */
+    public function hasDiscount(): bool
+    {
+        return in_array($this->discount_type, ['amount', 'percent'], true)
+            && (float) $this->discount_value > 0;
+    }
 
     /** Always expose the computed age to the SPA. */
     protected $appends = ['age'];
@@ -79,6 +95,12 @@ class Student extends Model
     public function bills(): HasMany
     {
         return $this->hasMany(Bill::class);
+    }
+
+    /** The month-only discounts this student was given (one row per month). */
+    public function monthlyDiscounts(): HasMany
+    {
+        return $this->hasMany(MonthlyDiscount::class);
     }
 
     public function payments(): HasMany

@@ -4,6 +4,7 @@
       <template #actions>
         <AppButton variant="secondary" to="/admin/students">{{ $t('common.back') }}</AppButton>
         <AppButton :to="'/admin/students/' + id + '/edit'">{{ $t('common.edit') }}</AppButton>
+        <AppButton variant="secondary" :to="'/admin/billing/discount/' + id">{{ hasDiscount ? 'Change discount' : 'Discount' }}</AppButton>
       </template>
     </AppPageHeader>
 
@@ -29,6 +30,7 @@
               <AppBadge :label="student.gender" :tone="student.gender === 'female' ? 'violet' : 'blue'" />
               <AppBadge v-if="approvalStatus" :label="approvalStatus" :tone="approvalTone" />
               <AppBadge v-if="isGoogle" label="Google" tone="sky" />
+              <AppBadge v-if="hasDiscount" :label="'Comprehensive ' + discountLabel" tone="green" />
             </div>
           </div>
         </div>
@@ -237,6 +239,17 @@ const error = ref('');
 const avatar = computed(() => (student.value && student.value.user && student.value.user.photo) || '');
 const email = computed(() => (student.value && student.value.user && student.value.user.email) || '');
 const isGoogle = computed(() => !!(student.value && student.value.user && student.value.user.uses_google));
+// The comprehensive discount of this student: all costs, the arrears included,
+// on every invoice from now on. The room-wide and individual discounts last one
+// month and are set from the Create Invoice page, on the discount page itself.
+const hasDiscount = computed(() => {
+  const s = student.value || {};
+  return ['amount', 'percent'].includes(s.discount_type) && Number(s.discount_value || 0) > 0;
+});
+const discountLabel = computed(() => {
+  const s = student.value || {};
+  return s.discount_type === 'percent' ? Number(s.discount_value) + '% off' : formatMoney(s.discount_value) + ' off';
+});
 const approvalStatus = computed(() => (student.value && student.value.user && student.value.user.approval_status) || '');
 const approvalTone = computed(() => ({ approved: 'green', pending: 'amber', rejected: 'red' }[approvalStatus.value] || 'slate'));
 const age = computed(() => {
