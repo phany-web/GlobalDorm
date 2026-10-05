@@ -176,3 +176,10 @@ services:
         value: hello@example.com
       - key: MAIL_FROM_NAME
         value: DormPay
+
+services:
+  - type: web
+    name: GlobalDorm-2
+    env: docker
+    dockerfilePath: docker/php/Dockerfile
+    dockerContext: .
