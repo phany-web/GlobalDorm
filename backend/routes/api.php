@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BakongController;
 use App\Http\Controllers\Api\BedController;
 use App\Http\Controllers\Api\BillController;
 use App\Http\Controllers\Api\BuildingController;
@@ -26,7 +27,7 @@ use Illuminate\Support\Facades\Route;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
-// Google OAuth 2.0 ("Continue with Google") - browser redirect flow.
+// Google OAuth 2.0 ("Continue with Google")
 Route::get('/auth/google/status', [GoogleAuthController::class, 'status']);
 Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect']);
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback']);
@@ -137,6 +138,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/payments', [PaymentController::class, 'index']);
     Route::post('/payments', [PaymentController::class, 'store']);
     Route::get('/payments/{payment}', [PaymentController::class, 'show']);
+
+    // Bakong (National Bank of Cambodia) KHQR - the student's "Pay Now" code,
+    // and the check that books the payment once the money has landed.
+    Route::get('/bakong/config', [BakongController::class, 'config']);
+    Route::post('/bakong/khqr', [BakongController::class, 'khqr']);
+    Route::post('/bakong/check', [BakongController::class, 'check']);
 
     // Maintenance (students can create, leaders/admin can update)
     Route::get('/maintenance', [MaintenanceController::class, 'index']);

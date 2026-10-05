@@ -77,11 +77,18 @@ class BillController extends Controller
                     'capacity' => (int) $room->capacity,
                     'standard_rent' => (float) $room->monthly_rent,
                     'occupants_count' => $occupants->count(),
-                    // The discount the whole room carries for this month.
+                    // The discount the whole room carries for this month, cost
+                    // by cost: which costs it was given on, and what it is on
+                    // each of them.
                     'month_discount_type' => $roomRow?->discount_type ?? 'none',
                     'month_discount_value' => (float) ($roomRow?->discount_value ?? 0),
                     'month_discount_note' => $roomRow?->discount_note,
                     'month_discount_label' => $roomRow?->label(),
+                    'month_discount_rules' => $roomRow?->itemRules() ?? [],
+                    // A room-wide fixed amount is off the room as a whole, so the
+                    // page is told what one occupant's share of each cost comes
+                    // to ("$12.00 off the room, $2.00 each").
+                    'month_discount_shares' => BillingCalculator::roomItemShares($roomRow, $occupants->count()),
                     'occupants' => $occupants->map(function (Student $student) use ($month, $year, $studentRows) {
                         $monthRow = $studentRows[$student->id] ?? null;
 
@@ -95,14 +102,16 @@ class BillController extends Controller
                             'month_discount_value' => (float) ($monthRow?->discount_value ?? 0),
                             'month_discount_note' => $monthRow?->discount_note,
                             'month_discount_label' => $monthRow?->label(),
+                            'month_discount_rules' => $monthRow?->itemRules() ?? [],
                             // The comprehensive discount: all costs, the
                             // arrears included, and every month.
                             'discount_type' => $student->discount_type ?: 'none',
                             'discount_value' => (float) $student->discount_value,
                             'discount_note' => $student->discount_note,
                             'discount_label' => $student->hasDiscount()
-                                ? BillingCalculator::label($student->discount_type, (float) $student->discount_value)
+                                ? $student->discountLabel()
                                 : null,
+                            'discount_rules' => $student->itemRules(),
                             'outstanding' => (float) Bill::where('student_id', $student->id)
                                 ->where('remaining_balance', '>', 0)
                                 ->sum('remaining_balance'),
@@ -156,7 +165,8 @@ class BillController extends Controller
 
         // The price list: the rent share, the water fee and the electricity
         // split all depend on how many students share the student's room.
-        // Internet, cleaning and other charges only count when they are typed.
+        // Internet, cleaning and other charges only count when they are typed,
+        // and what is typed is the room's bill, divided between its occupants.
         $share = BillingCalculator::shareFor($student, [
             'electricity' => $request->input('room_electricity_total'),
             'units' => $request->input('units'),
@@ -178,7 +188,8 @@ class BillController extends Controller
         // With "follow the room rules" on (what the Create Invoice page sends),
         // the price list wins outright: rent = the whole room rate for a single
         // occupant or the shared rate per person from two up, water per person,
-        // and the room's electricity divided between its occupants.
+        // and the room's electricity, internet, cleaning and other charges -
+        // each typed as one figure for the room - divided between its occupants.
         $followRules = $request->boolean('follow_room_rules');
 
         $monthlyRent = ($followRules || ! $request->filled('monthly_rent'))
@@ -196,10 +207,11 @@ class BillController extends Controller
         $cleaningFee = ($followRules || ! $request->filled('cleaning_fee'))
             ? (float) $share['cleaning_fee']
             : (float) $request->cleaning_fee;
-        // Other charges are always whatever the office typed (per person).
-        $otherCharges = $request->filled('other_charges')
-            ? (float) $request->other_charges
-            : (float) $share['other_charges'];
+        // Other charges follow the room rules the same way; typed without them,
+        // the figure is the office's own and stands as it was given.
+        $otherCharges = ($followRules || ! $request->filled('other_charges'))
+            ? (float) $share['other_charges']
+            : (float) $request->other_charges;
         $lateFees = (float) ($request->late_fees ?? 0);
         // A discount typed straight into an invoice is a one-off for that bill
         // only. The three discounts the office sets on the student and on the
@@ -241,6 +253,9 @@ class BillController extends Controller
             'discounts' => $story['discount'],
             'month_discounts' => $story['month_discount'],
             'personal_discount' => $story['personal_discount'],
+            // The discount cost by cost, as it stood when the invoice was
+            // written, so the page can print each cost with its own discount.
+            'discount_lines' => $story['lines'],
             'late_fees' => $lateFees,
             'previous_balance' => $previousBalance,
             'amount_paid' => 0,
@@ -264,8 +279,9 @@ class BillController extends Controller
     /**
      * Create the month's bills for every occupied bed in one go, following the
      * price list: the whole room rate when a student lives alone, the shared
-     * per-person rate from two occupants up, per-person water, and the room's
-     * electricity divided between the occupants.
+     * per-person rate from two occupants up, per-person water, and the bills of
+     * the room as a whole - the electricity, the internet, the cleaning and the
+     * other charges the office typed - divided between its occupants.
      *
      * Every discount the office set for that month comes off as it is written:
      * the room-wide one, each student's individual one, and the student's
@@ -354,6 +370,8 @@ class BillController extends Controller
                     'discounts' => $story['discount'],
                     'month_discounts' => $story['month_discount'],
                     'personal_discount' => $story['personal_discount'],
+                    // Cost by cost, as it stood when the invoice was written.
+                    'discount_lines' => $story['lines'],
                     'previous_balance' => $previousBalance,
                     'total_due' => $story['total'],
                     'due_date' => $data['due_date'],

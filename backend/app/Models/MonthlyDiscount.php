@@ -8,28 +8,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/**
- * A discount that is only good for the month it was given for.
- *
- * Two of the three discounts the office can give live here, because both of
- * them expire with their month:
- *
- *   target = room    - the room-wide discount: every occupant's share of that
- *                      month's rent, water, electricity and other fees. A
- *                      percentage is each occupant's own share of it, while a
- *                      fixed amount is typed against the room's total for the
- *                      month and divided between the occupants.
- *   target = student - the individual discount: one student, on the same lines
- *                      of their own invoice for that month.
- *
- * Neither of them reaches the arrears or the late fees - the student's
- * comprehensive discount (students.discount_*) is the one that does.
- *
- * A row is deleted when the office takes the discount away, and the unique key
- * on (target holder, month, year) keeps one discount per person and month. A
- * month that was never discounted therefore simply has no row, which is why a
- * discount for one month can never leak into another one.
- */
 class MonthlyDiscount extends Model
 {
     use HasFactory;
@@ -46,6 +24,10 @@ class MonthlyDiscount extends Model
         'room_id',
         'discount_type',
         'discount_value',
+        // One rule per cost: {"monthly_rent": {"type": "amount", "value": 2}}.
+        // A row saved before the discounts went cost by cost has none, and its
+        // own type and value then mean every cost (see itemRules).
+        'rules',
         'discount_note',
         'month',
         'year',
@@ -54,6 +36,7 @@ class MonthlyDiscount extends Model
 
     protected $casts = [
         'discount_value' => 'decimal:2',
+        'rules' => 'array',
         'year' => 'integer',
     ];
 
@@ -85,16 +68,32 @@ class MonthlyDiscount extends Model
         return $query->where('target', self::TARGET_STUDENT)->where('student_id', $studentId);
     }
 
-    /** True when the row really takes something off an invoice. */
-    public function hasValue(): bool
+    /**
+     * The rules of this discount: one per cost, keyed by the cost it belongs to.
+     *
+     * A row saved before the office could pick the costs carries no rules at
+     * all, so the type and the value it was saved with are read as one rule over
+     * every cost - which is exactly what they always meant.
+     *
+     * @return array<string, array{type: string, value: float, note: ?string}>
+     */
+    public function itemRules(): array
     {
-        return in_array($this->discount_type, ['amount', 'percent'], true)
-            && (float) $this->discount_value > 0;
+        return BillingCalculator::normaliseRules($this->rules, [
+            'type' => $this->discount_type,
+            'value' => (float) $this->discount_value,
+            'note' => $this->discount_note,
+        ]);
     }
 
-    /** How the office reads it at a glance: "$5.00" or "10%". */
+    public function hasValue(): bool
+    {
+        return $this->itemRules() !== [];
+    }
+
+    /** How the office reads it at a glance: "Rent $2.00, Electricity 10%". */
     public function label(): string
     {
-        return BillingCalculator::label($this->discount_type, (float) $this->discount_value);
+        return BillingCalculator::rulesLabel($this->itemRules());
     }
 }

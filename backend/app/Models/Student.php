@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\BillingCalculator;
 use App\Services\MediaStorage;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -44,6 +45,10 @@ class Student extends Model
         'discount_type',
         'discount_value',
         'discount_note',
+        // The same discount cost by cost ({"monthly_rent": {"type": ...}}). When
+        // it is empty the three columns above are read as one rule over every
+        // cost, which is what a student saved before the change carries.
+        'discount_rules',
     ];
 
     protected $casts = [
@@ -51,13 +56,33 @@ class Student extends Model
         'check_out_date' => 'date',
         'date_of_birth' => 'date',
         'discount_value' => 'decimal:2',
+        'discount_rules' => 'array',
     ];
 
-    /** True when the student carries the comprehensive discount (all costs). */
+    /**
+     * The comprehensive discount as rules, one per cost.
+     *
+     * @return array<string, array{type: string, value: float, note: ?string}>
+     */
+    public function itemRules(): array
+    {
+        return BillingCalculator::normaliseRules($this->discount_rules, [
+            'type' => $this->discount_type,
+            'value' => (float) $this->discount_value,
+            'note' => $this->discount_note,
+        ]);
+    }
+
+    /** True when the student carries the comprehensive discount. */
     public function hasDiscount(): bool
     {
-        return in_array($this->discount_type, ['amount', 'percent'], true)
-            && (float) $this->discount_value > 0;
+        return $this->itemRules() !== [];
+    }
+
+    /** How the office reads it at a glance: "Rent $2.00, Electricity 10%". */
+    public function discountLabel(): string
+    {
+        return BillingCalculator::rulesLabel($this->itemRules());
     }
 
     /** Always expose the computed age to the SPA. */

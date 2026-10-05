@@ -16,6 +16,7 @@ use App\Models\Room;
 use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\BillingCalculator;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -28,7 +29,9 @@ class DatabaseSeeder extends Seeder
         Setting::create(['key' => 'currency', 'value' => 'USD', 'group' => 'billing']);
         Setting::create(['key' => 'khr_exchange_rate', 'value' => '4100', 'group' => 'billing']);
         Setting::create(['key' => 'electricity_rate', 'value' => '0.25', 'group' => 'billing']);
-        Setting::create(['key' => 'water_rate', 'value' => '5', 'group' => 'billing']);
+        Setting::create(['key' => 'room_rate_solo', 'value' => '60', 'group' => 'billing']);
+        Setting::create(['key' => 'room_rate_shared', 'value' => '10', 'group' => 'billing']);
+        Setting::create(['key' => 'water_rate', 'value' => '2.5', 'group' => 'billing']);
         Setting::create(['key' => 'internet_fee', 'value' => '10', 'group' => 'billing']);
         Setting::create(['key' => 'cleaning_fee', 'value' => '5', 'group' => 'billing']);
         Setting::create(['key' => 'late_fee_per_day', 'value' => '1', 'group' => 'billing']);
@@ -84,13 +87,13 @@ class DatabaseSeeder extends Seeder
                     'floor_id' => $floor->id,
                     'room_number' => (string)$roomNum,
                     'code' => $floor->code . '-R' . $roomNum,
-                    'capacity' => 2,
-                    'monthly_rent' => 80,
+                    'capacity' => 6,
+                    'monthly_rent' => 60,
                 ]);
                 $rooms[] = $room;
 
-                // 2 beds per room
-                for ($b = 1; $b <= 2; $b++) {
+                // 6 beds per room
+                for ($b = 1; $b <= 6; $b++) {
                     Bed::create([
                         'room_id' => $room->id,
                         'bed_number' => sprintf('%02d', $b),
@@ -205,11 +208,12 @@ class DatabaseSeeder extends Seeder
                     continue;
                 }
 
+                // Follow the price list: the seeded rooms are shared by two
+                // students, so each pays the shared room rate, per-person water
+                // and half of the room's electricity.
                 $electricity = rand(5, 20);
-                $water = rand(3, 8);
-                $internet = 10;
-                $cleaning = 5;
-                $total = 80 + $electricity + $water + $internet + $cleaning;
+                $share = BillingCalculator::shareFor($student, ['electricity' => $electricity]);
+                $total = $share['subtotal'];
 
                 $status = 'paid';
                 $amountPaid = $total;
@@ -231,11 +235,11 @@ class DatabaseSeeder extends Seeder
                     'bill_number' => 'BILL-' . strtoupper(substr($monthName, 0, 3)) . $billYear . '-' . str_pad((string)$student->id, 4, '0', STR_PAD_LEFT),
                     'month' => $monthName,
                     'year' => $billYear,
-                    'monthly_rent' => 80,
-                    'electricity' => $electricity,
-                    'water' => $water,
-                    'internet' => $internet,
-                    'cleaning_fee' => $cleaning,
+                    'monthly_rent' => $share['monthly_rent'],
+                    'electricity' => $share['electricity'],
+                    'water' => $share['water'],
+                    'internet' => $share['internet'],
+                    'cleaning_fee' => $share['cleaning_fee'],
                     'other_charges' => 0,
                     'discounts' => 0,
                     'late_fees' => 0,

@@ -59,4 +59,35 @@ return [
         'frontend_url' => env('GOOGLE_FRONTEND_URL', env('APP_URL')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Bakong Open API (National Bank of Cambodia) - KHQR payments
+    |--------------------------------------------------------------------------
+    |
+    | Students pay their bill by scanning a KHQR code built from the account
+    | below. The token comes from https://api-bakong.nbc.gov.kh (valid 90 days)
+    | and is only ever read from the environment - never commit it.
+    |
+    | api_url:      https://api-bakong.nbc.gov.kh (live)
+    |                https://sit-api-bakong.nbc.gov.kh (sandbox)
+    | account_id:   the Bakong account, e.g. phany_nang@bkrt
+    | account_name: printed on the QR (tag 59), max 25 characters
+    |
+    */
+
+    'bakong' => [
+        'api_url' => env('BAKONG_API_URL', 'https://api-bakong.nbc.gov.kh'),
+        'token' => env('BAKONG_TOKEN'),
+        'account_id' => env('BAKONG_ACCOUNT_ID'),
+        'account_name' => env('BAKONG_ACCOUNT_NAME', env('APP_NAME', 'DormPay')),
+        'city' => env('BAKONG_MERCHANT_CITY', 'Phnom Penh'),
+        'expire_minutes' => (int) env('BAKONG_QR_EXPIRE_MINUTES', 15),
+
+        // Some Windows PHP builds (WAMP/XAMPP) ship without a CA store, which
+        // makes every https call fail with "unable to get local issuer
+        // certificate". Point this at a cacert.pem to keep TLS verification on.
+        'ca_bundle' => env('BAKONG_CA_BUNDLE', storage_path('app/cacert.pem')),
+        'verify_ssl' => filter_var(env('BAKONG_VERIFY_SSL', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
 ];

@@ -69,7 +69,9 @@ class StudentController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
+            // `name` is the login name shown in the account list; an admin who
+            // only fills in the profile falls back to the student's full name.
+            'name' => 'nullable|string|max:255',
             'email' => 'required|email|unique:users',
             'password' => 'required|min:6',
             'phone' => 'nullable|string',
@@ -93,11 +95,16 @@ class StudentController extends Controller
         ]);
 
         $user = User::create([
-            'name' => $request->name,
+            'name' => $request->filled('name') ? $request->name : $request->full_name,
             'email' => $request->email,
             'password' => $request->password,
             'role' => 'student',
             'phone' => $request->phone,
+            // The office created this account, so it can be used straight away.
+            // Only self-registered students wait in the approval queue.
+            'approval_status' => 'approved',
+            'approved_at' => now(),
+            'approved_by' => $request->user()?->id,
         ]);
 
         $student = Student::create([
@@ -105,6 +112,7 @@ class StudentController extends Controller
             'student_id' => $request->student_id,
             'full_name' => $request->full_name,
             'gender' => $request->gender,
+            'date_of_birth' => $request->date_of_birth,
             'university' => $request->university,
             'faculty' => $request->faculty,
             'major' => $request->major,
@@ -113,6 +121,11 @@ class StudentController extends Controller
             'workplace' => $request->workplace,
             'position' => $request->position,
             'bed_id' => $request->bed_id,
+            // A plate only belongs to a motorcycle, and the photos are added
+            // later from the profile page.
+            'vehicle_type' => $request->vehicle_type ?? 'none',
+            'vehicle_plate' => $request->vehicle_type === 'motorcycle' ? $request->vehicle_plate : null,
+            'vehicle_model' => $request->vehicle_type && $request->vehicle_type !== 'none' ? $request->vehicle_model : null,
             'emergency_contact_name' => $request->emergency_contact_name,
             'emergency_contact_phone' => $request->emergency_contact_phone,
             'check_in_date' => now(),
@@ -137,6 +150,8 @@ class StudentController extends Controller
     {
         $request->validate([
             'name' => 'sometimes|string|max:255',
+            'email' => 'sometimes|email|unique:users,email,' . $student->user_id,
+            'password' => 'nullable|string|min:6',
             'phone' => 'nullable|string',
             'student_id' => 'sometimes|string|unique:students,student_id,' . $student->id,
             'full_name' => 'sometimes|string|max:255',
@@ -158,12 +173,24 @@ class StudentController extends Controller
             'status' => 'sometimes|in:active,inactive,graduated',
         ]);
 
-        if ($request->has('name') || $request->has('phone')) {
-            $student->user->update($request->only(['name', 'phone']));
+        // The login account travels with the profile: the office can correct
+        // the login name, the email address and the password from here.
+        $userFields = $request->only(['name', 'phone']);
+
+        if ($request->filled('email')) {
+            $userFields['email'] = $request->email;
+        }
+
+        if ($request->filled('password')) {
+            $userFields['password'] = $request->password;
+        }
+
+        if ($userFields) {
+            $student->user->update($userFields);
         }
 
         $oldBedId = $student->bed_id;
-        $student->update($request->except(['name', 'phone', 'email']));
+        $student->update($request->except(['name', 'phone', 'email', 'password']));
 
         if ($request->has('bed_id') && $request->bed_id !== $oldBedId) {
             if ($oldBedId) {
@@ -275,19 +302,23 @@ class StudentController extends Controller
             // Everything the invoice is made of, before any discount. The
             // three of them together are what comes off this.
             'base' => round($story['month_base'] + $lateFees + $arrears, 2),
+            // The month cost by cost: what each cost came to, what came off it,
+            // and what is left of it.
+            'lines' => $story['lines'],
+            'item_offs' => $story['item_offs'],
             // The month-only discounts, exactly as they are saved.
             'month_discounts' => [
                 'room' => $this->discountRow($rows['room'] ?? null),
                 'student' => $this->discountRow($rows['student'] ?? null),
             ],
-            // The comprehensive discount, saved on the student itself.
+            // The comprehensive discount, saved on the student itself, cost by
+            // cost.
             'personal' => [
                 'discount_type' => $student->discount_type ?: 'none',
                 'discount_value' => (float) $student->discount_value,
                 'discount_note' => $student->discount_note,
-                'label' => $student->hasDiscount()
-                    ? BillingCalculator::label($student->discount_type, (float) $student->discount_value)
-                    : null,
+                'label' => $student->hasDiscount() ? $student->discountLabel() : null,
+                'rules' => $student->itemRules(),
             ],
             // What each of the three takes off this invoice.
             'breakdown' => [
@@ -315,6 +346,8 @@ class StudentController extends Controller
             'month' => $row->month,
             'year' => (int) $row->year,
             'label' => $row->label(),
+            // The discount cost by cost, which is how the pages show it.
+            'rules' => $row->itemRules(),
         ];
     }
 
@@ -336,7 +369,15 @@ class StudentController extends Controller
     {
         $data = $request->validate([
             'scope' => 'nullable|in:month,all',
-            'discount_type' => 'required|in:none,amount,percent',
+            // The page sends one rule per cost: {"monthly_rent": {"type":
+            // "amount", "value": 5}}. A caller that only knows the older shape
+            // sends discount_type/discount_value, and those then count for every
+            // cost, exactly as they always did.
+            'rules' => 'nullable|array',
+            'rules.*.type' => 'nullable|in:none,amount,percent',
+            'rules.*.value' => 'nullable|numeric|min:0|max:100000',
+            'rules.*.note' => 'nullable|string|max:255',
+            'discount_type' => 'nullable|in:none,amount,percent',
             'discount_value' => 'nullable|numeric|min:0|max:100000',
             'discount_note' => 'nullable|string|max:255',
             'month' => 'nullable|string',
@@ -348,14 +389,26 @@ class StudentController extends Controller
         // that does not send a scope still means "all costs, every month".
         $scope = $data['scope'] ?? BillingCalculator::SCOPE_ALL;
 
+        $rules = $data['rules'] ?? null;
+        $legacy = [
+            'type' => $data['discount_type'] ?? 'none',
+            'value' => (float) ($data['discount_value'] ?? 0),
+            'note' => $data['discount_note'] ?? null,
+        ];
+
         // A percentage is a share of what it applies to, so 100% is as far as it
         // goes. A fixed amount may be larger - it is capped at what it applies
         // to.
-        if ($data['discount_type'] === 'percent' && (float) ($data['discount_value'] ?? 0) > 100) {
-            return response()->json(['message' => 'A percentage discount cannot be more than 100%'], 422);
+        $typed = $rules === null ? [$legacy] : array_values(array_filter((array) $rules, 'is_array'));
+        foreach ($typed as $rule) {
+            if (($rule['type'] ?? 'none') === 'percent' && (float) ($rule['value'] ?? 0) > 100) {
+                return response()->json(['message' => 'A percentage discount cannot be more than 100%'], 422);
+            }
         }
 
-        $value = $data['discount_type'] === 'none' ? 0.0 : (float) ($data['discount_value'] ?? 0);
+        // The rules as they were given, cleaned up: what takes nothing off is
+        // dropped, and an empty map means the discount is gone.
+        $saved = BillingCalculator::normaliseRules($rules, $legacy);
         $month = (string) ($data['month'] ?? '');
         $year = (int) ($data['year'] ?? 0);
         $row = null;
@@ -369,8 +422,7 @@ class StudentController extends Controller
                 $student,
                 $month,
                 $year,
-                $data['discount_type'],
-                $value,
+                $saved,
                 $data['discount_note'] ?? null,
                 $request->user()->id
             );
@@ -380,16 +432,24 @@ class StudentController extends Controller
                     . ' - ' . $month . ' ' . $year . ' only.'
                 : 'Individual discount removed for ' . $student->full_name . ' in ' . $month . ' ' . $year . '.';
         } else {
+            // The comprehensive discount lives on the student, so the whole map
+            // of rules is kept there: it follows them into every month, and it
+            // is the one that reaches the late fees and the arrears as well. The
+            // student's own type and value columns keep the first of the rules,
+            // for anything that still reads them the old way.
+            $first = $saved === [] ? null : reset($saved);
+
             $student->update([
-                'discount_type' => $data['discount_type'],
-                'discount_value' => $value,
+                'discount_type' => $first['type'] ?? 'none',
+                'discount_value' => $first ? round((float) $first['value'], 2) : 0.0,
                 'discount_note' => $data['discount_note'] ?? null,
+                'discount_rules' => $saved ?: null,
             ]);
 
             $student = $student->fresh();
 
             $message = $student->hasDiscount()
-                ? 'Comprehensive discount ' . BillingCalculator::label($student->discount_type, (float) $student->discount_value)
+                ? 'Comprehensive discount ' . $student->discountLabel()
                     . ' saved - every invoice for ' . $student->full_name . ' uses it, the arrears included.'
                 : 'Comprehensive discount removed for ' . $student->full_name . '.';
         }
@@ -441,9 +501,8 @@ class StudentController extends Controller
                 'name' => $mate->full_name,
                 'bed_number' => $mate->bed?->bed_number,
                 'discounted' => $mate->hasDiscount(),
-                'discount_label' => $mate->hasDiscount()
-                    ? BillingCalculator::label($mate->discount_type, (float) $mate->discount_value)
-                    : null,
+                'discount_label' => $mate->hasDiscount() ? $mate->discountLabel() : null,
+                'discount_rules' => $mate->itemRules(),
             ])->all(),
         ];
     }

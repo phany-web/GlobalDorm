@@ -4,30 +4,6 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * The discounts that are only good for one month.
- *
- * One table carries both of them, because they are the same thing pointed at
- * different people:
- *
- *   target = student - the "Individual discount (current month only)": one
- *                      person, for the rent, water, electricity and the other
- *                      fees of that one month.
- *   target = room    - the "Room-wide discount (current month only)": the whole
- *                      room, on the same lines, for the same one month.
- *
- * Neither of them ever reaches the arrears or the late fees. The student's
- * comprehensive discount - "all costs, arrears included" - stays on the student
- * (students.discount_*), because it has to follow them into every month.
- *
- * A month is spelled out by name (January...) and year, the way the bills spell
- * it, so the row lines up with the invoice it belongs to. The unique indexes
- * stop a second discount being saved for the same person or room in the same
- * month, and a row is deleted when the discount is taken away.
- *
- * The dorm's tables are MyISAM, so the holder columns are plain indexed ids
- * rather than foreign keys - a foreign key cannot reference a MyISAM table.
- */
 return new class extends Migration
 {
     public function up(): void

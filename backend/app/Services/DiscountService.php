@@ -16,7 +16,13 @@ use App\Models\Student;
  *                 (target = room). Its percentage is each occupant's own share
  *                 of it; a fixed amount is what the room saves as a whole, so
  *                 the occupants divide it the way they divide the electricity
- *                 bill (BillingCalculator::roomOffFor).
+ *                 bill (BillingCalculator::roomOffsets).
+ *
+ * Both of them are given cost by cost: "$5 off the rent, 10% off the water",
+ * saved as one rule per cost in the row's rules (see
+ * BillingCalculator::normaliseRules). A discount given before the costs were
+ * split up carries no rules at all and is read as one rule over every cost,
+ * which is exactly what it always meant.
  *
  * The third discount the office can give - the comprehensive one that also
  * reaches the late fees and the arrears - belongs to the student, so it has to
@@ -30,16 +36,17 @@ use App\Models\Student;
 class DiscountService
 {
     /**
-     * Save - or clear - the discount of one student for one month.
+     * Save - or clear - the discount of one student for one month, cost by cost.
      *
-     * @param  string  $type  none | amount | percent
+     * @param  array<string, mixed>  $rules  one rule per cost; anything that
+     *                                       takes nothing off is dropped, and
+     *                                       an empty map clears the discount
      */
     public static function saveStudentMonthDiscount(
         Student $student,
         string $month,
         int $year,
-        string $type,
-        float $value,
+        array $rules,
         ?string $note,
         ?int $userId
     ): ?MonthlyDiscount {
@@ -47,8 +54,7 @@ class DiscountService
             ['target' => MonthlyDiscount::TARGET_STUDENT, 'student_id' => $student->id],
             $month,
             $year,
-            $type,
-            $value,
+            $rules,
             $note,
             $userId
         );
@@ -56,16 +62,15 @@ class DiscountService
 
     /**
      * Save - or clear - the discount of a whole room for one month. Every
-     * student living in the room gets it on their own invoice for that month: a
-     * percentage off their own share of the month, or their share of the fixed
-     * amount the room was given.
+     * student living in the room gets it on their own invoice for that month:
+     * the rules themselves, cost by cost - a percentage off their own share of
+     * that cost, or their share of the fixed amount the room was given for it.
      */
     public static function saveRoomMonthDiscount(
         Room $room,
         string $month,
         int $year,
-        string $type,
-        float $value,
+        array $rules,
         ?string $note,
         ?int $userId
     ): ?MonthlyDiscount {
@@ -73,8 +78,7 @@ class DiscountService
             ['target' => MonthlyDiscount::TARGET_ROOM, 'room_id' => $room->id],
             $month,
             $year,
-            $type,
-            $value,
+            $rules,
             $note,
             $userId
         );
@@ -103,29 +107,49 @@ class DiscountService
      *
      * "No discount" and a value of zero mean the same thing to the office, so
      * both of them simply delete the row: an invoice can only ever find a
-     * discount that is really there.
+     * discount that is really there. A map with nothing left in it after the
+     * rules that take nothing off were dropped counts as neither: the discount
+     * is gone.
+     *
+     * The rules are kept as they were given. The row's own type and value
+     * columns - the way a discount was saved and read before it went cost by
+     * cost - keep the first of them, so a reader that still looks at them finds
+     * something true rather than nothing at all.
+     *
+     * @param  array<string, mixed>  $holder  what the row belongs to
+     * @param  array<string, mixed>  $rules  one rule per cost
      */
     private static function save(
         array $holder,
         string $month,
         int $year,
-        string $type,
-        float $value,
+        array $rules,
         ?string $note,
         ?int $userId
     ): ?MonthlyDiscount {
         $row = MonthlyDiscount::query()->where($holder)->forMonth($month, $year)->first();
+        $rules = BillingCalculator::normaliseRules($rules);
 
-        if ($type === 'none' || $value <= 0) {
+        if ($rules === []) {
             $row?->delete();
 
             return null;
         }
 
+        // Each rule carries its own reason; the row also keeps one plain note,
+        // which is what the pages that print the discount as a single line
+        // show when the office did not type one.
+        $first = reset($rules);
+        $firstNote = $first['note'] ?? null;
+        foreach ($rules as $rule) {
+            $firstNote ??= $rule['note'] ?? null;
+        }
+
         $fields = [
-            'discount_type' => $type,
-            'discount_value' => round($value, 2),
-            'discount_note' => $note ?: null,
+            'discount_type' => $first['type'],
+            'discount_value' => round((float) $first['value'], 2),
+            'rules' => $rules,
+            'discount_note' => $note ?: $firstNote,
             'created_by' => $userId,
             'month' => $month,
             'year' => $year,
@@ -147,6 +171,10 @@ class DiscountService
      * utilities and the fees that were charged for it - plus the room-wide and
      * individual discounts of its month and the student's comprehensive one.
      * The arrears and the late fees it carries stay exactly as they were.
+     *
+     * The discount is written down cost by cost as it now stands (see
+     * BillingCalculator::story), so the invoice itself can print every cost with
+     * the discount that was given on it.
      *
      * An invoice that owes nothing (paid, or settled in full) is left alone: it
      * stays exactly as the student paid it.
@@ -186,6 +214,7 @@ class DiscountService
             'discounts' => $story['discount'],
             'month_discounts' => $story['month_discount'],
             'personal_discount' => $story['personal_discount'],
+            'discount_lines' => $story['lines'],
             'total_due' => $story['total'],
             'remaining_balance' => $remaining,
             'status' => $remaining <= 0 ? 'paid' : ($amountPaid > 0 ? 'partial' : 'unpaid'),
@@ -232,6 +261,8 @@ class DiscountService
                 'status' => $fresh->status,
                 'total_due' => (float) $fresh->total_due,
                 'discounts' => (float) $fresh->discounts,
+                // Cost by cost, as the invoice now carries it.
+                'discount_lines' => $fresh->discountLines(),
                 'unchanged' => $settled,
             ];
         })->all();

@@ -28,6 +28,11 @@ class Bill extends Model
         // one, which also reaches the late fees and the arrears.
         'month_discounts',
         'personal_discount',
+        // The same discount cost by cost, as it was when the invoice was
+        // written: [{"key": "monthly_rent", "label": "Rent", "amount": ...,
+        // "off": ..., "net": ...}]. The three columns above are the totals of
+        // it, so an invoice printed from either of them tells the same story.
+        'discount_lines',
         'late_fees',
         'previous_balance',
         'amount_paid',
@@ -49,6 +54,7 @@ class Bill extends Model
         'discounts' => 'decimal:2',
         'month_discounts' => 'decimal:2',
         'personal_discount' => 'decimal:2',
+        'discount_lines' => 'array',
         'late_fees' => 'decimal:2',
         'previous_balance' => 'decimal:2',
         'amount_paid' => 'decimal:2',
@@ -64,5 +70,19 @@ class Bill extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * The discount of this invoice cost by cost, when it was written down.
+     *
+     * An invoice made before the discounts went cost by cost carries none of
+     * these lines; the pages then fall back to the single "discounts" figure,
+     * which is what those invoices always printed.
+     *
+     * @return array<int, array{key: string, label: string, amount: float, off: float, net: float}>
+     */
+    public function discountLines(): array
+    {
+        return array_values(array_filter((array) $this->discount_lines, 'is_array'));
     }
 }

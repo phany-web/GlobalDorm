@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Payment;
 use App\Models\Bill;
-use App\Models\Notification;
+use App\Models\Payment;
+use App\Services\PaymentRecorder;
 use Illuminate\Http\Request;
 
 class PaymentController extends Controller
@@ -68,44 +68,18 @@ class PaymentController extends Controller
             return response()->json(['message' => 'Payment amount exceeds remaining balance'], 422);
         }
 
-        $payment = Payment::create([
-            'bill_id' => $bill->id,
-            'student_id' => $bill->student_id,
-            'payment_number' => 'PAY-' . strtoupper(uniqid()),
-            'amount' => $amountInUSD,
-            'currency' => $currency,
-            'exchange_rate' => $exchangeRate,
-            'payment_method' => $request->payment_method ?? 'cash',
-            'status' => 'completed',
-            'paid_at' => now(),
-            'reference_number' => $request->reference_number,
-            'notes' => $request->notes,
-        ]);
-
-        // Update bill
-        $newAmountPaid = $bill->amount_paid + $amountInUSD;
-        $newRemaining = max(0, $bill->total_due - $newAmountPaid);
-
-        $bill->update([
-            'amount_paid' => $newAmountPaid,
-            'remaining_balance' => $newRemaining,
-            'status' => $newRemaining <= 0 ? 'paid' : 'partial',
-        ]);
-
-        // Create notification for student
-        Notification::create([
-            'user_id' => $bill->student->user_id,
-            'title' => 'Payment Successful',
-            'message' => 'Your payment of $' . number_format($amountInUSD, 2) . ' for bill ' . $bill->bill_number . ' has been received.',
-            'type' => 'payment_success',
-        ]);
-
-        // ...and let the admins know money came in.
-        Notification::toAdmins(
-            'Payment submitted',
-            $bill->student->full_name.' paid $'.number_format($amountInUSD, 2).' for bill '.$bill->bill_number.'.',
-            'payment_success',
-        );
+        // The payment row, the bill totals and both notifications live in
+        // PaymentRecorder, which the Bakong KHQR check shares.
+        $payment = PaymentRecorder::record(
+            $bill,
+            $amountInUSD,
+            $currency,
+            $exchangeRate,
+            $request->payment_method ?? 'cash',
+            $request->reference_number,
+            $request->notes,
+            false,
+        )['payment'];
 
         $payment->load(['student.user', 'bill']);
         return response()->json($payment, 201);

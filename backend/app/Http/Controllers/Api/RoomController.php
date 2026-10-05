@@ -86,10 +86,14 @@ class RoomController extends Controller
             'discount_value' => (float) ($row?->discount_value ?? 0),
             'discount_note' => $row?->discount_note,
             'label' => $row?->label(),
+            // The discount cost by cost: which costs it was given on, and what
+            // it is on each of them.
+            'rules' => $row?->itemRules() ?? [],
             // A fixed amount is off the room as a whole, so the page is told
-            // what one occupant's share of it comes to. A percentage has no
-            // such share and answers null.
+            // what one occupant's share of each of them comes to. A percentage
+            // has no such share and answers null.
             'per_occupant' => BillingCalculator::roomShareFor($row, $occupants->count()),
+            'item_shares' => BillingCalculator::roomItemShares($row, $occupants->count()),
             // Who it will reach, and what they still owe from earlier months.
             'occupants' => $occupants->map(fn (Student $student) => [
                 'student_id' => $student->id,
@@ -116,7 +120,15 @@ class RoomController extends Controller
     public function updateDiscount(Request $request, Room $room)
     {
         $data = $request->validate([
-            'discount_type' => 'required|in:none,amount,percent',
+            // The page sends one rule per cost: {"monthly_rent": {"type":
+            // "amount", "value": 5}}. A caller that only knows the older shape
+            // sends discount_type/discount_value, and those then count for every
+            // cost, exactly as they always did.
+            'rules' => 'nullable|array',
+            'rules.*.type' => 'nullable|in:none,amount,percent',
+            'rules.*.value' => 'nullable|numeric|min:0|max:100000',
+            'rules.*.note' => 'nullable|string|max:255',
+            'discount_type' => 'nullable|in:none,amount,percent',
             'discount_value' => 'nullable|numeric|min:0|max:100000',
             'discount_note' => 'nullable|string|max:255',
             'month' => 'required|string',
@@ -124,18 +136,29 @@ class RoomController extends Controller
             'apply_to_bill' => 'nullable|boolean',
         ]);
 
+        $rules = $data['rules'] ?? null;
+        $legacy = [
+            'type' => $data['discount_type'] ?? 'none',
+            'value' => (float) ($data['discount_value'] ?? 0),
+            'note' => $data['discount_note'] ?? null,
+        ];
+
         // A percentage is a share of what it applies to, so 100% is as far as it
         // goes; a fixed amount is capped at the amount it applies to instead.
-        if ($data['discount_type'] === 'percent' && (float) ($data['discount_value'] ?? 0) > 100) {
-            return response()->json(['message' => 'A percentage discount cannot be more than 100%'], 422);
+        $typed = $rules === null ? [$legacy] : array_values(array_filter((array) $rules, 'is_array'));
+        foreach ($typed as $rule) {
+            if (($rule['type'] ?? 'none') === 'percent' && (float) ($rule['value'] ?? 0) > 100) {
+                return response()->json(['message' => 'A percentage discount cannot be more than 100%'], 422);
+            }
         }
 
         $row = DiscountService::saveRoomMonthDiscount(
             $room,
             (string) $data['month'],
             (int) $data['year'],
-            $data['discount_type'],
-            $data['discount_type'] === 'none' ? 0.0 : (float) ($data['discount_value'] ?? 0),
+            // The rules as they were given, cleaned up: what takes nothing off
+            // is dropped, and an empty map means the discount is gone.
+            BillingCalculator::normaliseRules($rules, $legacy),
             $data['discount_note'] ?? null,
             $request->user()->id
         );
@@ -155,12 +178,21 @@ class RoomController extends Controller
         } else {
             $message = 'Room-wide discount ' . $row->label() . ' saved for Room ' . $room->room_number
                 . ' - ' . $data['month'] . ' ' . $data['year'] . ' only. ';
-            $message .= $perOccupant === null
-                ? 'Every student there pays that much less on the rent, the water, the electricity and the other fees.'
-                : 'It comes off the room as a whole, so '
-                    . ($occupants === 1
-                        ? 'the student there pays $' . number_format($perOccupant, 2) . ' less.'
-                        : 'each of the ' . $occupants . ' students there pays $' . number_format($perOccupant, 2) . ' less.');
+
+            // Every fixed amount is what the room saves as a whole, so it is
+            // divided between the occupants: the office is told what each of
+            // them saves on each cost.
+            $shares = BillingCalculator::roomItemShares($row, $occupants);
+            if ($shares === []) {
+                $message .= 'Every student there pays that much less on the costs it was given on.';
+            } else {
+                $message .= 'The fixed amounts come off the room as a whole, so '
+                    . ($occupants === 1 ? 'the student there saves ' : 'each of the ' . $occupants . ' students there saves ')
+                    . implode(' and ', array_map(
+                        fn (array $share) => $share['label'] . ' $' . number_format($share['each'], 2),
+                        $shares
+                    )) . ' a month.';
+            }
         }
 
         return response()->json([
@@ -169,9 +201,11 @@ class RoomController extends Controller
             'discount_value' => (float) ($row?->discount_value ?? 0),
             'discount_note' => $row?->discount_note,
             'label' => $row?->label(),
-            // What one occupant's share of a fixed amount comes to, when it is
-            // a fixed amount at all.
+            // The rules as they were saved, and what one occupant's share of
+            // each fixed amount comes to.
+            'rules' => $row?->itemRules() ?? [],
             'per_occupant' => $perOccupant,
+            'item_shares' => BillingCalculator::roomItemShares($row, $occupants),
             'occupants_count' => $occupants,
             'bills' => $bills,
         ]);
