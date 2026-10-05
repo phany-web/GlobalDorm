@@ -49,6 +49,21 @@ chore(auto) : 3 file(s) changed
 
 Activity is logged to `scripts/autocommit.log` (git-ignored).
 
+## 3. Docker helper
+
+`scripts/docker.ps1` is the short form of the Docker commands in the main
+[README's 🐳 Docker chapter](../README.md#-docker):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/docker.ps1 up
+powershell -ExecutionPolicy Bypass -File scripts/docker.ps1 artisan "migrate:fresh --seed"
+powershell -ExecutionPolicy Bypass -File scripts/docker.ps1 logs app
+powershell -ExecutionPolicy Bypass -File scripts/docker.ps1 down -Volumes
+```
+
+Nothing handed to `artisan` / `composer` goes in unquoted - PowerShell would read
+`--seed` as one of the script's own parameters.
+
 ## Tips
 
 - Run the watcher in a **separate terminal** so it doesn't block your work.

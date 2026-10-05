@@ -1,0 +1,172 @@
+# =============================================================================
+#  DormPay - the whole stack in Docker
+# =============================================================================
+#  web (nginx)  ->  app (php-fpm)  ->  db (MySQL)
+#
+#      docker compose up -d --build     build the images and start everything
+#      docker compose ps                what is running, and how healthy
+#      docker compose logs -f app       follow the Laravel log
+#      docker compose exec app sh       a shell inside the application
+#      docker compose exec app php artisan migrate:fresh --seed
+#      docker compose down              stop it (the data stays in the volumes)
+#      docker compose down -v           stop it and throw the data away
+#
+#  Then open http://localhost:8000.
+#
+#  The application reads backend/.env: the secrets, the Google keys, the
+#  Cloudinary account and the Bakong token live there. Create it once if it is
+#  missing:
+#
+#      cp backend/.env.example backend/.env
+#
+#  Everything under "environment:" below wins over that file, which is how the
+#  containers end up talking to the "db" service while .env says 127.0.0.1.
+#
+#  Ports and mode can be moved without editing this file by putting a .env file
+#  next to it (Docker Compose reads it for the placeholders below):
+#
+#      APP_PORT=8080
+#      DB_FORWARD_PORT=3308
+#      APP_ENV=production
+#      APP_DEBUG=false
+#      SEED_DEMO=true          # migrate:fresh --seed on the next start
+#
+#  Two extras are opt-in, so a plain "docker compose up" stays small:
+#
+#      docker compose --profile worker up -d queue      queue worker
+#      docker compose --profile tools  up -d adminer    database UI on :8080
+# =============================================================================
+
+name: dormpay
+
+# Every PHP container (app, queue, one-off shells) needs the same database and
+# the same first-boot switches. Kept in one place so they cannot drift apart.
+x-app-environment: &app-environment
+  DB_CONNECTION: mysql
+  DB_HOST: db
+  DB_PORT: 3306
+  DB_DATABASE: globaldormdb1
+  DB_USERNAME: dormpay
+  DB_PASSWORD: dormpay
+  # How the app addresses itself - keep in step with the published port.
+  APP_URL: ${APP_URL:-http://localhost:8000}
+  APP_ENV: ${APP_ENV:-local}
+  APP_DEBUG: ${APP_DEBUG:-true}
+  # Read by docker/php/entrypoint.sh - all three can be overridden from the .env
+  # file next to this one (or from the shell), no rebuild needed.
+  RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+  RUN_OPTIMIZE: ${RUN_OPTIMIZE:-auto}
+  SEED_DEMO: ${SEED_DEMO:-false}
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # app - Laravel itself, behind php-fpm
+  # ---------------------------------------------------------------------------
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: runtime
+    image: dormpay/app:local
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment: *app-environment
+    volumes:
+      # uploads, logs and compiled Blade views survive a rebuild / "down"
+      - storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # web - nginx: serves public/ and forwards every .php to app
+  # ---------------------------------------------------------------------------
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: web
+    image: dormpay/web:local
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:80"
+    volumes:
+      # read-only: the app writes the uploads, this container only serves them
+      - storage:/var/www/html/storage:ro
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # db - MySQL 8.4 (any MySQL 8.x works, change the tag if you prefer)
+  # ---------------------------------------------------------------------------
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    # The application pins InnoDB - foreign keys and transactions - so does this.
+    command: --default-storage-engine=InnoDB
+    environment:
+      MYSQL_DATABASE: globaldormdb1
+      MYSQL_USER: dormpay
+      MYSQL_PASSWORD: dormpay
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+    ports:
+      # the machine already runs MySQL on 3306, so this one answers on 3307
+      - "${DB_FORWARD_PORT:-3307}:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # queue - optional: docker compose --profile worker up -d queue
+  # ---------------------------------------------------------------------------
+  queue:
+    profiles: ["worker"]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: runtime
+    image: dormpay/app:local
+    restart: unless-stopped
+    command: php artisan queue:work --tries=3 --timeout=120 --ansi
+    env_file:
+      - ./backend/.env
+    environment:
+      <<: *app-environment
+      RUN_MIGRATIONS: "false"   # the app container owns the schema
+      RUN_OPTIMIZE: "false"     # and warms the caches
+    volumes:
+      - storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # adminer - optional: docker compose --profile tools up -d adminer
+  # ---------------------------------------------------------------------------
+  adminer:
+    profiles: ["tools"]
+    image: adminer:latest
+    restart: unless-stopped
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "${ADMINER_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  # MySQL's data directory
+  db-data:
+  # storage/: uploads, logs, sessions, compiled Blade views
+  storage:

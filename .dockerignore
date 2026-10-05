@@ -1,0 +1,51 @@
+# =============================================================================
+#  DormPay - what never has to travel into the build
+# =============================================================================
+#  The build context is the repository root (the image holds backend/ as the
+#  application), so this file keeps the context small - and, more importantly,
+#  keeps the host's own copies of generated files from overwriting the ones the
+#  image builds itself.
+# =============================================================================
+
+# --- version control, editors, CI -------------------------------------------
+.git
+.gitattributes
+.github
+*.md
+scripts/
+
+# --- built inside the image -------------------------------------------------
+# vendor/       composer install
+# node_modules/ npm ci (Windows binaries - the container needs its own)
+# public/build  npm run build (stage 1 of the Dockerfile)
+# public/storage / public/hot  created by the entrypoint at run time
+backend/vendor
+backend/node_modules
+backend/public/build
+backend/public/storage
+backend/public/hot
+backend/public/fonts-manifest.dev.json
+
+# --- written at run time ----------------------------------------------------
+backend/storage/framework/cache
+backend/storage/framework/sessions
+backend/storage/framework/views
+backend/storage/logs
+backend/storage/pail
+backend/bootstrap/cache/*.php
+
+# --- secrets and machine-specific files -------------------------------------
+# The image must be portable: settings arrive as environment variables
+# (docker-compose.yml loads backend/.env), never as a file baked into a layer.
+# .env.example stays in - the entrypoint copies it when there is no .env yet.
+backend/.env
+backend/.env.backup
+backend/.env.production
+!backend/.env.example
+backend/.php-ini
+backend/.phpunit.result.cache
+
+# --- noise ------------------------------------------------------------------
+**/.DS_Store
+**/Thumbs.db
+**/*.log

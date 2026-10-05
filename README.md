@@ -21,8 +21,13 @@ Full-stack **student housing / dormitory management system** built with **Larave
 
 - **Backend:** Laravel 13, PHP 8.4, MySQL (`globaldormdb1`), Sanctum (token auth), Eloquent
 - **Frontend:** Vue 3, Vue Router, Pinia, Axios, Vite, Tailwind CSS v4
+- **Docker:** nginx + PHP-FPM 8.4 + MySQL 8.4, images built from `docker/Dockerfile` (see 🐳 Docker below)
 
 ## 🚀 Quick start
+
+> **Prefer containers?** The whole stack - nginx, PHP-FPM and MySQL - comes up
+> with `docker compose up -d --build` and nothing installed locally; see the
+> 🐳 Docker section below.
 
 ### 1. Database
 Make sure MySQL is running; the app uses database **`globaldormdb1`** (connection settings in `backend/.env`).
@@ -51,6 +56,154 @@ php artisan serve
 Open **http://127.0.0.1:8000**
 
 During development you can instead run `npm run dev` for hot-reload of the Vue app.
+
+## 🐳 Docker
+
+Everything in containers - **nginx + PHP-FPM 8.4 + MySQL 8.4** - so that a machine
+only needs Docker Desktop: PHP, Composer, Node and MySQL do not have to be
+installed at all.
+
+```bash
+# 1. the application's own settings (Google, Cloudinary, Bakong, APP_KEY)
+cp backend/.env.example backend/.env
+
+# 2. build the images and start the stack
+docker compose up -d --build
+
+# 3. the demo data: 1 dorm, 4 floors, 20 rooms, 40 beds, 14 students, ...
+docker compose exec app php artisan migrate --seed
+```
+
+Open **http://localhost:8000** - the same address the local setup uses, so
+`APP_URL`, the Google redirect URI and the payment links keep working unchanged.
+
+### What runs
+
+| Service | Built from | Port | What it is |
+|---|---|---|---|
+| `web` | `docker/Dockerfile` → `web` (nginx 1.27) | **8000** → 80 | serves `public/`, hands every `.php` to `app` |
+| `app` | `docker/Dockerfile` → `runtime` (PHP 8.4-FPM) | – | Laravel, Composer, the compiled Vue SPA, `php artisan` |
+| `db` | `mysql:8.4` | **3307** → 3306 | `globaldormdb1`, pinned to InnoDB like `config/database.php` |
+
+Long-running work and the database UI are profiles, so a plain `docker compose up`
+stays small:
+
+| Service | Start it with | What it is |
+|---|---|---|
+| `queue` | `docker compose --profile worker up -d queue` | `php artisan queue:work` |
+| `adminer` | `docker compose --profile tools up -d adminer` | database UI on **:8080** (server `db`, user `dormpay`) |
+
+### Everyday commands
+
+| | |
+|---|---|
+| start / rebuild | `docker compose up -d --build` |
+| stop (data is kept) | `docker compose down` |
+| stop **and delete** the data | `docker compose down -v` |
+| what is running | `docker compose ps` |
+| logs | `docker compose logs -f app` |
+| a shell in the app | `docker compose exec app sh` |
+| artisan | `docker compose exec app php artisan migrate:fresh --seed` |
+| one seeder | `docker compose exec app php artisan db:seed --class=RoomResidentsSeeder` |
+| tests | `docker compose exec app php artisan test` |
+| MySQL client | `docker compose exec db mysql -u dormpay -pdormpay globaldormdb1` |
+
+On Windows, [`scripts/docker.ps1`](scripts/docker.ps1) wraps all of it:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/docker.ps1 up
+powershell -ExecutionPolicy Bypass -File scripts/docker.ps1 artisan "migrate:fresh --seed"
+powershell -ExecutionPolicy Bypass -File scripts/docker.ps1 logs app
+powershell -ExecutionPolicy Bypass -File scripts/docker.ps1 down -Volumes
+```
+
+Anything handed to `artisan` / `composer` is quoted, because PowerShell would
+otherwise read `--seed` as one of the script's own parameters.
+
+### Settings
+
+`backend/.env` is loaded into the containers as real environment variables - and
+is **never** baked into an image - so the Google, Cloudinary and Bakong keys keep
+working. The few values that have to differ inside Docker are set in
+`docker-compose.yml` and win over the file:
+
+| Variable | Docker value | Why |
+|---|---|---|
+| `DB_HOST` / `DB_PORT` | `db` / `3306` | the database is its own container, not `127.0.0.1` |
+| `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | `globaldormdb1` / `dormpay` / `dormpay` | created by the `db` container from these very values |
+| `APP_URL` | `http://localhost:8000` | keep in step with the published port |
+
+A `.env` file next to `docker-compose.yml` moves ports and mode without editing
+anything:
+
+```dotenv
+APP_PORT=8080            # the web UI (default 8000)
+DB_FORWARD_PORT=3308     # MySQL on the host (default 3307 - 3306 is taken)
+APP_ENV=production       # + APP_DEBUG=false -> config/routes/views get cached
+SEED_DEMO=true           # migrate:fresh --seed on the next start (WIPES data)
+```
+
+> Moving `APP_PORT` means `APP_URL`, `GOOGLE_REDIRECT_URI` and
+> `GOOGLE_FRONTEND_URL` have to follow.
+
+### What happens on start
+
+`docker/php/entrypoint.sh` runs before php-fpm and nothing in it is destructive:
+
+1. copies `.env.example` to `.env` if there is none, and generates an `APP_KEY`
+   when the environment does not carry one;
+2. creates `storage/...` and `bootstrap/cache`, hands both to `www-data`, and
+   links `public/storage`;
+3. waits for MySQL - it is a separate container and needs a few seconds;
+4. runs `php artisan migrate --force` (switch it off with `RUN_MIGRATIONS=false`);
+5. caches config/routes/views when `APP_ENV` is not `local`
+   (`RUN_OPTIMIZE=false` to keep it off; a cached config left over from your own
+   machine is cleared automatically).
+
+`SEED_DEMO=true` turns step 4 into `migrate:fresh --seed`.
+
+### Where the data lives
+
+| Volume | Holds |
+|---|---|
+| `dormpay_db-data` | MySQL's data directory |
+| `dormpay_storage` | `storage/`: uploads (when Cloudinary is off), logs, sessions, compiled Blade views |
+
+`docker compose down` keeps both, `docker compose down -v` deletes them.
+
+### Development with hot reload
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+```
+
+| | |
+|---|---|
+| the checkout is mounted over the code | `./backend` → `/var/www/html`, so a PHP edit is live immediately |
+| a `vite` container runs the Vue dev server | **http://localhost:5173**, with hot module replacement |
+| one-time requirement | `cd backend; composer install` - the container uses that `vendor/` |
+| `npm install` on the host | not needed: the container keeps its own `node_modules` in a volume, so the Windows binaries are never overwritten |
+
+`vite.config.js` reads two variables that only the Docker setup sets
+(`VITE_HMR_HOST`, `VITE_USE_POLLING`), so a plain `npm run dev` behaves exactly as
+before. Back to the built image afterwards:
+
+```bash
+docker compose up -d --build
+```
+
+### Working on the images
+
+```bash
+docker compose build                                    # both images
+docker build --target runtime -t dormpay/app:local .    # just one of them
+docker compose up -d                                    # use the new images
+```
+
+`docker/Dockerfile` holds all three targets/`stages` (Vite assets, `runtime`,
+`web`); `docker/php/` has the PHP limits and the entrypoint, `docker/nginx/` the
+server config. `scripts/docker.ps1` is the Windows shortcut for the day-to-day
+commands, and the manual setup in 🚀 Quick start still works exactly as before.
 
 ## 🔑 Demo accounts (seeded)
 

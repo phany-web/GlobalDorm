@@ -1,0 +1,58 @@
+# =============================================================================
+#  DormPay - optional development override: hot reload
+# =============================================================================
+#      docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+#      docker compose -f docker-compose.yml -f docker-compose.dev.yml down
+#
+#  Added on top of docker-compose.yml:
+#
+#    * the checkout is mounted over the code in the app container, so an edit is
+#      live without rebuilding an image
+#    * a "vite" container runs the dev server and pushes changes into the
+#      browser on http://localhost:5173 (Vite HMR)
+#
+#  Requirement, once:
+#
+#      cd backend && composer install     # the container uses this vendor/
+#
+#  npm install on the host is NOT needed: the Vite container keeps its own
+#  node_modules in a volume, so the Windows binaries in backend/node_modules are
+#  never overwritten by Linux ones.
+#
+#  Back to the built image afterwards:
+#
+#      docker compose up -d --build
+# =============================================================================
+
+services:
+
+  # The application, straight from the checkout.
+  app:
+    volumes:
+      # (the deeper mount wins, so storage/ still comes from the volume)
+      - ./backend:/var/www/html
+      - storage:/var/www/html/storage
+
+  # Vite: the Vue dev server, with hot module replacement.
+  vite:
+    image: node:22-bookworm-slim
+    restart: unless-stopped
+    working_dir: /app
+    command: sh -c "npm install --no-audit --no-fund && npm run dev -- --host 0.0.0.0 --port 5173"
+    ports:
+      - "${VITE_PORT:-5173}:5173"
+    environment:
+      # laravel-vite-plugin writes public/hot, and the browser has to be told
+      # where the dev server is: localhost, not the container's 0.0.0.0.
+      # vite.config.js reads this variable (and ignores it when unset).
+      VITE_HMR_HOST: localhost
+      # Between Windows, the VM and the container an inotify event is easily
+      # lost - polling is slower but it never misses an edit.
+      VITE_USE_POLLING: "true"
+    volumes:
+      - ./backend:/app
+      # Linux node_modules in their own volume (see the note above).
+      - vite-node-modules:/app/node_modules
+
+volumes:
+  vite-node-modules:

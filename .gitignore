@@ -1,0 +1,14 @@
+# DormPay - repository root
+#
+# Everything in backend/ is covered by backend/.gitignore (vendor, node_modules,
+# .env, public/build, storage logs...). These are the root-level files.
+
+# Docker Compose reads this file for the placeholders in docker-compose.yml
+# (APP_PORT, DB_FORWARD_PORT, SEED_DEMO, ...). It can hold a database password,
+# so it is never committed.
+.env
+
+# Windows / macOS noise
+.DS_Store
+Thumbs.db
+desktop.ini

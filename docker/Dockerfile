@@ -1,0 +1,178 @@
+# syntax=docker/dockerfile:1
+
+# =============================================================================
+#  DormPay - the application as an image
+# =============================================================================
+#  One file, two targets, because the stack runs as two containers:
+#
+#    runtime   PHP-FPM 8.4 + Laravel + the Composer dependencies + the compiled
+#              Vue SPA. This is where "php artisan ..." runs, and what the
+#              optional queue worker reuses.
+#    web       nginx, serving public/ and handing every .php file to runtime.
+#
+#  docker compose builds both. On their own:
+#
+#    docker build --target runtime -t dormpay/app:local .
+#    docker build --target web     -t dormpay/web:local .
+#
+#  The build context is the repository root, so the paths below start with
+#  backend/. See .dockerignore for what is deliberately left out.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# 1. assets - Vite compiles the Vue 3 / Tailwind front end into public/build
+# -----------------------------------------------------------------------------
+FROM node:22-bookworm-slim AS assets
+
+WORKDIR /app
+
+# Manifests first (plus .npmrc, which configures the install), so this layer is
+# cached until the dependencies actually change.
+COPY backend/package.json backend/package-lock.json backend/.npmrc ./
+
+RUN npm ci --no-audit --no-fund
+
+# node_modules/, public/build/ and .env are kept out of the context by
+# .dockerignore, so this copy cannot clobber what "npm ci" just installed.
+COPY backend/ ./
+
+RUN npm run build
+
+
+# -----------------------------------------------------------------------------
+# 2. runtime - php-fpm 8.4 with the application inside it
+# -----------------------------------------------------------------------------
+FROM php:8.4-fpm AS runtime
+
+# The extensions the application and its packages need:
+#
+#   pdo_mysql   everything - the database
+#   mbstring    Laravel itself, and the Khmer text all over the UI
+#   bcmath      money
+#   intl        dates and numbers, PhpSpreadsheet
+#   gd          PhpSpreadsheet, image handling
+#   zip         PhpSpreadsheet, Composer packages
+#   opcache     speed
+#   pdo_sqlite  "php artisan test" runs against an in-memory database
+#   curl        Google sign-in, Cloudinary, Bakong
+#
+# The -dev headers are installed here and kept on purpose: they are the same
+# packages the runtime libraries (icu, libzip, libpng, ...) belong to, and
+# pruning them afterwards is a classic way to end up with an image that breaks
+# on its next start.
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        ca-certificates \
+        libcurl4-openssl-dev \
+        libfreetype6-dev \
+        libicu-dev \
+        libjpeg62-turbo-dev \
+        libonig-dev \
+        libpng-dev \
+        libsqlite3-dev \
+        libzip-dev \
+        unzip; \
+    docker-php-ext-configure gd --with-freetype --with-jpeg; \
+    docker-php-ext-install -j"$(nproc)" \
+        bcmath \
+        gd \
+        intl \
+        mbstring \
+        opcache \
+        pdo_mysql \
+        pdo_sqlite \
+        zip; \
+    if ! php -m | grep -qi '^curl$'; then docker-php-ext-install curl; fi; \
+    rm -rf /var/lib/apt/lists/*; \
+    php -m | sort
+
+# Composer, straight from its own official image.
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+# PHP limits - uploads, errors to stderr, opcache. See the file for why.
+COPY docker/php/php.ini /usr/local/etc/php/conf.d/99-dormpay.ini
+
+# Sane defaults for a container: no interactive prompts, no "running as root"
+# warning from Composer.
+ENV COMPOSER_ALLOW_SUPERUSER=1 \
+    COMPOSER_HOME=/composer \
+    COMPOSER_NO_INTERACTION=1
+
+WORKDIR /var/www/html
+
+# ---- dependencies (cached until composer.json / composer.lock change) -------
+# --no-scripts, because artisan does not exist yet at this point: the package
+# discovery that post-autoload-dump would run happens further down.
+COPY backend/composer.json backend/composer.lock ./
+
+RUN composer install \
+        --no-dev \
+        --no-interaction \
+        --no-scripts \
+        --prefer-dist \
+        --optimize-autoloader
+
+# ---- the application --------------------------------------------------------
+COPY backend/ ./
+
+# ---- the compiled front end (stage 1) ---------------------------------------
+COPY --from=assets /app/public/build ./public/build
+
+# ---- last touches -----------------------------------------------------------
+# public/storage -> storage/app/public. The link is *relative* so that the same
+# path resolves inside the nginx container, which has its own copy of public/.
+# Artisan's own storage:link needs a bootable app and would happily write an
+# .env; the image deliberately has neither - settings arrive from the
+# environment (see docker-compose.yml).
+RUN rm -rf public/storage \
+    && ln -s ../storage/app/public public/storage \
+    && mkdir -p \
+        storage/app/public \
+        storage/app/private \
+        storage/framework/cache/data \
+        storage/framework/sessions \
+        storage/framework/views \
+        storage/logs \
+        bootstrap/cache \
+    && php artisan package:discover --ansi \
+    && chown -R www-data:www-data storage bootstrap/cache
+
+# What has to happen before php-fpm starts: .env/APP_KEY, the storage volume,
+# waiting for MySQL, the migrations. See docker/php/entrypoint.sh.
+COPY docker/php/entrypoint.sh /usr/local/bin/dormpay-entrypoint
+RUN chmod +x /usr/local/bin/dormpay-entrypoint
+
+EXPOSE 9000
+
+# php-fpm has to answer before nginx is allowed to forward anything.
+HEALTHCHECK --interval=10s --timeout=3s --start-period=40s --retries=12 \
+    CMD php -r 'exit(@fsockopen("127.0.0.1", 9000) ? 0 : 1);'
+
+# Root on purpose: the entrypoint has to create the storage volume and hand it
+# to www-data. php-fpm drops every worker to www-data, exactly as upstream does.
+ENTRYPOINT ["dormpay-entrypoint"]
+CMD ["php-fpm"]
+
+
+# -----------------------------------------------------------------------------
+# 3. web - nginx: public/ only, .php forwarded to the runtime container
+# -----------------------------------------------------------------------------
+FROM nginx:1.27-alpine AS web
+
+COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
+
+# The official image runs every executable file in /docker-entrypoint.d/ right
+# before nginx starts - the perfect hook for the /storage symlink.
+COPY docker/nginx/entrypoint.sh /docker-entrypoint.d/40-dormpay-storage-link.sh
+RUN chmod +x /docker-entrypoint.d/40-dormpay-storage-link.sh
+
+# public/ out of the runtime target: index.php, the compiled Vite assets and the
+# storage link. Nothing else - no source, no vendor/, no .env.
+COPY --from=runtime /var/www/html/public /var/www/html/public
+
+EXPOSE 80
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=6 \
+    CMD wget -q -O /dev/null http://127.0.0.1/up || exit 1
