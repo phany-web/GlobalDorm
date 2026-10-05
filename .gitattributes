@@ -13,3 +13,6 @@ docker/**            text eol=lf
 Dockerfile           text eol=lf
 docker-compose*.yml  text eol=lf
 .dockerignore        text eol=lf
+
+# Read by Render's Blueprint, which is happier with plain LF too.
+render.yaml text eol=lf
