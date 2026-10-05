@@ -287,6 +287,22 @@ which matters if the name was chosen because it was free.
 with exit code 2. The `.` belongs in **Build Context Dir**, under Advanced -
 Docker mode has no Build Command box at all.
 
+Once the language is right, the next failure is the path. With **Dockerfile Path**
+left at its default, Docker looks for `Dockerfile` at the top of the build
+context, and this repository has never had one there:
+
+```text
+==> Checking out commit e3afbde8 in branch main
+#1 [internal] load build definition from Dockerfile
+error: failed to solve: failed to read dockerfile: open Dockerfile: no such file or directory
+```
+
+Unlike the language, this one is editable - no need to recreate anything:
+**Settings → Dockerfile Path** = `docker/Dockerfile`, **Docker Build Context
+Directory** *(Advanced)* = `.`, then **Save changes**. The path is relative to the
+context, so it resolves to `docker/Dockerfile` while the context stays the
+repository root. A leading `./` is accepted either way.
+
 ### 2. Environment variables
 
 Render reads the image's environment at run time, so the variables below are all
