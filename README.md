@@ -266,6 +266,27 @@ The three easy-to-miss ones:
   as a shell command, which fails with
   `bash: line 1: .: filename argument required`.
 
+If a deploy already failed, the log names which of the three went wrong:
+
+```text
+==> Using Node.js version 24.21.0 (default)     <- Language is Node, not Docker
+==> Running build command '.'...                <- a '.' typed into Build Command
+bash: line 1: .: filename argument required
+==> Build failed
+```
+
+`Using Node.js version ...` means Render never opened `docker/Dockerfile`: the
+service is a *Node* one, and `backend/package.json` is what it found instead. An
+existing service has no Language field under **Settings**, so there is nothing to
+switch - **delete it** (Settings → Delete Web Service) and create it again with
+Language **Docker**. Deleting also hands back the `<name>.onrender.com` subdomain,
+which matters if the name was chosen because it was free.
+
+`Running build command '.'` is the second trap, readable on its own: a `.` in
+**Build Command** is executed as a shell script, and sourcing a directory fails
+with exit code 2. The `.` belongs in **Build Context Dir**, under Advanced -
+Docker mode has no Build Command box at all.
+
 ### 2. Environment variables
 
 Render reads the image's environment at run time, so the variables below are all
