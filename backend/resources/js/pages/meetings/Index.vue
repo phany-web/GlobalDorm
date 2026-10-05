@@ -34,7 +34,7 @@
     <AttendanceIdCard v-if="!isAdmin" />
 
     <AppErrorState v-if="error" :message="error" @retry="load" />
-    <div v-else-if="loading" class="card p-6"><AppSkeleton :rows="4" /></div>
+    <div v-else-if="loading" class="card p-4 sm:p-6"><AppSkeleton :rows="4" /></div>
 
     <template v-else-if="meetings.length">
       <div v-for="group in groups" :key="group.key" class="space-y-2">

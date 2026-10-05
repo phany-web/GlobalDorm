@@ -76,7 +76,11 @@ const columns = computed(() => [
 const fields = computed(() => [
   { key: 'full_name', label: t('auth.fullName'), required: true },
   { key: 'student_id', label: t('auth.studentId'), required: true },
-  { key: 'email', label: t('auth.email'), type: 'email' },
+  // The login account: without an email and a password the student cannot
+  // sign in, so the office sets both when it creates the account here.
+  { key: 'name', label: t('auth.accountName'), hint: t('auth.accountHint') },
+  { key: 'email', label: t('auth.email'), type: 'email', required: true },
+  { key: 'password', label: t('auth.password'), type: 'password', hint: t('auth.passwordHint') },
   { key: 'phone', label: t('auth.phone') },
   {
     key: 'gender',

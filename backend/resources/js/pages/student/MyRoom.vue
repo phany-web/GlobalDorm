@@ -3,7 +3,7 @@
     <AppErrorState v-if="error" :message="error" @retry="load" />
     <AppLoading v-else-if="loading" />
     <template v-else>
-      <div class="card p-5 bg-gradient-to-br from-indigo-600 to-violet-700 text-white border-0">
+      <div class="card p-4 sm:p-5 bg-gradient-to-br from-indigo-600 to-violet-700 text-white border-0">
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center"><AppIcon name="Home" :size="22" /></div>
           <div>

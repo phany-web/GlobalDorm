@@ -16,11 +16,11 @@
         <thead>
           <tr>
             <th>{{ $t('dashboard.name') }}</th>
-            <th>{{ $t('dashboard.studentId') }}</th>
-            <th>{{ $t('dashboard.age') }}</th>
+            <th class="hidden md:table-cell">{{ $t('dashboard.studentId') }}</th>
+            <th class="hidden lg:table-cell">{{ $t('dashboard.age') }}</th>
             <th>{{ $t('auth.gender') }}</th>
             <th>{{ $t('dashboard.room') }}</th>
-            <th>{{ $t('auth.vehiclePlate') }}</th>
+            <th class="hidden lg:table-cell">{{ $t('auth.vehiclePlate') }}</th>
             <th class="text-right">{{ $t('dashboard.unpaid') }}</th>
             <th>{{ $t('common.status') }}</th>
           </tr>
@@ -44,11 +44,11 @@
                 </div>
               </div>
             </td>
-            <td>{{ s.student_id }}</td>
-            <td>{{ s.age === null || s.age === undefined ? '-' : s.age }}</td>
+            <td class="hidden md:table-cell">{{ s.student_id }}</td>
+            <td class="hidden lg:table-cell">{{ s.age === null || s.age === undefined ? '-' : s.age }}</td>
             <td><AppBadge :label="$t('auth.' + s.gender, s.gender)" :tone="s.gender === 'female' ? 'violet' : 'blue'" /></td>
             <td>{{ roomLabel(s) }}</td>
-            <td>
+            <td class="hidden lg:table-cell">
               <span v-if="s.vehicle_plate" class="font-mono text-xs text-slate-600">{{ s.vehicle_plate }}</span>
               <span v-else class="text-slate-300">-</span>
             </td>

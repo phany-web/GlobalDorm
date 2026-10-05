@@ -15,6 +15,8 @@
         :disabled="disabled"
         :required="required"
         :autocomplete="autocomplete"
+        :step="step || undefined"
+        :min="min || undefined"
         :class="['input', sizeClass, icon ? 'pl-10' : '', password ? 'pr-11' : '', error ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/30' : '']"
         @input="$emit('update:modelValue', $event.target.value)"
         @blur="$emit('blur', $event)"
@@ -49,6 +51,9 @@ const props = defineProps({
   error: { type: String, default: '' },
   icon: { type: String, default: '' },
   size: { type: String, default: 'md' },
+  // A number field needs its own step, or the browser refuses 2.5 as invalid.
+  step: { type: String, default: '' },
+  min: { type: String, default: '' },
   autocomplete: { type: String, default: 'off' },
   required: Boolean,
   disabled: Boolean,

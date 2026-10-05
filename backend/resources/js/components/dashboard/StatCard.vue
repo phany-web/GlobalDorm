@@ -1,11 +1,11 @@
 <template>
-  <div class="card p-5 flex items-start gap-4">
-    <div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" :class="iconClass">
+  <div class="card p-4 sm:p-5 flex flex-col items-start gap-2.5 sm:flex-row sm:gap-4">
+    <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center flex-shrink-0" :class="iconClass">
       <slot name="icon"><AppIcon :name="icon" :size="20" /></slot>
     </div>
     <div class="min-w-0">
-      <p class="text-xs font-medium text-slate-400 uppercase tracking-wide">{{ label }}</p>
-      <p class="text-2xl font-bold text-slate-800 mt-0.5">{{ value }}</p>
+      <p class="text-[11px] font-medium uppercase tracking-wide text-slate-400 sm:text-xs">{{ label }}</p>
+      <p class="mt-0.5 truncate text-xl font-bold text-slate-800 sm:text-2xl">{{ value }}</p>
       <p v-if="hint" class="text-xs text-slate-400 mt-0.5">{{ hint }}</p>
     </div>
   </div>

@@ -2,7 +2,7 @@
   <div class="min-h-screen bg-slate-100 lg:flex">
     <aside class="hidden lg:flex w-64 bg-slate-900 text-slate-300 flex-col flex-shrink-0">
       <div class="flex items-center gap-2.5 px-5 h-16 border-b border-white/5">
-        <AppLogo />
+        <img :src="APP_LOGO" alt="DormPay" class="h-9 w-auto rounded-lg bg-white p-1" />
         <div><div class="font-bold text-white leading-tight">DormPay</div><div class="text-[10px] text-slate-500 uppercase tracking-widest">{{ $t('role.student') }}</div></div>
       </div>
       <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
@@ -27,15 +27,15 @@
     </aside>
 
     <div class="flex-1 flex flex-col min-w-0">
-      <header class="sticky top-0 z-20 h-16 bg-white border-b border-slate-200 px-4 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <AppLogo class="lg:hidden" />
-          <div>
-            <h1 class="text-base font-bold text-slate-800 leading-tight">{{ pageTitle }}</h1>
-            <p class="text-[11px] text-slate-400">{{ $t('layout.tagline') }}</p>
+      <header class="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <img :src="APP_LOGO" alt="DormPay" class="h-8 w-auto shrink-0 lg:hidden" />
+          <div class="min-w-0">
+            <h1 class="truncate text-[15px] font-bold leading-tight text-slate-800 sm:text-base">{{ pageTitle }}</h1>
+            <p class="truncate text-[11px] text-slate-400">{{ $t('layout.tagline') }}</p>
           </div>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex shrink-0 items-center gap-2">
           <router-link to="/student/notifications" class="relative w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
             <AppIcon name="Bell" :size="18" />
             <span v-if="unread > 0" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">{{ unread > 9 ? '9+' : unread }}</span>
@@ -52,9 +52,10 @@
     <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 safe-bottom lg:hidden">
       <div class="grid grid-cols-5">
         <router-link v-for="item in bottom" :key="item.to" :to="item.to"
-          class="flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition-colors"
+          class="flex min-h-[3.5rem] flex-col items-center justify-center gap-1 px-0.5 py-2 text-[10px] font-medium transition-colors"
           :class="isActive(item.to) ? 'text-indigo-600' : 'text-slate-400'">
-          <AppIcon :name="item.icon" :size="20" /> {{ $t(item.key, item.label) }}
+          <AppIcon :name="item.icon" :size="20" />
+          <span class="w-full truncate text-center leading-tight">{{ $t(item.key, item.label) }}</span>
         </router-link>
       </div>
     </nav>
@@ -65,10 +66,10 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppIcon from '../components/common/AppIcon.vue';
-import AppLogo from '../components/common/AppLogo.vue';
 import AppThemeToggle from '../components/common/AppThemeToggle.vue';
 import AppLocaleSwitch from '../components/common/AppLocaleSwitch.vue';
 import AppCurrencySwitch from '../components/common/AppCurrencySwitch.vue';
+import { APP_LOGO } from '../utils/constants';
 import { useAuthStore } from '../stores/auth';
 import { useNotificationStore } from '../stores/notification';
 import { studentMenu } from '../utils/nav';

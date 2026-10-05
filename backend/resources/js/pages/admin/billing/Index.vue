@@ -1,15 +1,17 @@
 <template>
   <div>
     <AppPageHeader title="Billing" subtitle="Invoices and outstanding balances">
-      <template #actions><AppButton to="/admin/billing/create"><AppIcon name="Plus" :size="16" /> Create Invoice</AppButton></template>
+      <template #actions>
+        <AppButton to="/admin/billing/create"><AppIcon name="Plus" :size="16" /> Create Invoice</AppButton>
+      </template>
     </AppPageHeader>
 
-    <div class="mb-4 flex flex-wrap gap-2">
-      <div class="relative flex-1 min-w-[200px] max-w-xs">
+    <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <div class="relative w-full sm:min-w-[200px] sm:max-w-xs">
         <AppIcon name="Search" :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
         <input v-model="search" class="input pl-9" placeholder="Search invoice or student..." />
       </div>
-      <select v-model="status" class="input max-w-[170px]">
+      <select v-model="status" class="input w-full sm:max-w-[170px]">
         <option value="">All statuses</option>
         <option v-for="s in statuses" :key="s" :value="s">{{ s }}</option>
       </select>

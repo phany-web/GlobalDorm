@@ -120,7 +120,7 @@
           </div>
 
           <div v-else class="flex items-end gap-2">
-            <button class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-700" :disabled="sending" :title="$t('chat.sendPhoto')" @click="imageInput && imageInput.click()">
+            <button class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-700" :disabled="sending" :title="$t('chat.sendPhoto')" @click="imageInput && imageInput.click()">
               <AppIcon name="Image" :size="16" />
             </button>
             <input ref="imageInput" type="file" accept="image/*" class="hidden" @change="sendImage" />
@@ -133,10 +133,10 @@
               @keydown.enter.exact.prevent="sendText"
             ></textarea>
 
-            <button class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-700" :disabled="sending" :title="$t('chat.recordVoice')" @click="startRecording">
+            <button class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-700" :disabled="sending" :title="$t('chat.recordVoice')" @click="startRecording">
               <AppIcon name="Microphone" :size="16" />
             </button>
-            <button class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white transition hover:bg-indigo-700 disabled:opacity-40" :disabled="sending || !draft.trim()" :title="$t('chat.send')" @click="sendText">
+            <button class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white transition hover:bg-indigo-700 disabled:opacity-40" :disabled="sending || !draft.trim()" :title="$t('chat.send')" @click="sendText">
               <AppIcon name="PaperPlane" :size="16" />
             </button>
           </div>

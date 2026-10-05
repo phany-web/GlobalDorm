@@ -1,5 +1,4 @@
-// `key` is looked up through i18n (see resources/js/i18n); `label` is the
-// English fallback and is also used as a stable identifier in some layouts.
+
 export const adminMenu = [
   { key: 'nav.dashboard', label: 'Dashboard', to: '/admin/dashboard', icon: 'LayoutDashboard' },
   { key: 'nav.chat', label: 'Chat', to: '/admin/chat', icon: 'Comments' },

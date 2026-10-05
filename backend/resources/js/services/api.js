@@ -13,8 +13,6 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (res) => {
-    // An HTML body with a 2xx status (a server error page, or a PHP notice
-    // prepended to the JSON) must never reach callers that expect an object.
     const contentType = (res.headers && res.headers['content-type']) || '';
     if (typeof res.data === 'string' && contentType.includes('text/html')) {
       return Promise.reject(new Error('The server returned HTML instead of JSON.'));

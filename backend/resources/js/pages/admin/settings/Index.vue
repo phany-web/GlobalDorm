@@ -16,14 +16,16 @@
       <AppCard title="Billing Settings">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <AppInput v-model="model.khr_exchange_rate" type="number" label="KHR Exchange Rate (per 1 USD)" hint="Default 4100 KHR" />
-          <AppInput v-model="model.electricity_rate" type="number" step="0.01" label="Electricity Rate (USD/unit)" />
-          <AppInput v-model="model.water_rate" type="number" step="0.01" label="Water Rate (USD)" />
-          <AppInput v-model="model.internet_fee" type="number" step="0.01" label="Internet Fee (USD)" />
-          <AppInput v-model="model.cleaning_fee" type="number" step="0.01" label="Cleaning Fee (USD)" />
+          <AppInput v-model="model.room_rate_solo" type="number" step="0.01" label="Room Rate - Private Room (USD)" hint="A room that holds one bed: its occupant pays this in full. One student alone in a shared room pays the shared rate instead" />
+          <AppInput v-model="model.room_rate_shared" type="number" step="0.01" label="Room Rate - Shared (USD per person)" hint="Per person in a shared room, including when only one of its beds is taken" />
+          <AppInput v-model="model.water_rate" type="number" step="0.01" label="Water Fee (USD per person)" />
+          <AppInput v-model="model.electricity_rate" type="number" step="0.01" label="Electricity Rate (USD/unit)" hint="Room reading x this rate, then split between the occupants" />
+          <AppInput v-model="model.internet_fee" type="number" step="0.01" label="Internet Fee (USD per person)" hint="Suggested price per person - the invoice page fills in the total for the room (this price × its occupants), and an invoice only charges it when the office types it in" />
+          <AppInput v-model="model.cleaning_fee" type="number" step="0.01" label="Cleaning Fee (USD per person)" hint="Suggested price per person - the invoice page fills in the total for the room (this price × its occupants), and an invoice only charges it when the office types it in" />
           <AppInput v-model="model.late_fee_per_day" type="number" step="0.01" label="Late Fee Per Day (USD)" />
         </div>
         <div class="mt-4 p-3 bg-indigo-50 rounded-xl text-sm text-indigo-700">
-          {{ $t('settings.preview') }}: $80.00 = {{ previewKhr }}
+          {{ $t('settings.preview') }}: {{ formatMoney(model.room_rate_solo) }} = {{ previewKhr }}
         </div>
       </AppCard>
 
@@ -70,14 +72,16 @@ const { setLocale } = useI18n();
 
 const model = reactive({
   dorm_name: 'DormPay Student Housing', currency: 'USD', khr_exchange_rate: 4100,
-  electricity_rate: 0.25, water_rate: 5, internet_fee: 10, cleaning_fee: 5, late_fee_per_day: 1,
+  room_rate_solo: 60, room_rate_shared: 10, electricity_rate: 0.25, water_rate: 2.5,
+  internet_fee: 10, cleaning_fee: 5, late_fee_per_day: 1,
   timezone: 'Asia/Phnom_Penh', language: 'en',
 });
 
 // Preview uses the rate currently typed in the form, not the saved one.
 const previewKhr = computed(() => {
   const rate = Number(model.khr_exchange_rate) || 4100;
-  return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.round(80 * rate)) + ' ៛';
+  const amount = Number(model.room_rate_solo) || 0;
+  return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.round(amount * rate)) + ' ៛';
 });
 
 async function load() {

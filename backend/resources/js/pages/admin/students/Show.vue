@@ -30,7 +30,7 @@
               <AppBadge :label="student.gender" :tone="student.gender === 'female' ? 'violet' : 'blue'" />
               <AppBadge v-if="approvalStatus" :label="approvalStatus" :tone="approvalTone" />
               <AppBadge v-if="isGoogle" label="Google" tone="sky" />
-              <AppBadge v-if="hasDiscount" :label="'Comprehensive ' + discountLabel" tone="green" />
+              <AppBadge v-if="hasDiscount" :label="'Comprehensive: ' + discountLabel" tone="green" />
             </div>
           </div>
         </div>
@@ -134,7 +134,8 @@
       </AppCard>
 
       <AppCard v-else-if="tab === 'billing'" :title="$t('nav.billing')" no-body>
-        <table class="table">
+        <div class="table-wrap">
+          <table class="table">
           <thead><tr><th>Invoice</th><th>Month</th><th>Total</th><th>Balance</th><th>Status</th></tr></thead>
           <tbody>
             <tr v-for="b in bills" :key="b.id">
@@ -145,12 +146,14 @@
               <td><AppBadge :label="b.status" :tone="b.status === 'paid' ? 'green' : b.status === 'unpaid' ? 'red' : 'amber'" /></td>
             </tr>
           </tbody>
-        </table>
+          </table>
+        </div>
         <AppEmptyState v-if="!bills.length" title="No invoices" />
       </AppCard>
 
       <AppCard v-else-if="tab === 'payments'" :title="$t('nav.payments')" no-body>
-        <table class="table">
+        <div class="table-wrap">
+          <table class="table">
           <thead><tr><th>Payment #</th><th>Date</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead>
           <tbody>
             <tr v-for="p in payments" :key="p.id">
@@ -161,12 +164,14 @@
               <td><AppBadge :label="p.status" :tone="p.status === 'completed' ? 'green' : 'amber'" /></td>
             </tr>
           </tbody>
-        </table>
+          </table>
+        </div>
         <AppEmptyState v-if="!payments.length" title="No payments" />
       </AppCard>
 
       <AppCard v-else-if="tab === 'maintenance'" :title="$t('nav.maintenance')" no-body>
-        <table class="table">
+        <div class="table-wrap">
+          <table class="table">
           <thead><tr><th>Title</th><th>Category</th><th>Priority</th><th>Status</th><th>Date</th></tr></thead>
           <tbody>
             <tr v-for="m in maintenance" :key="m.id">
@@ -177,7 +182,8 @@
               <td>{{ formatDate(m.created_at) }}</td>
             </tr>
           </tbody>
-        </table>
+          </table>
+        </div>
         <AppEmptyState v-if="!maintenance.length" title="No maintenance requests" />
       </AppCard>
 
@@ -213,6 +219,7 @@ import { paymentService } from '../../../services/paymentService';
 import { maintenanceService } from '../../../services/maintenanceService';
 import { documentService } from '../../../services/documentService';
 import { formatMoney, formatDate, initials, capitalize } from '../../../utils/format';
+import { discountLabel as discountText, hasDiscount as carriesDiscount } from '../../../utils/discount';
 import { t } from '../../../i18n';
 
 const route = useRoute();
@@ -239,17 +246,12 @@ const error = ref('');
 const avatar = computed(() => (student.value && student.value.user && student.value.user.photo) || '');
 const email = computed(() => (student.value && student.value.user && student.value.user.email) || '');
 const isGoogle = computed(() => !!(student.value && student.value.user && student.value.user.uses_google));
-// The comprehensive discount of this student: all costs, the arrears included,
-// on every invoice from now on. The room-wide and individual discounts last one
-// month and are set from the Create Invoice page, on the discount page itself.
-const hasDiscount = computed(() => {
-  const s = student.value || {};
-  return ['amount', 'percent'].includes(s.discount_type) && Number(s.discount_value || 0) > 0;
-});
-const discountLabel = computed(() => {
-  const s = student.value || {};
-  return s.discount_type === 'percent' ? Number(s.discount_value) + '% off' : formatMoney(s.discount_value) + ' off';
-});
+// The comprehensive discount of this student: the costs it was given on, and the
+// late fees and the arrears it also reaches, on every invoice from now on. The
+// room-wide and individual discounts last one month and are set from the Create
+// Invoice page, on the discount page itself.
+const hasDiscount = computed(() => carriesDiscount(student.value));
+const discountLabel = computed(() => discountText(student.value) || '');
 const approvalStatus = computed(() => (student.value && student.value.user && student.value.user.approval_status) || '');
 const approvalTone = computed(() => ({ approved: 'green', pending: 'amber', rejected: 'red' }[approvalStatus.value] || 'slate'));
 const age = computed(() => {

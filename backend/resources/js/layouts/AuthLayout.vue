@@ -12,15 +12,14 @@
       <AppLocaleSwitch />
     </div>
 
-    <div class="relative z-10 flex min-h-screen flex-col items-center px-4 py-8">
-      <!-- Compact centered box (fixed 400px, never fullscreen) -->
-      <div class="my-auto w-full max-w-[45%] min-w-[20rem]">
-        <div class="mb-4 flex items-center justify-center gap-2.5">
-          <AppLogo size="sm" />
-          <span class="text-base font-bold tracking-tight text-slate-800">DormPay</span>
+    <div class="relative z-10 flex min-h-screen flex-col items-center px-4 py-6 sm:py-8">
+      <!-- Full width on a phone, the same 45% box as before from sm up. -->
+      <div class="my-auto w-full min-w-0 max-w-full sm:min-w-[20rem] sm:max-w-[45%]">
+        <div class="mb-4 flex items-center justify-center">
+          <img :src="APP_LOGO" alt="DormPay" class="h-14 w-auto" />
         </div>
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-lg shadow-slate-900/[0.06]">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-lg shadow-slate-900/[0.06] sm:p-5">
           <router-view />
         </div>
 
@@ -33,9 +32,9 @@
 </template>
 
 <script setup>
-import AppLogo from '../components/common/AppLogo.vue';
 import AppThemeToggle from '../components/common/AppThemeToggle.vue';
 import AppLocaleSwitch from '../components/common/AppLocaleSwitch.vue';
+import { APP_LOGO } from '../utils/constants';
 
 const year = new Date().getFullYear();
 </script>

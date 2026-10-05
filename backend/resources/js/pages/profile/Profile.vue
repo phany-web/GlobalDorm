@@ -16,7 +16,7 @@
 
     <template v-else>
       <!-- identity -->
-      <div class="card p-5">
+      <div class="card p-4 sm:p-5">
         <div class="flex flex-wrap items-center gap-4">
           <AppAvatarUpload :name="form.name" :current="userPhoto" @change="(f) => (files.photo = f)" />
           <div class="min-w-0 flex-1">

@@ -1,17 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router';
 
-// One editable profile page, shared by every role.
 const ProfilePage = () => import('../pages/profile/Profile.vue');
 
-// One notifications page, shared by every role - the API is scoped to the
-// signed-in user, so admins, leaders and students all see their own.
 const NotificationsPage = () => import('../pages/Notifications.vue');
 
-// One chat page, shared by every role. Any role can message any other role.
 const ChatPage = () => import('../pages/Chat.vue');
 
-// Meetings + QR attendance, shared by every role (the API decides what each
-// person is allowed to see).
 const MeetingsIndex = () => import('../pages/meetings/Index.vue');
 const MeetingShow = () => import('../pages/meetings/Show.vue');
 
@@ -52,7 +46,6 @@ const studentPages = {
 };
 
 const routes = [
-  // ---- Guest / auth pages: wrapped in the centered AuthLayout card ----
   {
     path: '/',
     component: () => import('../layouts/AuthLayout.vue'),
@@ -61,7 +54,7 @@ const routes = [
       { path: 'login', name: 'login', component: () => import('../pages/auth/Login.vue'), meta: { guest: true } },
       { path: 'register', name: 'register', component: () => import('../pages/auth/Register.vue'), meta: { guest: true } },
       { path: 'forgot-password', name: 'forgot', component: () => import('../pages/auth/ForgotPassword.vue'), meta: { guest: true } },
-      // Landing spot for the "Continue with Google" OAuth redirect
+   
       { path: 'auth/google/callback', name: 'google-callback', component: () => import('../pages/auth/GoogleCallback.vue') },
     ],
   },
@@ -158,8 +151,6 @@ router.beforeEach((to) => {
   const role = localStorage.getItem('dormpay_role');
   const home = role === 'admin' ? '/admin/dashboard' : role === 'leader' ? '/leader/dashboard' : '/student/dashboard';
 
-  // Keep the destination when signing in is required, so scanning a meeting QR
-  // while logged out still lands on the check-in afterwards.
   if (to.meta.auth && !token) {
     localStorage.setItem('dormpay_redirect', to.fullPath);
     return '/login';

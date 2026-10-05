@@ -7,8 +7,9 @@
       </template>
     </AppPageHeader>
 
-    <div class="mb-4 flex flex-wrap items-center gap-2">
-      <div class="relative flex-1 min-w-[180px] max-w-xs">
+    <!-- Search + filters: stacked on a phone, one row from sm up -->
+    <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+      <div class="relative w-full sm:max-w-xs sm:flex-1 sm:min-w-[180px]">
         <AppIcon name="Search" :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
         <input v-model="search" class="input pl-9" :placeholder="$t('common.search')" />
       </div>
@@ -18,7 +19,58 @@
     <AppErrorState v-if="error" @retry="load" />
 
     <div v-else class="card overflow-hidden">
-      <div class="overflow-x-auto">
+      <!-- Phones: one card per row, so nothing has to be pushed sideways -->
+      <div v-if="paged.length && !loading" class="divide-y divide-slate-100 sm:hidden">
+        <div v-for="(row, i) in paged" :key="row.id != null ? row.id : i" class="p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="min-w-0 text-sm font-semibold text-slate-800">
+                <slot :name="'cell-' + columns[0].key" :row="row" :value="row[columns[0].key]">
+                  <span class="block truncate">{{ display(row, columns[0]) }}</span>
+                </slot>
+              </div>
+              <div v-if="columns[1]" class="mt-0.5 min-w-0 text-xs text-slate-400">
+                <slot :name="'cell-' + columns[1].key" :row="row" :value="row[columns[1].key]">
+                  <span class="block truncate">{{ display(row, columns[1]) }}</span>
+                </slot>
+              </div>
+            </div>
+            <span v-if="statusColumn" class="shrink-0">
+              <slot :name="'cell-' + statusColumn.key" :row="row" :value="row[statusColumn.key]">
+                <AppBadge :tone="badgeTone(row[statusColumn.key])" :label="String(row[statusColumn.key] || '-').replace('_', ' ')" />
+              </slot>
+            </span>
+          </div>
+
+          <dl v-if="detailColumns.length" class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
+            <div v-for="col in detailColumns" :key="col.key" class="min-w-0">
+              <dt class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{{ col.label }}</dt>
+              <dd class="min-w-0 text-[13px] text-slate-700 dark:text-slate-200">
+                <slot :name="'cell-' + col.key" :row="row" :value="row[col.key]">
+                  <span v-if="col.type === 'money'" class="block truncate font-semibold">{{ formatMoney(row[col.key]) }}</span>
+                  <span v-else-if="col.type === 'date'" class="block truncate">{{ formatDate(row[col.key]) }}</span>
+                  <span v-else class="block truncate">{{ display(row, col) }}</span>
+                </slot>
+              </dd>
+            </div>
+          </dl>
+
+          <div v-if="!readOnly" class="mt-3 flex gap-2">
+            <button v-if="hasShow" class="btn btn-secondary btn-sm flex-1" @click="$emit('show', row)">
+              <AppIcon name="Eye" :size="14" /> {{ $t('common.view', 'View') }}
+            </button>
+            <button class="btn btn-secondary btn-sm flex-1" @click="openEdit(row)">
+              <AppIcon name="Pencil" :size="14" /> {{ $t('common.edit') }}
+            </button>
+            <button class="btn btn-ghost btn-sm text-rose-600" :aria-label="$t('common.delete')" @click="askDelete(row)">
+              <AppIcon name="Trash2" :size="15" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tablet and up: the table, unchanged -->
+      <div class="table-wrap hidden sm:block">
         <table class="table">
           <thead>
             <tr>
@@ -47,7 +99,7 @@
       </div>
       <AppSkeleton v-if="loading" class="p-6" :rows="4" />
       <AppEmptyState v-else-if="!filtered.length" :title="$t('common.noData')" />
-      <div v-else class="px-5 pb-4">
+      <div v-else class="px-4 pb-4 sm:px-5">
         <AppPagination :page="page" :last-page="lastPage" :total="filtered.length" @update:page="page = $event" />
       </div>
     </div>
@@ -63,6 +115,7 @@
             </select>
             <textarea v-else-if="f.type === 'textarea'" v-model="form[f.key]" rows="3" class="input"></textarea>
             <input v-else v-model="form[f.key]" :type="f.type || 'text'" :step="f.step" class="input" />
+            <p v-if="f.hint" class="text-xs text-slate-400 mt-1.5">{{ f.hint }}</p>
           </div>
         </template>
         <p v-if="saveError" class="text-rose-600 text-sm sm:col-span-2">{{ saveError }}</p>
@@ -114,6 +167,9 @@ const props = defineProps({
   updateFn: { type: Function, default: null },
   deleteFn: { type: Function, default: null },
   searchKeys: { type: Array, default: () => [] },
+  // Optional extra predicate for a filter control the page renders in the
+  // `filters` slot (e.g. show only the women's rooms).
+  filterFn: { type: Function, default: null },
   readOnly: Boolean,
   hasShow: Boolean,
   perPage: { type: Number, default: 10 },
@@ -137,15 +193,23 @@ const form = reactive({});
 const formId = 'rm-' + Math.random().toString(36).slice(2, 8);
 
 const filtered = computed(() => {
+  const rows = props.filterFn ? items.value.filter(props.filterFn) : items.value;
   const query = search.value.trim();
-  if (!query) return items.value;
+  if (!query) return rows;
   // matchesText ignores case and separators, so a license plate is found
   // whether it is typed as "1A-2345", "1a 2345" or "1a2345".
-  return items.value.filter((row) => matchesAny(props.searchKeys.map((k) => getByPath(row, k)), query));
+  return rows.filter((row) => matchesAny(props.searchKeys.map((k) => getByPath(row, k)), query));
 });
+// Mobile cards: the first two columns become the title/subtitle, the badge
+// column sits at the top right, and the rest become label/value pairs.
+const statusColumn = computed(() => props.columns.find((col) => col.type === 'badge') || null);
+const detailColumns = computed(() => props.columns.slice(2).filter((col) => col !== statusColumn.value));
+
 const lastPage = computed(() => Math.max(1, Math.ceil(filtered.value.length / props.perPage)));
 const paged = computed(() => { const s = (page.value - 1) * props.perPage; return filtered.value.slice(s, s + props.perPage); });
 watch(search, () => (page.value = 1));
+// A filter that shortens the list must never leave the user on an empty page.
+watch(filtered, () => { if (page.value > lastPage.value) page.value = 1; });
 
 function getByPath(obj, path) { return path.split('.').reduce((o, k) => (o ? o[k] : null), obj); }
 function display(row, col) { const v = getByPath(row, col.key); return col.display ? col.display(v, row) : (v === null || v === undefined || v === '' ? '-' : v); }

@@ -1,11 +1,5 @@
 import { computed, ref } from 'vue';
 
-/**
- * Dark / light / system theme.
- *
- * Adds (or removes) the `dark` class on <html>; Tailwind is configured for
- * class based dark mode in resources/css/app.css.
- */
 
 const STORAGE_KEY = 'dormpay_theme';
 const MODES = ['light', 'dark', 'system'];

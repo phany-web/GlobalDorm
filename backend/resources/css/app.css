@@ -16,37 +16,97 @@
 }
 
 @layer base {
+  html {
+    /* Stops iOS from inflating text in landscape. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* Anchors and sticky headers line up with the rounded screen corners. */
+    scroll-behavior: smooth;
+  }
+
   body {
     @apply bg-slate-100 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-200;
     font-family: var(--font-sans);
+    /* Nothing should be able to push the page sideways on a phone. */
+    overflow-wrap: break-word;
   }
+
+  /* Photos never stick out of their card. */
+  img, video, canvas, svg { max-width: 100%; }
 
   /* Khmer renders a little tight at the same size as Latin. */
   :lang(km) body { line-height: 1.75; }
+
+  /* Tap targets: iOS wants 44px, Android 48dp. */
+  button, [role='button'], a { -webkit-tap-highlight-color: transparent; }
 }
 
 @layer components {
   .card { @apply bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm; }
-  .card-header { @apply px-5 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3; }
+  .card-header { @apply px-4 py-3.5 sm:px-5 sm:py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3; }
   .card-title { @apply text-sm font-semibold text-slate-800 dark:text-slate-100; }
-  .card-body { @apply p-5; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors px-4 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed; }
+  .card-body { @apply p-4 sm:p-5; }
+
+  /* Every button is at least 44px tall so it is easy to hit with a thumb. */
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors px-4 py-2.5 min-h-[2.75rem] disabled:opacity-50 disabled:cursor-not-allowed; }
   .btn-primary { @apply bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm; }
   .btn-secondary { @apply bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700; }
   .btn-danger { @apply bg-rose-600 text-white hover:bg-rose-700; }
   .btn-success { @apply bg-emerald-600 text-white hover:bg-emerald-700; }
   .btn-ghost { @apply text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60; }
-  .btn-sm { @apply px-3 py-1.5 text-xs rounded-lg; }
-  .btn-lg { @apply px-5 py-3 text-base rounded-xl; }
-  .input { @apply w-full px-3.5 py-2.5 border border-slate-300 dark:border-slate-600 rounded-xl text-sm bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 outline-none transition; }
+  .btn-sm { @apply px-3 py-1.5 text-xs rounded-lg min-h-[2.25rem]; }
+  .btn-lg { @apply px-5 py-3 text-base rounded-xl min-h-[3rem]; }
+
+  /* 16px on phones: anything smaller makes iOS zoom when the field is focused. */
+  .input { @apply w-full px-3.5 py-2.5 border border-slate-300 dark:border-slate-600 rounded-xl text-base sm:text-sm bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 outline-none transition min-h-[2.75rem]; }
   .label { @apply block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5; }
+
   .table { @apply w-full text-sm text-left border-collapse; }
   .table thead { @apply bg-slate-50 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400; }
-  .table th { @apply px-4 py-3 font-semibold text-[11px] uppercase tracking-wider; }
-  .table td { @apply px-4 py-3 border-t border-slate-100 dark:border-slate-700/70 align-middle; }
+  .table th { @apply px-3 sm:px-4 py-2.5 sm:py-3 font-semibold text-[11px] uppercase tracking-wider; }
+  .table td { @apply px-3 sm:px-4 py-2.5 sm:py-3 border-t border-slate-100 dark:border-slate-700/70 align-middle; }
   .table tbody tr:hover { @apply bg-slate-50 dark:bg-slate-700/30; }
+
+  /* A table that is allowed to scroll sideways on a narrow screen. */
+  .table-wrap { @apply w-full overflow-x-auto; -webkit-overflow-scrolling: touch; }
+
   .badge { @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize whitespace-nowrap; }
-  .nav-link { @apply flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-medium transition-colors; }
+  .nav-link { @apply flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-medium transition-colors min-h-[2.75rem]; }
+
+  /* -------------------------------------------------------------------------
+     Ticks (checkboxes)
+     -------------------------------------------------------------------------
+     The box is drawn by hand, so the whole tile can light up when it is on:
+     the native input stays in the markup - screen readers and the keyboard
+     carry on working - but it is hidden and the tile is the target, big enough
+     for a thumb. The state is given as a class (`tick-on`, `tick-box-on`), not
+     read back with :has(), so the box looks the same in older browsers too.
+  ------------------------------------------------------------------------- */
+  .tick { @apply flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 transition-colors select-none hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/40 dark:hover:border-slate-600 dark:hover:bg-slate-800; }
+  .tick-on { @apply border-indigo-300 bg-indigo-50 dark:border-indigo-500/40 dark:bg-indigo-500/10; }
+  .tick-off { @apply cursor-not-allowed border-slate-200 bg-white opacity-40 dark:border-slate-700 dark:bg-slate-900/40; }
+  .tick-off:hover { @apply border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900/40; }
+  .tick input, .tick-flat input { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .tick input:focus-visible ~ .tick-box, .tick-flat input:focus-visible ~ .tick-box, input:focus-visible + .tick-box { box-shadow: 0 0 0 3px rgb(99 102 241 / 0.35); }
+  .tick-box { @apply mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border-2 border-slate-300 bg-white text-white transition-colors dark:border-slate-600 dark:bg-slate-800; }
+  .tick-box-lg { @apply mt-0 h-5 w-5 rounded-lg; }
+  .tick-box-on { @apply border-indigo-600 bg-indigo-600 dark:border-indigo-500 dark:bg-indigo-600; }
+  .tick-off .tick-box { @apply border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800; }
+  .tick-box svg { opacity: 0; transform: scale(.5); transition: opacity 120ms ease, transform 120ms ease; }
+  .tick-box-on svg { opacity: 1; transform: scale(1); }
+  .tick-title { @apply text-xs font-semibold text-slate-700 dark:text-slate-200; }
+  .tick-on .tick-title { @apply text-indigo-800 dark:text-indigo-200; }
+  .tick-hint { @apply mt-0.5 block text-[11px] leading-relaxed text-slate-400; }
+  /* The very same tick, sitting in a row of a table rather than on a card of
+     its own: no border, no padding, no card - it lines up with the figure
+     beside it, which is how a discount is given cost by cost. */
+  .tick-flat { @apply flex cursor-pointer items-center gap-2.5 rounded-lg select-none; }
+  .tick-flat .tick-box { @apply mt-0; }
+  .tick-flat .tick-title { @apply text-xs font-medium text-slate-600 dark:text-slate-300; }
+  .tick-flat:hover .tick-title { @apply text-slate-800 dark:text-slate-100; }
+  .tick-flat-on .tick-title { @apply font-semibold text-indigo-800 dark:text-indigo-200; }
+  .tick-flat input:disabled ~ .tick-title { @apply text-slate-300 dark:text-slate-600; }
+
 }
 
 @layer utilities {

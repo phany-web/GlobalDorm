@@ -1,7 +1,7 @@
 <template>
   <div>
     <AppPageHeader title="My Beds" subtitle="Bed availability on your floors" />
-    <div class="grid grid-cols-3 gap-3 mb-5">
+    <div class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
       <StatCard label="Total" :value="beds.length" icon="BedDouble" tone="indigo" />
       <StatCard label="Occupied" :value="counts.occupied" icon="CircleXmark" tone="rose" />
       <StatCard label="Available" :value="counts.available" icon="CircleCheck" tone="emerald" />

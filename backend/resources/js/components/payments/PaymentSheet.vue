@@ -1,28 +1,28 @@
 <template>
   <AppModal
     :model-value="modelValue"
-    :title="$t('dashboard.cardMakePayment')"
+    :title="billPeriod || $t('pay.invoice')"
+    size="lg"
     @update:model-value="onToggle"
   >
     <div class="space-y-5">
-      <!-- Merchant logo (PayWay section 6: at least 40px high) -->
-      <img v-if="merchantLogo" :src="merchantLogo" alt="" class="mx-auto h-10 w-auto" />
-
-      <!-- Progress rail -->
-      <div v-if="step < 4">
-        <div class="flex items-center gap-1.5">
-          <div
-            v-for="(label, i) in stepLabels"
-            :key="label"
-            class="h-1.5 flex-1 rounded-full transition-colors"
-            :class="i + 1 <= step ? 'bg-indigo-600' : 'bg-slate-200 dark:bg-slate-700'"
-          ></div>
+      <!-- The payment itself, in the steps this sheet has always used. -->
+      <section class="space-y-5 rounded-2xl border border-slate-200 p-4 sm:p-5 dark:border-slate-700">
+        <!-- Progress rail -->
+        <div v-if="step < 4">
+          <div class="flex items-center gap-1.5">
+            <div
+              v-for="(label, i) in stepLabels"
+              :key="label"
+              class="h-1.5 flex-1 rounded-full transition-colors"
+              :class="i + 1 <= step ? 'bg-indigo-600' : 'bg-slate-200 dark:bg-slate-700'"
+            ></div>
+          </div>
+          <div class="mt-2 flex items-center justify-between gap-3">
+            <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ stepLabels[step - 1] }}</p>
+            <p class="text-[11px] text-slate-400">{{ stepOf }}</p>
+          </div>
         </div>
-        <div class="mt-2 flex items-center justify-between gap-3">
-          <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ stepLabels[step - 1] }}</p>
-          <p class="text-[11px] text-slate-400">{{ stepOf }}</p>
-        </div>
-      </div>
 
       <!-- Step 1 - amount -->
       <template v-if="step === 1">
@@ -189,34 +189,19 @@
         <p v-if="payError" class="text-sm text-rose-600">{{ payError }}</p>
       </template>
 
-      <!-- Step 4 - done -->
+      <!-- Step 4 - done. The success is announced with a toast, so the step
+           itself shows only the receipt, printed the way the office's own
+           invoice is: the letterhead, the student it is billed to, the month's
+           charges cost by cost, and the balance left to pay. -->
       <template v-else>
-        <div class="flex flex-col items-center py-1 text-center">
-          <img v-if="merchantLogo" :src="merchantLogo" alt="" class="mb-3 h-10 w-auto" />
-          <div class="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
-            <AppIcon name="CircleCheck" :size="34" />
-          </div>
-          <h3 class="mt-3 text-lg font-bold text-slate-800 dark:text-slate-100">{{ $t('dashboard.paymentSuccessful') }}</h3>
-          <p class="mt-1 text-sm text-slate-400">{{ $t('pay.successHint') }}</p>
-          <p class="mt-4 text-3xl font-bold text-emerald-600 dark:text-emerald-400">{{ formatMoney(result.amount, 'USD') }}</p>
-          <p class="text-xs text-slate-400">{{ formatMoney(usdToKhr(result.amount), 'KHR') }}</p>
-        </div>
-
-        <dl class="divide-y divide-slate-100 rounded-2xl border border-slate-100 text-sm dark:divide-slate-700 dark:border-slate-700">
-          <div class="flex items-center justify-between gap-3 px-4 py-3">
-            <dt class="text-slate-400">{{ $t('pay.paymentNo') }}</dt>
-            <dd class="truncate font-mono text-xs">{{ result.payment_number || '-' }}</dd>
-          </div>
-          <div class="flex items-center justify-between gap-3 px-4 py-3">
-            <dt class="text-slate-400">{{ $t('pay.date') }}</dt>
-            <dd class="font-medium">{{ formatDateTime(result.paid_at || result.created_at) }}</dd>
-          </div>
-          <div class="flex items-center justify-between gap-3 px-4 py-3">
-            <dt class="text-slate-400">{{ $t('pay.newBalance') }}</dt>
-            <dd class="font-semibold">{{ formatIn(newBalanceUsd, payCurrency) }}</dd>
-          </div>
-        </dl>
+        <InvoiceDocument
+          :bill="receipt || bill"
+          :student="student"
+          :student-name="studentName"
+          :dorm-name="dormName"
+        />
       </template>
+      </section>
     </div>
 
     <template #footer>
@@ -271,19 +256,25 @@ import AppInput from '../ui/AppInput.vue';
 import AppIcon from '../common/AppIcon.vue';
 import PayWayAccepted from './PayWayAccepted.vue';
 import PaymentQrModal from './PaymentQrModal.vue';
+import InvoiceDocument from './InvoiceDocument.vue';
 import { paymentService } from '../../services/paymentService';
+import { dashboardService } from '../../services/dashboardService';
 import { settingService } from '../../services/settingService';
 import { useToast } from '../../composables/useToast';
 import { apiError } from '../../services/api';
-import { PAYMENT_METHODS, PAYMENT_QR, PAYWAY_BRANDS, PAYWAY_COLOURS, PAYWAY_MERCHANT_LOGO } from '../../utils/constants';
+import { PAYMENT_METHODS, PAYMENT_QR, PAYWAY_BRANDS, PAYWAY_COLOURS } from '../../utils/constants';
 import { useCurrency } from '../../composables/useCurrency';
 import { useI18n } from '../../i18n';
-import { formatDate, formatDateTime, formatIn, formatMoney, khrToUsd, usdToKhr } from '../../utils/format';
+import { formatDate, formatIn, formatMoney, khrToUsd, usdToKhr } from '../../utils/format';
 
 const props = defineProps({
   modelValue: Boolean,
   bill: { type: Object, default: null },
   studentName: { type: String, default: '' },
+  // The student with their room and dorm, so the invoice can print its
+  // letterhead and the "bill to" block. The pages that open the sheet already
+  // hold it; when it is not passed the sheet fetches its own.
+  student: { type: Object, default: null },
 });
 const emit = defineEmits(['update:modelValue', 'paid']);
 
@@ -308,7 +299,8 @@ const paying = ref(false);
 const amount = ref(0);
 const amountError = ref('');
 const payError = ref('');
-const result = ref({});
+// The bill exactly as it was when the payment was made - see snapshotReceipt().
+const receipt = ref(null);
 const pay = reactive({ method: 'aba', reference: '' });
 
 const payCurrency = computed(() => currency.value);
@@ -320,7 +312,6 @@ const maxAmount = computed(() => (currency.value === 'KHR' ? usdToKhr(maxUsd.val
 
 const amountNumber = computed(() => Number(amount.value) || 0);
 const amountUsd = computed(() => (currency.value === 'KHR' ? khrToUsd(amountNumber.value) : amountNumber.value));
-const newBalanceUsd = computed(() => Math.max(0, maxUsd.value - amountUsd.value));
 
 const billPeriod = computed(() => {
   const b = props.bill || {};
@@ -340,7 +331,6 @@ const brandLogo = (method) => (brandOf(method) || {}).logo || '';
 const brandBadge = (method) => (brandOf(method) || {}).badge || '';
 const brandColour = (method) => PAYWAY_COLOURS[(brandOf(method) || {}).colour] || '';
 const brandAccent = (method) => PAYWAY_COLOURS[(brandOf(method) || {}).accent] || '';
-const merchantLogo = PAYWAY_MERCHANT_LOGO;
 
 // Methods that are paid by scanning show their own QR code - see utils/constants.js.
 const qr = computed(() => PAYMENT_QR[pay.method] || null);
@@ -351,18 +341,46 @@ const showQr = ref(false);
 const khqr = ref(null);
 const khqrLoading = ref(false);
 const khqrError = ref('');
-const dormName = ref('');
+// The dorm the invoice is addressed from: the student's own room when the
+// sheet has it, and the admin settings otherwise.
+const studentRef = ref(null);
+const dormSetting = ref('');
+const student = computed(() => props.student || studentRef.value);
+const dorm = computed(() => {
+  const s = student.value;
+  const room = s && s.bed && s.bed.room;
+  const floor = room && room.floor;
+  const building = floor && floor.building;
+  return (building && building.dorm) || null;
+});
+const dormName = computed(() => (dorm.value && dorm.value.name) || dormSetting.value || 'DormPay Student Housing');
 const qrAccountName = computed(() => (qr.value && qr.value.accountName) || dormName.value);
 // The templates substitute placeholders with .replace(), never by interpolation.
 const qrHint = computed(() => t('pay.qrHint').replace('{method}', t('method.' + pay.method)));
 const qrNextHint = computed(() => t('pay.qrNextHint').replace('{method}', t('method.' + pay.method)));
+
+/**
+ * The bill as it stood the moment the payment was made, so the receipt prints
+ * the invoice that was actually paid. The page behind reloads as soon as the
+ * payment is booked and `current_bill` only holds unpaid bills, so without this
+ * the receipt would jump to the next bill along (or go blank) on the last
+ * payment. It carries the balance forward, so the receipt shows what is still
+ * owed once the money is taken off.
+ */
+function snapshotReceipt(paidUsd) {
+  const b = props.bill;
+  if (!b) return null;
+  const paid = Number(paidUsd) > 0 ? Number(paidUsd) : amountUsd.value;
+  const remaining = Math.max(0, parseFloat(b.remaining_balance || 0) - paid);
+  return { ...b, remaining_balance: remaining };
+}
 
 function start() {
   step.value = 1;
   paying.value = false;
   amountError.value = '';
   payError.value = '';
-  result.value = {};
+  receipt.value = null;
   showQr.value = false;
   khqr.value = null;
   khqrError.value = '';
@@ -370,7 +388,30 @@ function start() {
   pay.method = 'aba';
   pay.reference = '';
   amount.value = maxAmount.value;
+  loadStudent();
   loadDormName();
+}
+
+/** The student's room and dorm, for the invoice's letterhead and "bill to". */
+async function loadStudent() {
+  if (props.student || studentRef.value) return;
+  try {
+    const { data } = await dashboardService.student();
+    studentRef.value = (data && data.student) || null;
+  } catch (e) {
+    studentRef.value = null;
+  }
+}
+
+/** The dorm name from the admin settings - the fallback for the letterhead. */
+async function loadDormName() {
+  if (dormSetting.value) return;
+  try {
+    const { data } = await settingService.appSettings();
+    dormSetting.value = (data && data.dorm_name) || '';
+  } catch (e) {
+    dormSetting.value = '';
+  }
 }
 
 function nextFromAmount() {
@@ -425,8 +466,8 @@ function goReview() {
 /** Bakong confirmed the money arrived; the backend has already booked it. */
 function onQrPaid(payment) {
   showQr.value = false;
-  result.value = payment || {};
   step.value = 4;
+  receipt.value = snapshotReceipt(payment && payment.amount);
   toast.success(t('dashboard.paymentSuccessful'));
   emit('paid', payment);
 }
@@ -448,8 +489,8 @@ async function submit() {
     if (currency.value === 'KHR') payload.exchange_rate = rate.value;
 
     const { data } = await paymentService.create(payload);
-    result.value = data || {};
     step.value = 4;
+    receipt.value = snapshotReceipt(data && data.amount);
     toast.success(t('dashboard.paymentSuccessful'));
     emit('paid', data);
   } catch (e) {

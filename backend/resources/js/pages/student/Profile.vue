@@ -3,7 +3,7 @@
     <AppErrorState v-if="error" :message="error" @retry="load" />
     <AppLoading v-else-if="loading" />
     <template v-else-if="student">
-      <div class="card p-5 text-center">
+      <div class="card p-4 sm:p-5 text-center">
         <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center text-xl font-bold mx-auto">{{ initials(student.full_name) }}</div>
         <h2 class="text-lg font-bold text-slate-800 mt-3">{{ student.full_name }}</h2>
         <p class="text-sm text-slate-400">{{ student.student_id }}</p>

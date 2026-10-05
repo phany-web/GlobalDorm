@@ -2,12 +2,12 @@
   <div class="space-y-4">
     <AppErrorState v-if="error" :message="error" @retry="load" />
     <div v-else-if="loading" class="space-y-4">
-      <div class="card p-5"><AppSkeleton :rows="2" /></div>
-      <div class="card p-5"><AppSkeleton :rows="3" /></div>
+      <div class="card p-4 sm:p-5"><AppSkeleton :rows="2" /></div>
+      <div class="card p-4 sm:p-5"><AppSkeleton :rows="3" /></div>
     </div>
 
     <template v-else>
-      <div class="card p-5 bg-gradient-to-br from-indigo-600 to-violet-700 text-white border-0">
+      <div class="card p-4 sm:p-5 bg-gradient-to-br from-indigo-600 to-violet-700 text-white border-0">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-indigo-200 text-xs font-semibold uppercase tracking-wider">{{ greetingLabel }}</p>
@@ -21,17 +21,22 @@
         </div>
       </div>
 
-      <div class="card p-5 text-center">
+      <div class="card p-4 sm:p-5 text-center">
         <div class="flex items-center justify-between">
           <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ $t('profile.balance') }}</p>
           <AppCurrencySwitch />
         </div>
-        <p class="mt-1 text-3xl font-bold text-slate-800">{{ formatMoney(balance) }}</p>
+        <p class="mt-1 text-2xl font-bold sm:text-3xl text-slate-800 dark:text-slate-100">{{ formatMoney(balance) }}</p>
         <p class="text-sm text-slate-400">{{ formatAlternate(balance) }}</p>
-        <AppButton class="mt-4 w-full" size="lg" :disabled="balance <= 0" @click="openPay">
+        <p v-if="currentBill" class="mt-1 text-xs text-slate-400">{{ $t('dashboard.dueLabel') }} {{ formatDate(currentBill.due_date) }}</p>
+        <AppButton
+          class="mt-4 w-full bg-gradient-to-r from-indigo-600 to-violet-600 shadow-lg shadow-indigo-500/25 hover:from-indigo-700 hover:to-violet-700"
+          size="lg"
+          :disabled="balance <= 0"
+          @click="openPay"
+        >
           <AppIcon name="CreditCard" :size="18" /> {{ balance > 0 ? $t('dashboard.payNow') : $t('dashboard.allPaid') }}
         </AppButton>
-        <p v-if="currentBill" class="text-xs text-slate-400 mt-2">{{ $t('dashboard.dueLabel') }} {{ formatDate(currentBill.due_date) }}</p>
       </div>
 
       <div class="grid grid-cols-3 gap-3">
@@ -43,7 +48,23 @@
 
       <AppCard v-if="currentBill" :title="$t('dashboard.cardCurrentBill')">
         <div class="divide-y divide-slate-100 -mt-1">
-          <div v-for="row in billItems" :key="row.label" class="flex justify-between py-2 text-sm"><span class="text-slate-500">{{ row.label }}</span><span class="font-medium">{{ row.negative ? '-' : '' }}{{ formatMoney(row.value) }}</span></div>
+          <!-- Cost by cost: what each cost came to, and what came off it -->
+          <div v-for="row in billItems.rows" :key="row.key" class="py-2 text-sm">
+            <div class="flex justify-between">
+              <span class="text-slate-500">{{ row.label }}</span>
+              <span class="font-medium">{{ formatMoney(row.amount) }}</span>
+            </div>
+            <div v-if="row.off > 0" class="flex justify-between text-xs">
+              <span class="text-slate-400">{{ $t('dashboard.discount') }}</span>
+              <span class="font-medium text-emerald-600">- {{ formatMoney(row.off) }}</span>
+            </div>
+          </div>
+          <!-- An invoice written before the discounts were kept apart carries the
+               whole of it in one figure -->
+          <div v-if="billItems.whole" class="flex justify-between py-2 text-sm">
+            <span class="text-slate-500">{{ $t('dashboard.discounts') }}</span>
+            <span class="font-medium text-emerald-600">- {{ formatMoney(currentBill.discounts) }}</span>
+          </div>
           <div class="flex justify-between py-2.5 font-bold"><span>{{ $t('dashboard.totalDue') }}</span><span>{{ formatMoney(currentBill.total_due) }}</span></div>
         </div>
       </AppCard>
@@ -65,64 +86,32 @@
       </AppCard>
     </template>
 
-    <AppModal v-model="showPay" :title="$t('dashboard.cardMakePayment')">
-      <div class="space-y-4">
-        <div class="p-3 bg-slate-50 rounded-xl text-center">
-          <div class="text-xs text-slate-400">{{ $t('dashboard.remainingBalance') }}</div>
-          <div class="text-xl font-bold">{{ formatIn(balance, pay.currency) }}</div>
-          <div class="text-xs text-slate-400">{{ formatIn(balance, pay.currency === 'KHR' ? 'USD' : 'KHR') }}</div>
-        </div>
-        <AppInput v-model="pay.amount" type="number" step="0.01" :label="$t('dashboard.amountLabel') + ' (' + pay.currency + ')'" />
-        <AppSelect v-model="pay.currency" :label="$t('common.currency')" :options="currencies" />
-        <AppSelect v-model="pay.payment_method" :label="$t('dashboard.paymentMethod')" :options="methods" />
-        <AppInput v-model="pay.reference_number" :label="$t('dashboard.referenceNumber')" />
-        <p v-if="payError" class="text-sm text-rose-600">{{ payError }}</p>
-      </div>
-      <template #footer>
-        <AppButton variant="secondary" @click="showPay = false">{{ $t('common.cancel') }}</AppButton>
-        <AppButton :loading="paying" @click="submitPay">{{ $t('dashboard.confirmPayment') }}</AppButton>
-      </template>
-    </AppModal>
+    <PaymentSheet v-model="showPay" :bill="currentBill" :student="data.student" :student-name="studentName" @paid="load" />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import AppCard from '../../components/ui/AppCard.vue';
 import AppButton from '../../components/ui/AppButton.vue';
-import AppInput from '../../components/ui/AppInput.vue';
-import AppSelect from '../../components/ui/AppSelect.vue';
-import AppModal from '../../components/modals/AppModal.vue';
 import AppSkeleton from '../../components/ui/AppSkeleton.vue';
 import AppErrorState from '../../components/ui/AppErrorState.vue';
 import AppIcon from '../../components/common/AppIcon.vue';
 import AppCurrencySwitch from '../../components/common/AppCurrencySwitch.vue';
+import PaymentSheet from '../../components/payments/PaymentSheet.vue';
 import { dashboardService } from '../../services/dashboardService';
-import { paymentService } from '../../services/paymentService';
 import { useAuthStore } from '../../stores/auth';
-import { useToast } from '../../composables/useToast';
 import { apiError } from '../../services/api';
-import { formatMoney, formatAlternate, formatIn, formatDate, timeAgo, initials, usdToKhr } from '../../utils/format';
-import { PAYMENT_METHODS } from '../../utils/constants';
-import { useCurrency } from '../../composables/useCurrency';
+import { formatMoney, formatAlternate, formatDate, timeAgo, initials } from '../../utils/format';
+import { invoiceLines, itemI18nKey } from '../../utils/discount';
 import { useI18n } from '../../i18n';
 
 const { t } = useI18n();
 const auth = useAuthStore();
-const toast = useToast();
 const loading = ref(true);
 const error = ref('');
 const data = ref({});
 const showPay = ref(false);
-const paying = ref(false);
-const payError = ref('');
-const pay = reactive({ amount: 0, currency: 'USD', payment_method: 'aba', reference_number: '' });
-const currencies = computed(() => [
-  { value: 'USD', label: t('currency.usd') },
-  { value: 'KHR', label: t('currency.khr') },
-]);
-const methods = PAYMENT_METHODS;
-const { currency, rate } = useCurrency();
 
 const greetingLabel = computed(() => {
   const h = new Date().getHours();
@@ -146,19 +135,12 @@ const roomLabel = computed(() => {
     t('profile.bed') + ' ' + s.bed.bed_number,
   ].filter(Boolean).join(' - ');
 });
-const billItems = computed(() => {
-  const b = currentBill.value || {};
-  return [
-    { label: t('dashboard.rent'), value: b.monthly_rent },
-    { label: t('dashboard.electricity'), value: b.electricity },
-    { label: t('dashboard.water'), value: b.water },
-    { label: t('dashboard.internet'), value: b.internet },
-    { label: t('dashboard.cleaningFee'), value: b.cleaning_fee },
-    { label: t('dashboard.otherCharges'), value: b.other_charges },
-    { label: t('dashboard.lateFees'), value: b.late_fees },
-    { label: t('dashboard.discounts'), value: b.discounts, negative: true },
-  ].filter((r) => parseFloat(r.value || 0) > 0);
-});
+const billItems = computed(() => invoiceLines(currentBill.value, (key) => {
+  // The cost in this page's own words, and the API's label of it when this page
+  // has no translation for that cost.
+  const name = itemI18nKey(key);
+  return name ? t(name) : '';
+}));
 const tiles = [
   { to: '/student/payments', key: 'nav.payments', label: 'Payments', icon: 'CreditCard' },
   { to: '/student/room', key: 'nav.myRoom', label: 'My Room', icon: 'Home' },
@@ -169,36 +151,9 @@ const tiles = [
 ];
 
 function openPay() {
-  payError.value = '';
-  // default the payment to whatever the student is currently viewing in
-  pay.currency = currency.value;
-  pay.amount = currency.value === 'KHR' ? usdToKhr(balance.value) : balance.value;
   showPay.value = true;
 }
 
-// Switching the payment currency re-fills the amount in that currency.
-watch(() => pay.currency, (next) => {
-  pay.amount = next === 'KHR' ? usdToKhr(balance.value) : balance.value;
-});
-
-async function submitPay() {
-  if (!pay.amount || pay.amount <= 0) { payError.value = t('dashboard.errAmount'); return; }
-  paying.value = true; payError.value = '';
-  try {
-    const payload = {
-      bill_id: currentBill.value.id,
-      amount: pay.amount,
-      currency: pay.currency,
-      payment_method: pay.payment_method,
-      reference_number: pay.reference_number || undefined,
-    };
-    // A KHR amount is converted to USD for storage using the exchange rate.
-    if (pay.currency === 'KHR') payload.exchange_rate = rate.value;
-
-    await paymentService.create(payload);
-    toast.success(t('dashboard.paymentSuccessful')); showPay.value = false; await load();
-  } catch (e) { payError.value = apiError(e, t('dashboard.errPaymentFailed')); } finally { paying.value = false; }
-}
 async function load() {
   loading.value = true; error.value = '';
   try { const r = await dashboardService.student(); data.value = r.data; }

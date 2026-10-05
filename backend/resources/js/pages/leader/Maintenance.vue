@@ -1,9 +1,9 @@
 <template>
   <div>
     <AppPageHeader title="Maintenance" subtitle="Requests from your students" />
-    <div class="mb-4 flex flex-wrap gap-2">
-      <div class="relative flex-1 min-w-[200px] max-w-xs"><AppIcon name="Search" :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="search" class="input pl-9" placeholder="Search requests..." /></div>
-      <select v-model="status" class="input max-w-[160px]"><option value="">All statuses</option><option v-for="s in statuses" :key="s" :value="s">{{ s.replace('_', ' ') }}</option></select>
+    <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <div class="relative w-full sm:min-w-[200px] sm:max-w-xs"><AppIcon name="Search" :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input v-model="search" class="input pl-9" placeholder="Search requests..." /></div>
+      <select v-model="status" class="input w-full sm:max-w-[160px]"><option value="">All statuses</option><option v-for="s in statuses" :key="s" :value="s">{{ s.replace('_', ' ') }}</option></select>
     </div>
     <AppErrorState v-if="error" @retry="load" />
     <div v-else class="card overflow-hidden">

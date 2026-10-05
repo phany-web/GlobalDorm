@@ -18,7 +18,7 @@
     </div>
 
     <AppErrorState v-if="error" :message="error" @retry="load" />
-    <div v-else-if="loading" class="card p-6"><AppSkeleton :rows="5" /></div>
+    <div v-else-if="loading" class="card p-4 sm:p-6"><AppSkeleton :rows="5" /></div>
 
     <template v-else-if="meeting">
       <!-- The window is decided by the clock: On time, Late, then closed. -->
@@ -137,7 +137,7 @@
         <AppCard :title="$t('meetings.register')" no-body>
           <template #actions>
             <div class="flex flex-wrap items-center gap-2">
-              <select v-model="rosterFilter" class="input max-w-[140px] py-1.5 text-xs">
+              <select v-model="rosterFilter" class="input w-full py-1.5 text-xs sm:max-w-[140px]">
                 <option value="">{{ $t('meetings.allStatuses') }}</option>
                 <option v-for="s in statuses" :key="s" :value="s">{{ $t('meetings.attendance.' + s) }}</option>
               </select>

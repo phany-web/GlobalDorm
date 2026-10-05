@@ -4,12 +4,12 @@
       <template #actions><AppButton variant="secondary" @click="load"><AppIcon name="RefreshCw" :size="15" /> Refresh</AppButton></template>
     </AppPageHeader>
 
-    <div class="mb-4 flex flex-wrap gap-2">
-      <div class="relative flex-1 min-w-[200px] max-w-xs">
+    <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <div class="relative w-full sm:min-w-[200px] sm:max-w-xs">
         <AppIcon name="Search" :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
         <input v-model="search" class="input pl-9" placeholder="Search payments..." />
       </div>
-      <select v-model="method" class="input max-w-[170px]"><option value="">All methods</option><option v-for="m in methods" :key="m" :value="m">{{ m }}</option></select>
+      <select v-model="method" class="input w-full sm:max-w-[170px]"><option value="">All methods</option><option v-for="m in methods" :key="m" :value="m">{{ m }}</option></select>
     </div>
 
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-5">

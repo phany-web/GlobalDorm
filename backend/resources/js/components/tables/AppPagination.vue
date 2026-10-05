@@ -1,9 +1,9 @@
 <template>
-  <div v-if="lastPage > 1" class="flex items-center justify-between gap-3 pt-4">
-    <p class="text-xs text-slate-400">Page {{ page }} of {{ lastPage }} ({{ total }} total)</p>
-    <div class="flex items-center gap-1">
-      <button class="btn btn-secondary btn-sm" :disabled="page <= 1" @click="$emit('update:page', page - 1)">Prev</button>
-      <button class="btn btn-secondary btn-sm" :disabled="page >= lastPage" @click="$emit('update:page', page + 1)">Next</button>
+  <div v-if="lastPage > 1" class="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-center text-xs text-slate-400 sm:text-left">Page {{ page }} of {{ lastPage }} ({{ total }} total)</p>
+    <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-1">
+      <button class="btn btn-secondary btn-sm justify-center" :disabled="page <= 1" @click="$emit('update:page', page - 1)">Prev</button>
+      <button class="btn btn-secondary btn-sm justify-center" :disabled="page >= lastPage" @click="$emit('update:page', page + 1)">Next</button>
     </div>
   </div>
 </template>

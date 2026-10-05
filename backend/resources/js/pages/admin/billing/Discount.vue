@@ -97,20 +97,45 @@
       <form class="card mt-5 p-5" @submit.prevent="save">
         <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Give a discount</h3>
 
-        <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <AppSelect v-model="form.scope" label="Which discount" :options="scopeOptions" wrapper-class="sm:col-span-2" />
-          <AppSelect v-model="form.discount_type" label="Kind of discount" :options="typeOptions" />
-          <AppInput
-            v-model="form.discount_value"
-            type="number"
-            step="0.01"
-            :disabled="form.discount_type === 'none'"
-            :label="valueLabel"
-          />
+        <div class="mt-4 grid grid-cols-1 gap-4">
+          <AppSelect v-model="form.scope" label="Which discount" :options="scopeOptions" />
+
+          <!-- Cost by cost: tick every cost this discount comes off and give
+               each of them its own kind and figure - 20% off the rent and 40%
+               off the water, side by side. -->
+          <div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+            <div class="hidden grid-cols-[1.4fr_1.1fr_1fr] items-center gap-3 border-b border-slate-100 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400 sm:grid dark:border-slate-700 dark:bg-slate-900/40">
+              <span>Cost</span>
+              <span>Kind</span>
+              <span>Off</span>
+            </div>
+            <div
+              v-for="row in form.rows"
+              :key="row.key"
+              class="grid grid-cols-1 gap-3 border-b border-slate-100 px-3 py-3 last:border-0 sm:grid-cols-[1.4fr_1.1fr_1fr] sm:items-center sm:py-2 dark:border-slate-700"
+            >
+              <label class="tick-flat" :class="row.on ? 'tick-flat-on' : ''">
+                <input type="checkbox" :checked="row.on" @change="tickRule(row, $event.target.checked)" />
+                <span class="tick-box" :class="{ 'tick-box-on': row.on }">
+                  <AppIcon name="Check" :size="11" />
+                </span>
+                <span class="tick-title">{{ row.label }}</span>
+              </label>
+              <AppSelect v-model="row.discount_type" :options="typeOptions" :disabled="!row.on" />
+              <AppInput
+                v-model="row.value"
+                type="number"
+                step="0.01"
+                size="sm"
+                :disabled="!row.on"
+                :placeholder="row.discount_type === 'percent' ? '%' : '$'"
+              />
+            </div>
+          </div>
+
           <AppInput
             v-model="form.discount_note"
             label="Reason (optional)"
-            wrapper-class="sm:col-span-2"
             placeholder="Scholarship, family, agreed with the office..."
           />
         </div>
@@ -137,15 +162,45 @@
           </div>
         </dl>
 
-        <label v-if="openBill" class="mt-4 flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
-          <input
-            v-model="form.apply_to_bill"
-            type="checkbox"
-            class="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-          />
-          <span>
-            Put it on this invoice as well ({{ bill.bill_number }} &middot; still owed {{ formatMoney(bill.remaining_balance) }}).
-            <span class="block text-xs text-slate-400">
+        <!-- Cost by cost: what each cost came to, what came off it, and what is
+             left of it - the same rows the invoice itself prints -->
+        <div class="table-wrap mt-4">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Cost</th>
+                <th class="text-right">Charged</th>
+                <th class="text-right">Off</th>
+                <th class="text-right">Left</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="line in previewItems" :key="line.key">
+                <td class="text-slate-600 dark:text-slate-300">{{ line.label }}</td>
+                <td class="text-right text-slate-500">{{ formatMoney(line.amount) }}</td>
+                <td class="text-right" :class="line.off > 0 ? 'font-medium text-emerald-600' : 'text-slate-300'">
+                  {{ line.off > 0 ? '- ' + formatMoney(line.off) : '-' }}
+                </td>
+                <td class="text-right font-medium text-slate-700 dark:text-slate-200">{{ formatMoney(line.net) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <label
+          v-if="openBill"
+          class="tick mt-4"
+          :class="form.apply_to_bill ? 'tick-on' : ''"
+        >
+          <input v-model="form.apply_to_bill" type="checkbox" />
+          <span class="tick-box" :class="{ 'tick-box-on': form.apply_to_bill }">
+            <AppIcon name="Check" :size="11" />
+          </span>
+          <span class="min-w-0">
+            <span class="tick-title">
+              Put it on this invoice as well ({{ bill.bill_number }} · still owed {{ formatMoney(bill.remaining_balance) }}).
+            </span>
+            <span class="tick-hint">
               An invoice that is already paid stays exactly as it was. A room-wide discount reaches every invoice
               of this room for the month, not only this student's.
             </span>
@@ -172,18 +227,11 @@
 </template>
 
 <script setup>
-// The discounts that come off one student's invoice for one month.
-//
-// The office reaches this page from the student list on the Create Invoice
-// page. All three the dorm gives are here: the individual discount (this
-// student, for the month only), the room-wide one (everybody in the room, for
-// the month only) and the comprehensive one (saved on the student, every
-// invoice, the arrears and late fees included). The invoice of the month being
-// looked at can be brought up to date straight away - one that is already paid
-// is never touched.
+
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import AppPageHeader from '../../../components/common/AppPageHeader.vue';
+import AppIcon from '../../../components/common/AppIcon.vue';
 import AppInput from '../../../components/ui/AppInput.vue';
 import AppSelect from '../../../components/ui/AppSelect.vue';
 import AppButton from '../../../components/ui/AppButton.vue';
@@ -197,12 +245,18 @@ import { apiError } from '../../../services/api';
 import { formatMoney } from '../../../utils/format';
 import {
   DISCOUNT_CHOICES,
+  DISCOUNT_ITEMS,
   DISCOUNT_TYPE_OPTIONS,
+  MONTH_ITEMS,
   discountLabel,
   discountStory,
   hasDiscount,
+  roomItemShares,
   roomShare,
-  splitAmount,
+  ruleRows,
+  ruleRowsError,
+  rulesFromRows,
+  tickRule,
 } from '../../../utils/discount';
 
 const route = useRoute();
@@ -224,14 +278,22 @@ const year = ref(now.getFullYear());
 const scopeOptions = DISCOUNT_CHOICES.map((c) => ({ value: c.value, label: c.label }));
 const typeOptions = DISCOUNT_TYPE_OPTIONS;
 
-// The three the office picks between, and what they are typing now.
+// The three the office picks between, and what they are typing now: a discount
+// is given cost by cost, so the form holds one rule per cost.
 const form = reactive({
   scope: 'individual',
-  discount_type: 'none',
-  discount_value: 0,
+  rows: ruleRows(null, MONTH_ITEMS),
   discount_note: '',
   apply_to_bill: false,
 });
+
+/** The costs a discount of one kind can reach, in the order it spends them. */
+function itemsOf(scope) {
+  // The comprehensive discount follows the student into every month, so it
+  // reaches the late fees and the arrears as well; the other two only ever look
+  // at the month's own costs.
+  return scope === 'comprehensive' ? DISCOUNT_ITEMS : MONTH_ITEMS;
+}
 
 const student = computed(() => (data.value ? data.value.student : null));
 const room = computed(() => (data.value ? data.value.room : null));
@@ -249,35 +311,39 @@ const openBill = computed(() => Boolean(bill.value) && Number(bill.value.remaini
 const chosen = computed(() => DISCOUNT_CHOICES.find((c) => c.value === form.scope) || DISCOUNT_CHOICES[0]);
 const choiceHint = computed(() => chosen.value.hint);
 
-/** What the field holds: a room-wide fixed amount is typed against the room. */
-const valueLabel = computed(() => {
-  if (form.discount_type === 'percent') return 'Percentage off (%)';
-  return form.scope === 'room' ? 'Amount off the room total (USD)' : 'Amount off (USD)';
+/**
+ * What the fixed amounts being typed come to for this student.
+ *
+ * The office types what the room as a whole saves on each cost, so it is divided
+ * between the students living there - this one carries their own share of it.
+ */
+const roomShareNote = computed(() => {
+  if (form.scope !== 'room' || occupantCount.value < 1) return '';
+
+  const shares = roomItemShares({ rules: rulesFromRows(form.rows) }, occupantCount.value)
+    .filter((share) => share.room > 0);
+  if (!shares.length) return '';
+
+  return shares.map((share) => share.label + ' ' + formatMoney(share.room)).join(', ')
+    + ' off the room as a whole, divided between ' + occupantCount.value
+    + (occupantCount.value === 1 ? ' student: ' : ' students: ')
+    + (occupantCount.value === 1 ? 'this student' : 'this one') + ' carries their share of it.';
 });
 
 /**
- * What a fixed room-wide amount comes to for this student.
+ * One saved discount, in the shape the preview works with.
  *
- * The office types what the room as a whole saves, so it is divided between the
- * students living there - this one carries their own share of it.
+ * The rules are the discount as it was really given, cost by cost. The type and
+ * value columns are the older way of saving one, and rulesOf() reads them on its
+ * own for a discount given before the costs were split up.
  */
-const roomShareNote = computed(() => {
-  if (form.scope !== 'room' || form.discount_type !== 'amount' || occupantCount.value < 1) return '';
-
-  const value = Number(form.discount_value) || 0;
-  const shares = splitAmount(value, occupantCount.value);
-  if (!shares.length || !(shares[0] > 0)) return '';
-
-  const mine = shares[Math.min(Math.max(occupantIndex.value, 0), shares.length - 1)];
-
-  return formatMoney(value) + ' comes off the room as a whole, divided between ' + occupantCount.value
-    + (occupantCount.value === 1 ? ' student: ' : ' students: ') + 'this one carries ' + formatMoney(mine) + ' of it.';
-});
-
-/** One saved discount, in the shape the preview works with. */
 function rowOf(saved) {
   if (!saved) return null;
-  return { discount_type: saved.discount_type, discount_value: saved.discount_value };
+  return {
+    rules: saved.rules || null,
+    discount_type: saved.discount_type,
+    discount_value: saved.discount_value,
+  };
 }
 
 const roomRow = computed(() => rowOf(data.value && data.value.month_discounts ? data.value.month_discounts.room : null));
@@ -296,7 +362,7 @@ const editingHasValue = computed(() => {
 
 /** The three discounts with the one being typed swapped in, for the preview. */
 const drafted = computed(() => {
-  const typed = { discount_type: form.discount_type, discount_value: Number(form.discount_value) || 0 };
+  const typed = { rules: rulesFromRows(form.rows) };
   const saved = { room: roomRow.value, individual: monthRow.value, personal: personalRow.value };
 
   if (form.scope === 'room') return { ...saved, room: typed };
@@ -334,6 +400,13 @@ const previewLines = computed(() => [
   { label: 'Individual (this month only)', value: story.value.individualOff },
   { label: 'Comprehensive (all costs, arrears included)', value: story.value.personalOff },
 ].filter((line) => line.value > 0));
+
+/**
+ * The invoice cost by cost, as it now stands: what each cost came to, what came
+ * off it and what is left of it - the same rows the invoice itself prints. The
+ * office checks the discount against these before saving it.
+ */
+const previewItems = computed(() => story.value.lines.filter((line) => line.amount > 0 || line.off > 0));
 
 /** The three of them as they stand, so the office sees the whole picture. */
 const savedRows = computed(() => {
@@ -394,8 +467,7 @@ function edit(scope) {
   const row = savedOf(scope);
 
   form.scope = scope;
-  form.discount_type = hasDiscount(row) ? row.discount_type : 'none';
-  form.discount_value = Number(row ? row.discount_value : 0) || 0;
+  form.rows = ruleRows(row, itemsOf(scope));
   form.discount_note = noteOf(scope);
   form.apply_to_bill = false;
   saveError.value = '';
@@ -422,13 +494,11 @@ async function load(fill = true) {
 async function save() {
   saveError.value = '';
 
-  const value = Number(form.discount_value) || 0;
-  if (form.discount_type !== 'none' && !(value > 0)) {
-    saveError.value = 'Type the amount or the percentage to take off.';
-    return;
-  }
-  if (form.discount_type === 'percent' && value > 100) {
-    saveError.value = 'A percentage discount cannot be more than 100%.';
+  // Cost by cost: every cost ticked needs its own figure beside it. Unticking
+  // every one of them - or the Remove button - takes the discount away.
+  const problem = ruleRowsError(form.rows);
+  if (problem) {
+    saveError.value = problem;
     return;
   }
   if (form.scope === 'room' && !room.value) {
@@ -439,8 +509,9 @@ async function save() {
   saving.value = true;
   try {
     const payload = {
-      discount_type: form.discount_type,
-      discount_value: value,
+      // One rule per cost as it was typed; a cost that takes nothing off is left
+      // out, and nothing left at all takes the discount away.
+      rules: rulesFromRows(form.rows),
       discount_note: (form.discount_note || '').trim() || null,
       month: month.value,
       year: Number(year.value) || now.getFullYear(),
@@ -459,8 +530,11 @@ async function save() {
 
 /** Take the discount of the chosen kind away again - off the open invoice too, if that is ticked. */
 function removeDiscount() {
-  form.discount_type = 'none';
-  form.discount_value = 0;
+  form.rows.forEach((row) => {
+    tickRule(row, false);
+    row.discount_type = 'none';
+    row.value = 0;
+  });
   save();
 }
 
