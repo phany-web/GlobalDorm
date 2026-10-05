@@ -303,6 +303,38 @@ Directory** *(Advanced)* = `.`, then **Save changes**. The path is relative to t
 context, so it resolves to `docker/Dockerfile` while the context stays the
 repository root. A leading `./` is accepted either way.
 
+A third attempt at the same field goes wrong differently: `docker` is the *folder*
+the Dockerfile lives in, which is the natural thing to type where a file is
+wanted.
+
+```text
+#1 [internal] load build definition from docker
+error: failed to solve: failed to read dockerfile: open docker: no such file or directory
+```
+
+The first line is the one to read. When BuildKit cannot read the Dockerfile it
+echoes the **Dockerfile Path** verbatim, so the message ends up naming `docker`
+instead of `Dockerfile`. Each value has its own wording:
+
+| Dockerfile Path | What the log says |
+|---|---|
+| *(empty, so `Dockerfile`)* | `open Dockerfile: no such file or directory` |
+| `docker` (or `docker/`) | `open docker: no such file or directory` |
+| `docker/Dockerfile` | `transferring dockerfile: 9.80kB done` |
+
+A folder can also come back as `docker is not a regular file`, depending on the
+BuildKit version; both wordings mean the field holds a directory.
+
+The third row is the confusing one, so it is worth reading twice: once the file
+is found, BuildKit reports its *name* rather than the path that was typed, and
+`load build definition from Dockerfile` shows up even when the field is right.
+What separates success from every failure above is the size on the following
+line - 9.8 kB for the real file, against the 2 B stub that precedes each failure.
+
+Use forward slashes. `docker\Dockerfile` is a relative path to a Windows shell,
+but to the Linux builder Render runs it is a filename with a backslash inside,
+which no repository contains.
+
 ### 2. Environment variables
 
 Render reads the image's environment at run time, so the variables below are all
