@@ -1,0 +1,174 @@
+# =============================================================================
+#  DormPay - Render Blueprint (optional)
+# =============================================================================
+#  This file is the dashboard form written down: build the "render" target of
+#  docker/Dockerfile with the repository root as the build context, health-check
+#  Laravel's /up route, and let nginx listen on Render's $PORT.
+#
+#  Two ways to deploy, and they are alternatives - a Blueprint creates services
+#  of its own, so a service made by hand and one made by this file would end up
+#  side by side:
+#
+#    A. By hand. Skip the Blueprint and type the values below into the fields of
+#       the "New Web Service" form:
+#
+#         Language              Docker
+#         Branch                main
+#         Region                Singapore
+#         Root Directory        (leave empty - the Dockerfile copies backend/ and
+#                                docker/, which live at the top of the repo)
+#         Dockerfile Path       docker/Dockerfile
+#         Build Context Dir     .              (Advanced; see the note below)
+#         Health Check Path     /up            (Advanced)
+#         Instance Type         Free
+#
+#       Then add the environment variables below (the ones marked "dashboard"
+#       are secrets: fill them in there, never here).
+#
+#    B. With this file. Push it and create the service with New > Blueprint;
+#       render.yaml at the repository root is picked up on its own. Every secret
+#       is declared with "sync: false", so Render asks for it in the dashboard
+#       and nothing sensitive is ever committed.
+#
+#  The name below decides the address: Render gives <name>.onrender.com, so
+#  "dormpay" means https://dormpay.onrender.com. If that name is already taken,
+#  change it here and in APP_URL, GOOGLE_REDIRECT_URI and GOOGLE_FRONTEND_URL.
+#
+#  What is deliberately missing: a database. Render has no managed MySQL, so
+#  DB_* has to point at one somewhere else (see README, "Deploying to Render").
+#  SEED_DEMO is not set either: the entrypoint migrates and stops there. To
+#  rebuild the demo data, set SEED_DEMO=true and redeploy - it wipes the schema.
+# =============================================================================
+
+services:
+  - type: web
+    name: dormpay
+    # Docker, because Render has no PHP runtime of its own.
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+
+    # The all-in-one target: nginx and php-fpm in the same container, because a
+    # free Render service is a single container. The build context has to be the
+    # repository root - the Dockerfile copies backend/ and docker/ from there.
+    dockerfilePath: ./docker/Dockerfile
+    dockerContext: .
+
+    # Laravel's health route (bootstrap/app.php: health: '/up'). Render polls it
+    # while a deploy rolls out and cancels the deploy if it never answers 2xx.
+    healthCheckPath: /up
+
+    envVars:
+      # ---------------------------------------------------------------- app --
+      - key: APP_NAME
+        value: DormPay
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      # The site's own address. It is what the app builds URLs with, so a wrong
+      # one shows up as http:// links, broken /storage images and a Google
+      # callback that lands on localhost.
+      - key: APP_URL
+        value: https://dormpay.onrender.com
+      # Keep the key from backend/.env: changing it logs everybody out and
+      # invalidates everything encrypted with the old one.
+      - key: APP_KEY
+        sync: false
+
+      # --------------------------------------------------------------- log ---
+      # "stderr" instead of the .env.example's "stack/single": a Render service
+      # is judged by what it writes to the container output - a log file inside
+      # the container is invisible from the dashboard.
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: debug
+
+      # ------------------------------------------------------------ database -
+      # A MySQL that lives outside Render (no managed MySQL there): Aiven,
+      # TiDB Cloud Serverless, a company server, ... Port 3306 unless the
+      # provider says otherwise. The four "dashboard" values are secrets.
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # Only for a provider that insists on TLS with its own certificate
+      # authority - Aiven, for instance. The image ships the usual public bundle.
+      # - key: MYSQL_ATTR_SSL_CA
+      #   value: /etc/ssl/certs/ca-certificates.crt
+
+      # --------------------------------------------------- sessions & queues --
+      # All three live in the database that was just configured. Nothing
+      # processes the queue on the Free plan (background workers are a paid
+      # service type), so queued jobs wait until a worker runs somewhere.
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      # Uploads fall back to the container's own disk, which Render throws away
+      # on every deploy - Cloudinary is what keeps the photos.
+      - key: FILESYSTEM_DISK
+        value: local
+
+      # ---------------------------------------------------------- cloudinary --
+      # Every photo, document and voice note. Without these the uploads land in
+      # storage/app/public and disappear with the next deploy.
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: dormpay
+
+      # -------------------------------------------------------------- google --
+      # The redirect URI has to be added to the OAuth client in the Google
+      # console as well, otherwise sign-in stops at "redirect_uri_mismatch".
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        value: https://dormpay.onrender.com/api/auth/google/callback
+      - key: GOOGLE_FRONTEND_URL
+        value: https://dormpay.onrender.com
+
+      # -------------------------------------------------------------- bakong --
+      # A live token from https://api-bakong.nbc.gov.kh; it expires, and
+      # "php artisan bakong:renew-token" is how it is replaced.
+      - key: BAKONG_API_URL
+        value: https://api-bakong.nbc.gov.kh
+      - key: BAKONG_TOKEN
+        sync: false
+      - key: BAKONG_ACCOUNT_ID
+        sync: false
+      - key: BAKONG_ACCOUNT_NAME
+        sync: false
+      - key: BAKONG_MERCHANT_CITY
+        value: Phnom Penh
+      - key: BAKONG_QR_EXPIRE_MINUTES
+        value: "15"
+
+      # ---------------------------------------------------------------- mail --
+      # Worth knowing: "value: ${APP_NAME}" is not expanded here - a hosting
+      # platform stores what it is given, unlike the .env file Compose reads.
+      - key: MAIL_MAILER
+        value: log
+      - key: MAIL_FROM_ADDRESS
+        value: hello@example.com
+      - key: MAIL_FROM_NAME
+        value: DormPay

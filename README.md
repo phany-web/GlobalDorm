@@ -205,6 +205,155 @@ docker compose up -d                                    # use the new images
 server config. `scripts/docker.ps1` is the Windows shortcut for the day-to-day
 commands, and the manual setup in 🚀 Quick start still works exactly as before.
 
+## ☁️ Deploying to Render
+
+[Render](https://render.com) runs **one container per web service**, so the
+two-container Compose arrangement does not fit as it is. `docker/Dockerfile` has
+a third target for exactly that case, and it is the one Render builds:
+
+```bash
+docker build -f docker/Dockerfile --target render -t dormpay/render:local .
+docker run --rm -p 8090:10000 --env-file backend/.env dormpay/render:local
+```
+
+Inside `render` there is no "app" container to hand the `.php` files to, so
+**nginx and PHP-FPM share the image**: `dormpay-entrypoint` still does APP_KEY,
+`storage/`, the wait for MySQL and the migrations, then
+`docker/php/render-start.sh` starts php-fpm in the background and `exec`s nginx
+as PID 1 - on the port Render passes in `$PORT` (10000), not the fixed 80.
+`docker/php/render-fpm.conf` sizes the pool for a small instance, and
+`bootstrap/app.php` now trusts the proxy headers Render adds, so the app builds
+`https://` URLs instead of `http://` ones behind the load balancer.
+
+Compose keeps asking for `runtime` and `web` by name, so the local stack is
+unaffected.
+
+### 1. The service
+
+**New + → Web Service**, pick the repository, then:
+
+| Field | Value |
+|---|---|
+| Language | **Docker** |
+| Branch | `main` |
+| Region | **Singapore** (closest to Cambodia) |
+| Root Directory | *(leave empty)* |
+| Dockerfile Path | `docker/Dockerfile` |
+| Build Context Dir *(Advanced)* | `.` |
+| Health Check Path *(Advanced)* | `/up` |
+| Instance Type | **Free** |
+
+The two easy-to-miss ones:
+
+- **Root Directory must stay empty.** Putting `backend` there moves every path
+  *and* stops Render from redeploying when anything outside that directory
+  changes. The Dockerfile needs `backend/` and `docker/` next to each other, so
+  the build context is the repository root.
+- **Build Context Dir must be `.`.** Otherwise Render uses the Dockerfile's own
+  directory (`docker/`) as the context and every `COPY backend/...` fails with
+  "not found". That is the same trap as forgetting the trailing `.` in
+  `docker build -f docker/Dockerfile .`.
+
+### 2. Environment variables
+
+Render reads the image's environment at run time, so the variables below are all
+it takes - the image itself is built without any of them. The ones marked
+**secret** carry a real credential, which is why no `.env` is committed.
+
+| Key | Value | Notes |
+|---|---|---|
+| `APP_NAME` | `DormPay` | |
+| `APP_ENV` | `production` | **not** `local` - `local` turns on debug output and skips caching |
+| `APP_DEBUG` | `false` | |
+| `APP_KEY` | *secret* | the same key as `backend/.env`; changing it logs everyone out |
+| `APP_URL` | `https://<name>.onrender.com` | what the app builds URLs with |
+| `LOG_CHANNEL` | `stderr` | see "Free plan" below - a log *file* in the container is invisible on Render |
+| `LOG_LEVEL` | `debug` | lower it to `warning` once things settle |
+| `DB_CONNECTION` | `mysql` | |
+| `DB_HOST` / `DB_PORT` | *secret* / `3306` | the managed MySQL, see below |
+| `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | *secret* | |
+| `MYSQL_ATTR_SSL_CA` | `/etc/ssl/certs/ca-certificates.crt` | only for a provider that insists on TLS with its own CA (Aiven, for instance) |
+| `SESSION_DRIVER` | `database` | |
+| `CACHE_STORE` | `database` | |
+| `QUEUE_CONNECTION` | `database` | |
+| `FILESYSTEM_DISK` | `local` | uploads go to Cloudinary anyway; this is only the fallback |
+| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | *secret* | without these, photos die with the next deploy |
+| `CLOUDINARY_FOLDER` | `dormpay` | |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | *secret* | |
+| `GOOGLE_REDIRECT_URI` | `https://<name>.onrender.com/api/auth/google/callback` | must be added to the OAuth client in the Google console as well |
+| `GOOGLE_FRONTEND_URL` | `https://<name>.onrender.com` | |
+| `BAKONG_API_URL` | `https://api-bakong.nbc.gov.kh` | |
+| `BAKONG_TOKEN` | *secret* | expires; renew with `php artisan bakong:renew-token` |
+| `BAKONG_ACCOUNT_ID` / `BAKONG_ACCOUNT_NAME` | *secret* | |
+| `BAKONG_MERCHANT_CITY` | `Phnom Penh` | |
+| `BAKONG_QR_EXPIRE_MINUTES` | `15` | |
+| `MAIL_MAILER` | `log` | plus `MAIL_FROM_ADDRESS` / `MAIL_FROM_NAME` if wanted |
+
+Worth knowing when copying a `.env` across:
+
+- `VITE_APP_NAME=${APP_NAME}` does **not** interpolate in a hosting dashboard -
+  `${APP_NAME}` is a Compose/.env feature. Nothing breaks (`APP_NAME` is what the
+  UI shows), and the frontend bundle is compiled at build time anyway, when those
+  variables are not there yet.
+- `AWS_*` is unused by this project (Cloudinary does the file storage) - delete
+  it rather than pasting placeholder values.
+- `APP_LOCALE`, `BCRYPT_ROUNDS`, `SESSION_LIFETIME` and friends have sane
+  defaults in `backend/config/`; only set them to deviate.
+
+### 3. The database
+
+**Render has no managed MySQL** (its managed database is PostgreSQL), so `DB_*`
+has to point somewhere else. Anything reachable over the public internet works -
+Aiven for MySQL (free tier), TiDB Cloud Serverless, a company server, or your own
+machine while testing. The entrypoint waits for it and then runs
+`php artisan migrate --force` on every start, so the schema creates itself on the
+first boot.
+
+To fill it with the demo data instead, set `SEED_DEMO=true` **once** and redeploy:
+that runs `migrate:fresh --seed`, which **wipes the database first**. Remove the
+variable afterwards - every later restart would wipe it again.
+
+### 4. What the Free plan means in practice
+
+| | |
+|---|---|
+| **Spins down after ~15 min idle** | the first request then waits ~50 s for the boot (nginx check, php-fpm, the migration check); Render's health check covers it, so the instance is up before traffic arrives |
+| **No shell, no one-off jobs** | `php artisan ...` cannot be typed into a dashboard: the entrypoint runs it (`RUN_MIGRATIONS`, `SEED_DEMO`), and a paid instance or a local run against the same database covers the rest |
+| **Ephemeral disk** | everything outside the image - `storage/logs`, `storage/app` - is gone after a deploy. Cloudinary is what makes uploads survive, which is why the `CLOUDINARY_*` values matter |
+| **Caching is pinned on** | `production` means the entrypoint runs `optimize`/`config:cache`; a changed variable therefore needs a redeploy (or `CACHE_STORE` pointed elsewhere), not just a restart |
+| **No queue worker** | background workers are a separate paid service type, so queued jobs wait in the `jobs` table until one exists |
+
+Logs: with `LOG_CHANNEL=stderr`, `storage/logs/laravel.log` is not where to look -
+Laravel writes into the container output, which is the **Logs** tab. The same
+goes for nginx (`access_log /dev/stdout`, `error_log /dev/stderr` and the
+`[dormpay]` lines `render-start.sh` prints).
+
+### 5. The same thing as a file (optional)
+
+[`render.yaml`](render.yaml) is that form written down: **New + → Blueprint**
+instead of a web service, and Render reads it from the repository root. Every
+secret is declared `sync: false`, so Render asks for it in the dashboard and
+nothing sensitive is committed. Do one or the other - a Blueprint creates a
+service of its own, so both at once would give two instances (and on a free
+account, two cold starts).
+
+If the Blueprint editor complains about `dockerContext`, set **Build Context** to
+`.` by hand instead; the field has been called both things.
+
+### 6. After the first deploy
+
+- `https://<name>.onrender.com/up` answers `{"status":"ok"}` - the health check.
+- The sign-in page loads and a login works (seeded accounts are in
+  "Demo accounts" below).
+- A photo upload ends up on Cloudinary rather than in the container.
+- Google sign-in: add the Render callback URI to the OAuth client, otherwise
+  Google answers `redirect_uri_mismatch`.
+- Bakong: the QR is generated against `BAKONG_TOKEN`; an expired one shows up as
+  a payment error, not as a broken page.
+- One cold request after the instance has been idle for 15 minutes - the ~50 s
+  boot is normal, not a crash.
+
+
 ## 🔑 Demo accounts (seeded)
 
 | Role | Email | Password |

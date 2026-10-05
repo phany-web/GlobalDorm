@@ -1,0 +1,87 @@
+# =============================================================================
+#  DormPay - nginx in front of php-fpm, in one container
+# =============================================================================
+#  docker/nginx/default.conf is the two-container version: nginx serves public/
+#  and hands every .php file to another container, called "app". This is the
+#  same server block for the single-container setup (the Dockerfile's "render"
+#  target - Render, for instance), where the two things that differ are:
+#
+#    * the port. It is only known at run time ($PORT, 10000 on Render), so the
+#      number is a placeholder here: docker/php/render-start.sh replaces
+#      __PORT__ with the value of $PORT just before nginx is started.
+#    * the FastCGI address. php-fpm is a process in this container, not a
+#      service on a shared network, so it answers on the loopback address.
+#
+#  Everything else - the front controller, the asset caching, the 24M body
+#  limit, the log destinations - is deliberately identical to default.conf.
+# =============================================================================
+
+server {
+    listen __PORT__;
+    # No "listen [::]:__PORT__" on purpose, for the same reason as in
+    # default.conf: everything arrives over the platform's proxy on IPv4, and
+    # binding :: fails outright on a kernel with IPv6 switched off.
+
+    server_name _;
+
+    root /var/www/html/public;
+    index index.php;
+
+    charset utf-8;
+
+    # Same ceiling as php.ini (post_max_size) - phone photos are not small.
+    client_max_body_size 24M;
+
+    # Give slow requests (a month of invoices as Excel) time to finish.
+    fastcgi_read_timeout 120s;
+
+    # Log straight to the container output, which is what the platform collects.
+    access_log /dev/stdout;
+    error_log  /dev/stderr warn;
+
+    gzip on;
+    gzip_vary on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+
+    # Laravel's front controller. The SPA is a catch-all route in
+    # routes/web.php, so unknown paths have to reach index.php as well.
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    # The compiled Vite assets carry a content hash in the file name, so they
+    # can be cached forever. Everything else (index.php, robots.txt) must not.
+    location /build/ {
+        access_log off;
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    location ~ \.php$ {
+        try_files $uri =404;
+
+        # php-fpm, running in this same container (see render-start.sh).
+        fastcgi_pass 127.0.0.1:9000;
+        fastcgi_index index.php;
+        include fastcgi_params;
+
+        # public/ is the same absolute path php-fpm resolves SCRIPT_FILENAME to.
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_param SCRIPT_NAME $fastcgi_script_name;
+        fastcgi_param PATH_INFO $fastcgi_path_info;
+
+        # Streaming the file exports instead of buffering them in nginx.
+        fastcgi_buffering off;
+    }
+
+    # Nothing in this image may serve .env, .git and friends.
+    location ~ /\.(?!well-known) {
+        deny all;
+    }
+}

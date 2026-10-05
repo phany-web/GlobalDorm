@@ -13,6 +13,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Both the Docker stack and a hosting platform put a reverse proxy in
+        // front of PHP: it terminates TLS and passes the original scheme along
+        // in X-Forwarded-Proto. Without this, every absolute URL the app builds
+        // - the public disk's /storage links, the Google sign-in callback, the
+        // sitemap - would come out as http:// behind an https:// address.
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
         ]);

@@ -3,20 +3,30 @@
 # =============================================================================
 #  DormPay - the application as an image
 # =============================================================================
-#  One file, two targets, because the stack runs as two containers:
+#  One file, three targets:
 #
 #    runtime   PHP-FPM 8.4 + Laravel + the Composer dependencies + the compiled
 #              Vue SPA. This is where "php artisan ..." runs, and what the
 #              optional queue worker reuses.
 #    web       nginx, serving public/ and handing every .php file to runtime.
+#              docker compose runs the stack as these two containers.
+#    render    both of them in a single container, for hosts that run one
+#              container per service and hand it the port to listen on -
+#              Render's web services, for instance. Last stage on purpose:
+#              a plain "docker build ." builds the final stage.
 #
-#  docker compose builds both. On their own:
+#  On their own:
 #
 #    docker build --target runtime -t dormpay/app:local .
 #    docker build --target web     -t dormpay/web:local .
+#    docker build --target render  -t dormpay/render:local .
 #
 #  The build context is the repository root, so the paths below start with
 #  backend/. See .dockerignore for what is deliberately left out.
+#
+#  Nothing here reads the environment at build time (no ARG/ENV is filled from
+#  the outside), so no secret can end up baked into a layer even though
+#  hosting platforms hand their environment variables to the build as well.
 # =============================================================================
 
 
@@ -176,3 +186,51 @@ EXPOSE 80
 
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=6 \
     CMD wget -q -O /dev/null http://127.0.0.1/up || exit 1
+
+
+# -----------------------------------------------------------------------------
+# 4. render - both servers in one container
+# -----------------------------------------------------------------------------
+# A platform that runs one container per service cannot have nginx forward every
+# .php file to a container called "app", so php-fpm moves in with it:
+#
+#    dormpay-entrypoint (inherited from runtime)
+#        |-- the migrations, APP_KEY, storage/
+#        '-- dormpay-render-start
+#               |-- php-fpm -F &      (background, workers as www-data)
+#               '-- nginx             (pid 1, listens on $PORT)
+#
+# nginx comes from Debian and binds the port it is handed at run time - Render's
+# $PORT, 10000 by default - instead of the fixed 80 of the web target. Render
+# builds the final stage of a Dockerfile, which is why this one is last: compose
+# keeps asking for "runtime" and "web" by name and is unaffected.
+#
+#    docker build --target render -t dormpay/render:local .
+#    docker run --rm -p 8090:10000 --env-file backend/.env dormpay/render:local
+#    -> http://localhost:8090   (8090 outside, because 10000 is the inner port)
+FROM runtime AS render
+
+# nginx itself, without recommends and without the default site that would
+# answer on port 80. The runtime stage's -dev packages are already in place.
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends nginx; \
+    rm -rf /var/lib/apt/lists/*; \
+    rm -f /etc/nginx/sites-enabled/default; \
+    nginx -v
+
+# The server block, as a template: the port is only known at run time.
+COPY docker/nginx/render.conf.template /etc/nginx/templates/dormpay.conf.template
+
+# The php-fpm pool, sized for a small instance (see the file for the numbers).
+# The zzz- prefix makes php-fpm read it last, after the image's own www.conf.
+COPY docker/php/render-fpm.conf /usr/local/etc/php-fpm.d/zzz-dormpay-render.conf
+
+# Renders the template for $PORT, starts php-fpm, then execs nginx.
+COPY docker/php/render-start.sh /usr/local/bin/dormpay-render-start
+RUN chmod +x /usr/local/bin/dormpay-render-start
+
+# Render's default port, and what render-start.sh falls back to.
+EXPOSE 10000
+
+CMD ["dormpay-render-start"]
