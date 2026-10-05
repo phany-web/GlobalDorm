@@ -321,9 +321,17 @@ instead of `Dockerfile`. Each value has its own wording:
 | *(empty, so `Dockerfile`)* | `open Dockerfile: no such file or directory` |
 | `docker` (or `docker/`) | `open docker: no such file or directory` |
 | `docker/Dockerfile` | `transferring dockerfile: 9.80kB done` |
+| `docker/DockerFile`, `.DockerFile` | the value is echoed back, then `no such file or directory` |
 
 A folder can also come back as `docker is not a regular file`, depending on the
 BuildKit version; both wordings mean the field holds a directory.
+
+The path is read literally and **case-sensitively**, because Render's builder is
+Linux: `docker/DockerFile` and `.DockerFile` are different names from
+`docker/Dockerfile`, and either one is echoed back at you. Windows treats those
+spellings as the same file, which is why a wrong-case path can build on your
+machine and still die on Render. Nothing here is dot-prefixed, so the only place a
+leading `.` belongs is the `./` of `./docker/Dockerfile`.
 
 The third row is the confusing one, so it is worth reading twice: once the file
 is found, BuildKit reports its *name* rather than the path that was typed, and
