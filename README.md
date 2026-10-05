@@ -312,32 +312,38 @@ wanted.
 error: failed to solve: failed to read dockerfile: open docker: no such file or directory
 ```
 
-The first line is the one to read. When BuildKit cannot read the Dockerfile it
-echoes the **Dockerfile Path** verbatim, so the message ends up naming `docker`
-instead of `Dockerfile`. Each value has its own wording:
+The first line is the one to read, but it is shorter than it looks: BuildKit prints
+the **file name** - the last segment of the path - whether or not it finds the
+file. Everything before the final `/` is dropped, so the folder can never be
+confirmed from the message, and `docker/php/Dockerfile` is reported as plain
+`open Dockerfile: no such file or directory`, exactly like an empty field. The
+table below therefore shows the name that reaches the log, not the value typed:
 
 | Dockerfile Path | What the log says |
 |---|---|
 | *(empty, so `Dockerfile`)* | `open Dockerfile: no such file or directory` |
 | `docker` (or `docker/`) | `open docker: no such file or directory` |
+| `docker/php/Dockerfile` | `open Dockerfile: no such file or directory` - as if empty |
+| `.DockerFile` | `open .DockerFile: no such file or directory` |
+| `docker/DockerFile` | `open DockerFile: no such file or directory` |
 | `docker/Dockerfile` | `transferring dockerfile: 9.80kB done` |
-| `docker/DockerFile`, `.DockerFile` | the value is echoed back, then `no such file or directory` |
 
 A folder can also come back as `docker is not a regular file`, depending on the
 BuildKit version; both wordings mean the field holds a directory.
 
 The path is read literally and **case-sensitively**, because Render's builder is
-Linux: `docker/DockerFile` and `.DockerFile` are different names from
-`docker/Dockerfile`, and either one is echoed back at you. Windows treats those
-spellings as the same file, which is why a wrong-case path can build on your
-machine and still die on Render. Nothing here is dot-prefixed, so the only place a
-leading `.` belongs is the `./` of `./docker/Dockerfile`.
+Linux: `DockerFile` and `.DockerFile` are different names from `Dockerfile`, and
+the difference shows up in the log rather than in the field - a wrong case is
+never corrected for you, only reported back. Windows treats those spellings as the
+same file, which is why a wrong-case path can build on your machine and still die
+on Render. Nothing here is dot-prefixed either, so the only place a leading `.`
+belongs is the `./` of `./docker/Dockerfile`.
 
-The third row is the confusing one, so it is worth reading twice: once the file
-is found, BuildKit reports its *name* rather than the path that was typed, and
-`load build definition from Dockerfile` shows up even when the field is right.
-What separates success from every failure above is the size on the following
-line - 9.8 kB for the real file, against the 2 B stub that precedes each failure.
+That last line of the table is the only one worth trusting, and it is worth
+reading twice. `load build definition from Dockerfile` is *not* a success signal:
+it is printed for the empty field and for `docker/php/Dockerfile` too, because the
+name is all BuildKit ever shows. The number on the next line is what separates
+them - 9.8 kB for the real file, against the 2 B stub that precedes every failure.
 
 Use forward slashes. `docker\Dockerfile` is a relative path to a Windows shell,
 but to the Linux builder Render runs it is a filename with a backslash inside,
@@ -428,6 +434,12 @@ account, two cold starts).
 
 If the Blueprint editor complains about `dockerContext`, set **Build Context** to
 `.` by hand instead; the field has been called both things.
+
+A second `services:` key is not a way to add a service. YAML forbids duplicate
+keys, so a block appended under a fresh `services:` at the end of the file is
+either rejected outright or read as the whole list - which silently drops the
+service above it. Add the service inside the existing list, and give it the same
+`dockerfilePath` unless it really does use another Dockerfile.
 
 ### 6. After the first deploy
 
