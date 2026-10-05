@@ -12,7 +12,9 @@
 #    A. By hand. Skip the Blueprint and type the values below into the fields of
 #       the "New Web Service" form:
 #
-#         Language              Docker
+#         Language              Docker          (not Node: Render would otherwise
+#                                                read backend/package.json and ask
+#                                                for a "yarn start" that is not there)
 #         Branch                main
 #         Region                Singapore
 #         Root Directory        (leave empty - the Dockerfile copies backend/ and
@@ -20,6 +22,8 @@
 #         Dockerfile Path       docker/Dockerfile
 #         Build Context Dir     .              (Advanced; see the note below)
 #         Health Check Path     /up            (Advanced)
+#         Docker Command        (leave empty - the image's own CMD starts php-fpm
+#                                and nginx; see docker/php/render-start.sh)
 #         Instance Type         Free
 #
 #       Then add the environment variables below (the ones marked "dashboard"

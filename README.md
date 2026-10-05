@@ -241,10 +241,19 @@ unaffected.
 | Dockerfile Path | `docker/Dockerfile` |
 | Build Context Dir *(Advanced)* | `.` |
 | Health Check Path *(Advanced)* | `/up` |
+| Docker Command *(a.k.a. Start Command)* | *(leave empty)* |
 | Instance Type | **Free** |
 
-The two easy-to-miss ones:
+The three easy-to-miss ones:
 
+- **Language must be Docker.** Left to itself, Render finds
+  `backend/package.json` and sets the service up as a *Node* app: the form then
+  shows a **required** Build Command and Start Command (prefilled with
+  `yarn start`, a script `backend/package.json` does not have), and the deploy
+  fails before the Dockerfile is ever read. Choosing **Docker** replaces those
+  two fields with **Dockerfile Path** and an optional **Docker Command** - both
+  of which the table above already covers. If the service was created as Node,
+  delete it and create it again: the language is a creation-time choice.
 - **Root Directory must stay empty.** Putting `backend` there moves every path
   *and* stops Render from redeploying when anything outside that directory
   changes. The Dockerfile needs `backend/` and `docker/` next to each other, so
@@ -252,7 +261,10 @@ The two easy-to-miss ones:
 - **Build Context Dir must be `.`.** Otherwise Render uses the Dockerfile's own
   directory (`docker/`) as the context and every `COPY backend/...` fails with
   "not found". That is the same trap as forgetting the trailing `.` in
-  `docker build -f docker/Dockerfile .`.
+  `docker build -f docker/Dockerfile .`. It is **not** the **Build Command**
+  box either: Docker mode has no such field, and a `.` typed there is executed
+  as a shell command, which fails with
+  `bash: line 1: .: filename argument required`.
 
 ### 2. Environment variables
 
