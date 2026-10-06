@@ -154,8 +154,14 @@ SEED_DEMO=true           # migrate:fresh --seed on the next start (WIPES data)
    when the environment does not carry one;
 2. creates `storage/...` and `bootstrap/cache`, hands both to `www-data`, and
    links `public/storage`;
-3. waits for MySQL - it is a separate container and needs a few seconds;
-4. runs `php artisan migrate --force` (switch it off with `RUN_MIGRATIONS=false`);
+3. waits for MySQL when `DB_CONNECTION=mysql` - it is a separate container and
+   needs a few seconds - or, when `DB_CONNECTION=sqlite`, creates
+   `database/database.sqlite` and hands the file *and* its directory to
+   `www-data` (SQLite writes a journal beside the database, so both have to be
+   writable; step 6 repeats it after the `php artisan` commands, which run as
+   root, and logs whether it worked);
+4. runs `php artisan migrate --force` (switch it off with `RUN_MIGRATIONS=false`),
+   and on SQLite loads the demo data when that file turned out to be empty;
 5. caches config/routes/views when `APP_ENV` is not `local`
    (`RUN_OPTIMIZE=false` to keep it off; a cached config left over from your own
    machine is cleared automatically).
@@ -364,10 +370,10 @@ it takes - the image itself is built without any of them. The ones marked
 | `APP_URL` | `https://<name>.onrender.com` | what the app builds URLs with |
 | `LOG_CHANNEL` | `stderr` | see "Free plan" below - a log *file* in the container is invisible on Render |
 | `LOG_LEVEL` | `debug` | lower it to `warning` once things settle |
-| `DB_CONNECTION` | `mysql` | |
-| `DB_HOST` / `DB_PORT` | *secret* / `3306` | the managed MySQL, see below |
-| `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | *secret* | |
-| `MYSQL_ATTR_SSL_CA` | `/etc/ssl/certs/ca-certificates.crt` | only for a provider that insists on TLS with its own CA (Aiven, for instance) |
+| `DB_CONNECTION` | `sqlite` | the default: a file inside the container, see below |
+| `DB_DATABASE` | `/var/www/html/database/database.sqlite` | with MySQL instead, this is the database *name* and `DB_HOST` / `DB_PORT` / `DB_USERNAME` / `DB_PASSWORD` come back as secrets |
+| `SEED_DEMO` | `false` | `true` runs `migrate:fresh --seed` on every boot - **it wipes the database first** |
+| `MYSQL_ATTR_SSL_CA` | `/etc/ssl/certs/ca-certificates.crt` | MySQL only, and only for a provider that insists on TLS with its own CA (Aiven, for instance) |
 | `SESSION_DRIVER` | `database` | |
 | `CACHE_STORE` | `database` | |
 | `QUEUE_CONNECTION` | `database` | |
@@ -397,16 +403,55 @@ Worth knowing when copying a `.env` across:
 
 ### 3. The database
 
-**Render has no managed MySQL** (its managed database is PostgreSQL), so `DB_*`
-has to point somewhere else. Anything reachable over the public internet works -
-Aiven for MySQL (free tier), TiDB Cloud Serverless, a company server, or your own
-machine while testing. The entrypoint waits for it and then runs
-`php artisan migrate --force` on every start, so the schema creates itself on the
-first boot.
+The image already carries `pdo_sqlite`, and the default is **SQLite**: the
+database is a file at `database/database.sqlite`, created on the first boot and
+written to by the container that serves the site. Nothing to sign up for - which
+is the point, because **Render has no managed MySQL** (its managed database is
+PostgreSQL) and a Free service is a single container, with no second one to put a
+database in.
 
-To fill it with the demo data instead, set `SEED_DEMO=true` **once** and redeploy:
-that runs `migrate:fresh --seed`, which **wipes the database first**. Remove the
-variable afterwards - every later restart would wipe it again.
+The trade-off is the disk: Render throws the container's disk away on every
+deploy, so each deploy begins with an empty database. The entrypoint notices (no
+rows in `users`), loads the demo data once, and the site is usable straight after
+the deploy. Rows written during a session survive the idle spin-down, because
+that only stops the container. `SEED_DEMO=true` replaces that with
+`migrate:fresh --seed` on **every** boot, which **wipes the database first**.
+
+Two details make or break that file, and both are about **who may write it**: the
+requests are answered by `www-data`, while the entrypoint - including
+`php artisan migrate` - runs as root, so a database file root creates is root's,
+`0644`, and writable by nobody else. The directory is root's too, and SQLite
+writes a rollback journal *beside* the database rather than only into it: without
+a writable `database/`, that journal cannot be created either. That is the whole
+failure - the first request that saves anything (the session behind the login page
+itself, an upload, a form) answers 500 with *attempt to write a readonly
+database*, while the reads before it succeeded.
+
+The entrypoint therefore `chown`s *and* `chmod`s the file, its directory and any
+`-journal` / `-wal` / `-shm` beside it - once before the migrations and once after
+every `php artisan` step - and then says which way it went:
+
+```text
+[dormpay] the SQLite database and its directory are writable by www-data
+```
+
+A `WARNING` line in its place is when to go and look at `database/`.
+
+A shipped copy of the database is the same trap from the other side.
+`backend/database/.gitignore` already keeps `*.sqlite*` out of git, and
+`.dockerignore` keeps it out of the build context too, so an image built on your
+own machine cannot bake in a root-owned file full of your own rows either: a
+deploy always starts from the empty file the entrypoint creates, which is what the
+demo-data rule above expects.
+
+**MySQL is still the other option**, unchanged: point `DB_CONNECTION` at `mysql`
+and fill in `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD`
+for a server outside Render - Aiven for MySQL (free tier), TiDB Cloud
+Serverless, a company server, or your own machine while testing. The four
+credentials belong in the dashboard (`sync: false` in `render.yaml`). The
+entrypoint waits for that server and then runs `php artisan migrate --force` on
+every start, so the schema creates itself on the first boot; with MySQL the demo
+data comes from `SEED_DEMO=true`, as described above.
 
 ### 4. What the Free plan means in practice
 

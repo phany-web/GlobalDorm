@@ -25,16 +25,27 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // ===== SETTINGS =====
-        Setting::create(['key' => 'dorm_name', 'value' => 'DormPay Student Housing', 'group' => 'general']);
-        Setting::create(['key' => 'currency', 'value' => 'USD', 'group' => 'billing']);
-        Setting::create(['key' => 'khr_exchange_rate', 'value' => '4100', 'group' => 'billing']);
-        Setting::create(['key' => 'electricity_rate', 'value' => '0.25', 'group' => 'billing']);
-        Setting::create(['key' => 'room_rate_solo', 'value' => '60', 'group' => 'billing']);
-        Setting::create(['key' => 'room_rate_shared', 'value' => '10', 'group' => 'billing']);
-        Setting::create(['key' => 'water_rate', 'value' => '2.5', 'group' => 'billing']);
-        Setting::create(['key' => 'internet_fee', 'value' => '10', 'group' => 'billing']);
-        Setting::create(['key' => 'cleaning_fee', 'value' => '5', 'group' => 'billing']);
-        Setting::create(['key' => 'late_fee_per_day', 'value' => '1', 'group' => 'billing']);
+        // firstOrCreate, not create: 2026_09_18_160000_apply_room_pricing_rules
+        // already inserts the three billing rates and settings.key is unique, so a
+        // plain create() collides with them on a fresh database - which is exactly
+        // what "migrate:fresh --seed" (SEED_DEMO=true) builds. The migration's
+        // price wins; the seeder only fills in what is missing.
+        $settingsData = [
+            ['key' => 'dorm_name', 'value' => 'DormPay Student Housing', 'group' => 'general'],
+            ['key' => 'currency', 'value' => 'USD', 'group' => 'billing'],
+            ['key' => 'khr_exchange_rate', 'value' => '4100', 'group' => 'billing'],
+            ['key' => 'electricity_rate', 'value' => '0.25', 'group' => 'billing'],
+            ['key' => 'room_rate_solo', 'value' => '60', 'group' => 'billing'],
+            ['key' => 'room_rate_shared', 'value' => '10', 'group' => 'billing'],
+            ['key' => 'water_rate', 'value' => '2.5', 'group' => 'billing'],
+            ['key' => 'internet_fee', 'value' => '10', 'group' => 'billing'],
+            ['key' => 'cleaning_fee', 'value' => '5', 'group' => 'billing'],
+            ['key' => 'late_fee_per_day', 'value' => '1', 'group' => 'billing'],
+        ];
+
+        foreach ($settingsData as $setting) {
+            Setting::firstOrCreate(['key' => $setting['key']], $setting);
+        }
 
         // ===== ADMIN =====
         $admin = User::create([

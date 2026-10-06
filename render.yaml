@@ -38,10 +38,13 @@
 #  "dormpay" means https://dormpay.onrender.com. If that name is already taken,
 #  change it here and in APP_URL, GOOGLE_REDIRECT_URI and GOOGLE_FRONTEND_URL.
 #
-#  What is deliberately missing: a database. Render has no managed MySQL, so
-#  DB_* has to point at one somewhere else (see README, "Deploying to Render").
-#  SEED_DEMO is not set either: the entrypoint migrates and stops there. To
-#  rebuild the demo data, set SEED_DEMO=true and redeploy - it wipes the schema.
+#  The database is a SQLite file inside the container. Render has no managed
+#  MySQL and a Free service is a single container, so a file is what needs
+#  neither a signup nor a second service: the entrypoint creates it, migrates it
+#  and - the first time it is empty - loads the demo data. A MySQL that lives
+#  somewhere else (Aiven, TiDB Cloud, a company server) is still supported; the
+#  block below says which four secrets to bring back for that. See README,
+#  "Deploying to Render".
 # =============================================================================
 
 services:
@@ -92,25 +95,54 @@ services:
         value: debug
 
       # ------------------------------------------------------------ database -
-      # A MySQL that lives outside Render (no managed MySQL there): Aiven,
-      # TiDB Cloud Serverless, a company server, ... Port 3306 unless the
-      # provider says otherwise. The four "dashboard" values are secrets.
+      # A SQLite file inside the container. Render has no managed MySQL and the
+      # Free plan runs one container, so this is the database that needs neither
+      # a signup nor a second service: the entrypoint creates the file, migrates
+      # it, and - the first time it is empty - loads the demo data. It also hands
+      # the file and its directory to www-data, which is who answers the
+      # requests: SQLite writes a journal beside the database, so both have to be
+      # writable by that user and not by the root that created them.
+      #
+      # What it costs: Render throws the container's disk away on every deploy,
+      # so each deploy starts from an empty file and the demo data is rebuilt
+      # then. Rows written during a session survive the idle spin-down, which is
+      # why SEED_DEMO stays false - it would wipe the database on every boot.
       - key: DB_CONNECTION
-        value: mysql
-      - key: DB_HOST
-        sync: false
-      - key: DB_PORT
-        value: "3306"
+        value: sqlite
+      # An absolute path: the command line and php-fpm do not share a working
+      # directory. This is exactly Laravel's own default for SQLite.
       - key: DB_DATABASE
-        sync: false
-      - key: DB_USERNAME
-        sync: false
-      - key: DB_PASSWORD
-        sync: false
+        value: /var/www/html/database/database.sqlite
+      # "migrate:fresh --seed" on every boot instead of "migrate" - it WIPES the
+      # database first, so it is true only while a fresh demo every start is
+      # what you want.
+      - key: SEED_DEMO
+        value: "false"
+
+      # --- MySQL somewhere else instead? ------------------------------------
+      # Delete the three values above and bring these back. The database is then
+      # not part of the image and outlives every deploy, and the entrypoint waits
+      # for it before migrating. Aiven for MySQL (free tier), TiDB Cloud
+      # Serverless, a company server, ... A DB_HOST of 127.0.0.1 would be the
+      # container itself, which runs no MySQL.
+      #
+      #   - key: DB_CONNECTION
+      #     value: mysql
+      #   - key: DB_HOST
+      #     sync: false          # dashboard value
+      #   - key: DB_PORT
+      #     value: "3306"
+      #   - key: DB_DATABASE
+      #     sync: false          # dashboard value - the database name here
+      #   - key: DB_USERNAME
+      #     sync: false          # dashboard value
+      #   - key: DB_PASSWORD
+      #     sync: false          # dashboard value
+      #
       # Only for a provider that insists on TLS with its own certificate
       # authority - Aiven, for instance. The image ships the usual public bundle.
-      # - key: MYSQL_ATTR_SSL_CA
-      #   value: /etc/ssl/certs/ca-certificates.crt
+      #   - key: MYSQL_ATTR_SSL_CA
+      #     value: /etc/ssl/certs/ca-certificates.crt
 
       # --------------------------------------------------- sessions & queues --
       # All three live in the database that was just configured. Nothing

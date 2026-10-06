@@ -3,9 +3,10 @@
 #  DormPay - php-fpm and nginx in one container
 # =============================================================================
 #  By the time this runs, docker/php/entrypoint.sh has already been through:
-#  .env and APP_KEY, the storage directories, the wait for MySQL, the migrations
-#  and the caches ("docker/php/entrypoint.sh" is the image's ENTRYPOINT and it
-#  execs this script as its CMD). All that is left is to put the two servers up.
+#  .env and APP_KEY, the storage directories, the database (the wait for MySQL,
+#  or the SQLite file), the migrations and the caches ("docker/php/entrypoint.sh"
+#  is the image's ENTRYPOINT and it execs this script as its CMD). All that is
+#  left is to put the two servers up.
 #
 #  The platform decides the port and health-checks it, so nginx - not php-fpm -
 #  is the process the container ends with:

@@ -27,6 +27,12 @@ backend/public/hot
 backend/public/fonts-manifest.dev.json
 
 # --- written at run time ----------------------------------------------------
+# The SQLite database (DB_CONNECTION=sqlite). It has to be created by the
+# container, never shipped: a copy from a checkout carries the developer's own
+# rows and - copied in as root - arrives unwritable for www-data, which is the
+# process that answers the requests. The entrypoint creates the file, gives it and
+# its directory to www-data and seeds it. See README, "The database".
+backend/database/*.sqlite*
 backend/storage/framework/cache
 backend/storage/framework/sessions
 backend/storage/framework/views

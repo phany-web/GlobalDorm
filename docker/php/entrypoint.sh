@@ -12,6 +12,11 @@
 #
 #  Nothing here is destructive by default: it creates what is missing, waits for
 #  MySQL, and runs the not-yet-run migrations.
+#
+#  DB_CONNECTION=sqlite (the shape render.yaml uses - Render has no managed MySQL
+#  and a Free service is a single container) moves the database into the image as
+#  a file: it is created below, handed to www-data, and filled with the demo data
+#  the first time it comes up empty.
 # =============================================================================
 set -e
 
@@ -19,6 +24,35 @@ cd /var/www/html
 
 log() {
     echo "[dormpay] $*"
+}
+
+# -----------------------------------------------------------------------------
+# 0b. who is allowed to write the SQLite file
+# -----------------------------------------------------------------------------
+# PHP answers the requests as www-data; this script runs as root, and so do the
+# "php artisan" commands below - and a database file root creates is root's 0644,
+# which is a file www-data can read but not write. The directory has to be
+# www-data's as well, because SQLite writes its rollback journal beside the
+# database rather than into it. A database.sqlite arriving from an image (root,
+# 0644) or from a checkout is the same trap from the other side; .dockerignore
+# keeps that one out now. chmod is the belt to chown's braces, because it does not
+# depend on the ownership change sticking; only root and www-data exist in this
+# container, so 0777 exposes nothing.
+secure_sqlite() {
+    db="${1:-${DB_DATABASE:-/var/www/html/database/database.sqlite}}"
+    dir="$(dirname "$db")"
+
+    mkdir -p "$dir"
+
+    # "$db"-* is the journal, plus -wal and -shm when a database was left in that
+    # mode: they are www-data's to write too. With none of them present the glob
+    # stays literal, which is what the -e test below filters out.
+    for target in "$dir" "$db" "$db"-*; do
+        [ -e "$target" ] || continue
+
+        chown www-data:www-data "$target" 2>/dev/null || true
+        chmod 0777 "$target" 2>/dev/null || true
+    done
 }
 
 # -----------------------------------------------------------------------------
@@ -100,6 +134,25 @@ if [ "${DB_CONNECTION:-mysql}" = "mysql" ]; then
 fi
 
 # -----------------------------------------------------------------------------
+# 3b. the SQLite file, when there is no MySQL to wait for
+# -----------------------------------------------------------------------------
+# Nothing to reach: the database is a file next to the migrations. PHP has to
+# own it, and SQLite writes its journal beside it, so the directory has to belong
+# to www-data as well - this script runs as root, which makes it the moment to
+# set both up (see secure_sqlite above). No DB_DATABASE means Laravel's own
+# default, database/database.sqlite.
+if [ "${DB_CONNECTION:-mysql}" = "sqlite" ]; then
+    sqlite_db="${DB_DATABASE:-/var/www/html/database/database.sqlite}"
+
+    if [ ! -f "$sqlite_db" ]; then
+        log "creating the SQLite database at $sqlite_db"
+        touch "$sqlite_db"
+    fi
+
+    secure_sqlite "$sqlite_db"
+fi
+
+# -----------------------------------------------------------------------------
 # 4. schema
 # -----------------------------------------------------------------------------
 if [ "${SEED_DEMO:-false}" = "true" ]; then
@@ -108,6 +161,30 @@ if [ "${SEED_DEMO:-false}" = "true" ]; then
 elif [ "${RUN_MIGRATIONS:-true}" != "false" ]; then
     log "running the migrations"
     php artisan migrate --force --ansi
+
+    # The SQLite file travels inside the container, so a deploy arrives with an
+    # empty one - and a schema without rows is a login page nobody can get past,
+    # because no users means no account at all. The demo data is therefore loaded
+    # once, while that file is still empty; a later start finds its users and
+    # leaves the data alone. MySQL keeps the rule above (SEED_DEMO), because a
+    # MySQL database usually outlives the container and must not be reseeded.
+    if [ "${DB_CONNECTION:-mysql}" = "sqlite" ]; then
+        users=$(php -r '
+            try {
+                $dsn = "sqlite:" . (getenv("DB_DATABASE") ?: "/var/www/html/database/database.sqlite");
+                echo (int) (new PDO($dsn))->query("select count(*) from users")->fetchColumn();
+            } catch (Throwable $e) {
+                echo 0;
+            }
+        ' 2>/dev/null || echo 0)
+
+        case "$users" in
+            0 | "")
+                log "empty SQLite database - seeding the demo data"
+                php artisan db:seed --force --ansi
+                ;;
+        esac
+    fi
 fi
 
 # -----------------------------------------------------------------------------
@@ -128,6 +205,30 @@ else
     if [ -f bootstrap/cache/config.php ] || [ -f bootstrap/cache/routes-v7.php ] || [ -f bootstrap/cache/events.php ]; then
         log "clearing a cached config/routes from a previous run"
         php artisan optimize:clear --ansi || true
+    fi
+fi
+
+# -----------------------------------------------------------------------------
+# 6. the SQLite file, one last time
+# -----------------------------------------------------------------------------
+# Every "php artisan" above ran as root, and root can have created the journal -
+# or the database file itself - along the way. www-data is the writer from here
+# on, so step 3b is repeated at the last moment before the servers start.
+if [ "${DB_CONNECTION:-mysql}" = "sqlite" ]; then
+    secure_sqlite "$sqlite_db"
+
+    # A database its writer cannot write is a site that answers 500 the moment
+    # anything is saved - a login, a form, the session itself - with "attempt to
+    # write a readonly database". Better a line in the log now than that. su is
+    # how the check is made as www-data rather than as root (options before the
+    # user, which is the spelling every su understands); when the image does not
+    # have su, the call is simply skipped.
+    if command -v su >/dev/null 2>&1; then
+        if su -s /bin/sh -c "test -w '$sqlite_db' && test -w '$(dirname "$sqlite_db")'" www-data; then
+            log "the SQLite database and its directory are writable by www-data"
+        else
+            log "WARNING: www-data cannot write $sqlite_db - requests that save anything will fail"
+        fi
     fi
 fi
 
