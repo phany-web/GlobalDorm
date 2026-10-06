@@ -36,6 +36,20 @@
           </div>
         </div>
         <div class="flex shrink-0 items-center gap-2">
+          <!-- The sidebar above is desktop-only (lg:flex) and the bottom bar is
+               navigation only, so on a phone this is the one place logging out
+               has to live. It sits in the header, which every student page
+               carries, so it is there whatever the page itself is doing - a page
+               still loading or one that failed to load included. -->
+          <button
+            type="button"
+            class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-rose-50 flex items-center justify-center text-slate-600 hover:text-rose-600 transition-colors lg:hidden"
+            :aria-label="$t('common.logout')"
+            :title="$t('common.logout')"
+            @click="logout"
+          >
+            <AppIcon name="LogOut" :size="18" />
+          </button>
           <router-link to="/student/notifications" class="relative w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
             <AppIcon name="Bell" :size="18" />
             <span v-if="unread > 0" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">{{ unread > 9 ? '9+' : unread }}</span>

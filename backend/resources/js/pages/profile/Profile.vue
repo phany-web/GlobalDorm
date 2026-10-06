@@ -149,12 +149,20 @@
         <AppButton variant="secondary" @click="load">{{ $t('common.cancel') }}</AppButton>
         <AppButton :loading="saving" @click="save"><AppIcon name="Check" :size="15" /> {{ $t('common.saveChanges') }}</AppButton>
       </div>
+
+      <!-- On a phone a student has no drawer to sign out from (their layout is
+           bottom-bar only, see StudentLayout) and this profile screen is what
+           the "Profile" tab opens, so the button lives here too. -->
+      <AppButton v-if="role === 'student'" variant="secondary" block @click="logout">
+        <AppIcon name="LogOut" :size="15" /> {{ $t('common.logout') }}
+      </AppButton>
     </template>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import AppPageHeader from '../../components/common/AppPageHeader.vue';
 import AppIcon from '../../components/common/AppIcon.vue';
 import AppButton from '../../components/ui/AppButton.vue';
@@ -175,6 +183,7 @@ import { formatDate } from '../../utils/format';
 import { t } from '../../i18n';
 
 const auth = useAuthStore();
+const router = useRouter();
 const toast = useToast();
 
 const loading = ref(true);
@@ -360,6 +369,8 @@ async function savePassword() {
     savingPassword.value = false;
   }
 }
+
+async function logout() { await auth.logout(); router.push('/login'); }
 
 onMounted(load);
 </script>
