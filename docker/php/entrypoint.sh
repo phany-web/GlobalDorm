@@ -162,12 +162,12 @@ elif [ "${RUN_MIGRATIONS:-true}" != "false" ]; then
     log "running the migrations"
     php artisan migrate --force --ansi
 
-    # The SQLite file travels inside the container, so a deploy arrives with an
-    # empty one - and a schema without rows is a login page nobody can get past,
-    # because no users means no account at all. The demo data is therefore loaded
-    # once, while that file is still empty; a later start finds its users and
-    # leaves the data alone. MySQL keeps the rule above (SEED_DEMO), because a
-    # MySQL database usually outlives the container and must not be reseeded.
+    # Step 3b creates the SQLite file - empty, because a deploy never ships one -
+    # and a schema without rows is a login page nobody can get past, since no
+    # users means no account at all. The demo data is therefore loaded once, while
+    # that file is still empty; a later start finds its users and leaves the data
+    # alone. MySQL keeps the rule above (SEED_DEMO), because a MySQL database
+    # usually outlives the container and must not be reseeded.
     if [ "${DB_CONNECTION:-mysql}" = "sqlite" ]; then
         users=$(php -r '
             try {
