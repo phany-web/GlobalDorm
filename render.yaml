@@ -34,9 +34,13 @@
 #       is declared with "sync: false", so Render asks for it in the dashboard
 #       and nothing sensitive is ever committed.
 #
-#  The name below decides the address: Render gives <name>.onrender.com, so
-#  "dormpay" means https://dormpay.onrender.com. If that name is already taken,
-#  change it here and in APP_URL, GOOGLE_REDIRECT_URI and GOOGLE_FRONTEND_URL.
+#  The name below decides the onrender.com subdomain: Render gives
+#  <name>.onrender.com, so "dormpay" means https://dormpay.onrender.com. What the
+#  users type is https://gscdorm.com - a custom domain added in the dashboard,
+#  because a hostname is Render's proxy and not something the image is built
+#  around (README, "A domain of your own"). Keep this line on the name of the
+#  service that really exists: a Blueprint run under a different name creates a
+#  *second* service.
 #
 #  The database is a SQLite file inside the container. Render has no managed
 #  MySQL and a Free service is a single container, so a file is what needs
@@ -77,9 +81,11 @@ services:
         value: "false"
       # The site's own address. It is what the app builds URLs with, so a wrong
       # one shows up as http:// links, broken /storage images and a Google
-      # callback that lands on localhost.
+      # callback that lands on localhost. The browser sees the custom domain, so
+      # that is what belongs here; the onrender subdomain keeps answering, it is
+      # just no longer the address to hand out (README, "A domain of your own").
       - key: APP_URL
-        value: https://dormpay.onrender.com
+        value: https://gscdorm.com
       # Keep the key from backend/.env: changing it logs everybody out and
       # invalidates everything encrypted with the old one.
       - key: APP_KEY
@@ -179,9 +185,9 @@ services:
       - key: GOOGLE_CLIENT_SECRET
         sync: false
       - key: GOOGLE_REDIRECT_URI
-        value: https://dormpay.onrender.com/api/auth/google/callback
+        value: https://gscdorm.com/api/auth/google/callback
       - key: GOOGLE_FRONTEND_URL
-        value: https://dormpay.onrender.com
+        value: https://gscdorm.com
 
       # -------------------------------------------------------------- bakong --
       # A live token from https://api-bakong.nbc.gov.kh; it expires, and

@@ -367,7 +367,7 @@ it takes - the image itself is built without any of them. The ones marked
 | `APP_ENV` | `production` | **not** `local` - `local` turns on debug output and skips caching |
 | `APP_DEBUG` | `false` | |
 | `APP_KEY` | *secret* | the same key as `backend/.env`; changing it logs everyone out |
-| `APP_URL` | `https://<name>.onrender.com` | what the app builds URLs with |
+| `APP_URL` | `https://gscdorm.com` | what the app builds URLs with; the onrender subdomain keeps working |
 | `LOG_CHANNEL` | `stderr` | see "Free plan" below - a log *file* in the container is invisible on Render |
 | `LOG_LEVEL` | `debug` | lower it to `warning` once things settle |
 | `DB_CONNECTION` | `sqlite` | the default: a file inside the container, see below |
@@ -381,8 +381,8 @@ it takes - the image itself is built without any of them. The ones marked
 | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | *secret* | without these, photos die with the next deploy |
 | `CLOUDINARY_FOLDER` | `dormpay` | |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | *secret* | |
-| `GOOGLE_REDIRECT_URI` | `https://<name>.onrender.com/api/auth/google/callback` | must be added to the OAuth client in the Google console as well |
-| `GOOGLE_FRONTEND_URL` | `https://<name>.onrender.com` | |
+| `GOOGLE_REDIRECT_URI` | `https://gscdorm.com/api/auth/google/callback` | must be added to the OAuth client in the Google console as well |
+| `GOOGLE_FRONTEND_URL` | `https://gscdorm.com` | |
 | `BAKONG_API_URL` | `https://api-bakong.nbc.gov.kh` | |
 | `BAKONG_TOKEN` | *secret* | expires; renew with `php artisan bakong:renew-token` |
 | `BAKONG_ACCOUNT_ID` / `BAKONG_ACCOUNT_NAME` | *secret* | |
@@ -498,6 +498,90 @@ service above it. Add the service inside the existing list, and give it the same
   a payment error, not as a broken page.
 - One cold request after the instance has been idle for 15 minutes - the ~50 s
   boot is normal, not a crash.
+- To answer on a domain of its own instead of the onrender subdomain, continue
+  with "A domain of your own" below.
+
+### 7. A domain of your own (`gscdorm.com`)
+
+`https://<name>.onrender.com` is the address to test with from the first deploy;
+the address to hand out is the one bought at Namecheap. Nothing in the image is
+built around a hostname - nginx answers `server_name _`, the SPA calls `/api`
+on whatever host served it (`backend/resources/js/services/api.js`), and only
+Google has to be told the address - so putting the domain in front of the
+service is DNS plus three variables, not another build. Render's Hobby plan
+includes **two** custom domains, which is exactly what `gscdorm.com` and
+`www.gscdorm.com` take, and Render issues and renews the TLS certificate
+itself: there is no certbot step here.
+
+**1. Add the hostnames to the service.** Render Dashboard, the service,
+**Settings → Custom Domains → + Add Custom Domain** - once for `gscdorm.com`
+and once for `www.gscdorm.com`. Each entry then lists the DNS records it wants,
+and that panel is the authority if the values below ever change:
+
+| Type | Name (Namecheap) | Value |
+|---|---|---|
+| `A` | `@` | `216.24.57.1` |
+| `CNAME` | `www` | `<name>.onrender.com` |
+
+`216.24.57.1` is Render's load balancer, and the CNAME is the service's own
+onrender subdomain - the same one `APP_URL` used to hold.
+
+**2. Replace the parking records at Namecheap.**
+*Domain List → Manage → Advanced DNS*:
+
+- delete the two defaults that hold the domain for Namecheap: the
+  `CNAME www → parkingpage.namecheap.com` and the
+  `URL Redirect @ → http://www.gscdorm.com/` record. A redirect left in place
+  is what makes Render report extra values in the DNS answer and never verify;
+- add the `A` and `CNAME` rows above, TTL **Automatic**;
+- delete any `AAAA` record for `@`: it maps to IPv6, Render answers on IPv4, and
+  that mismatch shows up as a verification that quietly never turns green.
+
+The apex has to be a real `A` record rather than a Namecheap *URL Redirect*,
+because the certificate is issued against whatever the name resolves to. If the
+domain's Name Servers point at a Namecheap *hosting* package rather than
+**Namecheap BasicDNS**, the editor is cPanel's **Zone Editor** instead of
+Advanced DNS - same record types, same values.
+
+**3. Point the app at the new address.** Three variables name the domain, and
+all three want the URL the *browser* sees:
+
+| Key | Value |
+|---|---|
+| `APP_URL` | `https://gscdorm.com` |
+| `GOOGLE_REDIRECT_URI` | `https://gscdorm.com/api/auth/google/callback` |
+| `GOOGLE_FRONTEND_URL` | `https://gscdorm.com` |
+
+Set them on the service's **Environment** page: that is what a running service
+reads, while `render.yaml` carries them only for a service created from the
+Blueprint (keep the two in step, or the file becomes a lie at its next apply).
+Saving a variable restarts the service, which is what makes the new `APP_URL`
+take effect - `production` caches the configuration, so without the restart the
+app keeps building `http://` links and `/storage` image URLs on the old host. In
+the Google console, add the new callback to the OAuth client
+(**Authorized redirect URIs**) and leave the onrender one there until the domain
+verifies; that list is where `redirect_uri_mismatch` comes from.
+
+**4. Verify.** The Custom Domains entry has a **Verify** button and turns into a
+green check once the records are live - minutes for the propagation, up to an
+hour if the TTL is slow. `http://www.gscdorm.com/` then answers with the app, and
+Render redirects plain HTTP to HTTPS on its own. Verification that keeps failing
+is almost always a record that is still there: `nslookup gscdorm.com` and
+compare the answer with the panel.
+
+The onrender subdomain keeps answering afterwards. **Settings → Render
+Subdomain → Disabled** (or `renderSubdomainPolicy: disabled` in a Blueprint)
+turns it into a 404, which is worth doing once the real domain works.
+
+**Neither hostname redirects to the other.** `gscdorm.com` and
+`www.gscdorm.com` are both in the certificate and both serve the app; a 301
+between them would be a Cloudflare rule or a few lines in the app, not a switch
+here. Both work, so there is nothing to fix - `APP_URL` is simply the address
+the app builds its own links with.
+
+**A free instance is still a free instance.** The domain does not shorten the
+~50 s boot after 15 idle minutes, and it does not stop the SQLite file from
+being rebuilt by the next deploy - see "What the Free plan means in practice".
 
 
 ## 🔑 Demo accounts (seeded)
