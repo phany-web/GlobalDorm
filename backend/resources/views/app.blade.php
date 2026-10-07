@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DormPay - Student Housing Management</title>
+    <link rel="icon" href="{{ asset('Logo/GlobalLogo.png') }}" type="image/png">
+    <title>GSCDorm - Student Housing Management</title>
 
     {{-- Apply the saved theme + language before first paint (no flash). --}}
     <script>
