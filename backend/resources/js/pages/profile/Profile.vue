@@ -310,18 +310,33 @@ async function save() {
   if (!validate()) return;
   saving.value = true;
   try {
-    const payload = new FormData();
-    payload.append('name', form.name);
-    payload.append('email', form.email);
-    payload.append('phone', form.phone ?? '');
-    if (files.photo) payload.append('photo', files.photo);
+    // A profile save only needs multipart when a file actually rides along.
+    // Without one, a plain JSON body is smaller and - the real reason - it
+    // survives the proxies, VPNs and browser extensions that quietly drop a
+    // multipart POST. When that happens no response ever arrives, so the SPA
+    // can only show the generic "could not save" toast even though the fields
+    // themselves are fine.
+    const hasFiles = !!(files.photo || files.vehicle_photo_1 || files.vehicle_photo_2);
 
-    if (student.value) {
-      Object.entries(studentForm).forEach(([key, value]) => payload.append(key, value ?? ''));
-      if (hasVehicle.value) {
-        if (files.vehicle_photo_1) payload.append('vehicle_photo_1', files.vehicle_photo_1);
-        if (files.vehicle_photo_2) payload.append('vehicle_photo_2', files.vehicle_photo_2);
+    let payload;
+
+    if (hasFiles) {
+      payload = new FormData();
+      payload.append('name', form.name);
+      payload.append('email', form.email);
+      payload.append('phone', form.phone ?? '');
+      if (files.photo) payload.append('photo', files.photo);
+
+      if (student.value) {
+        Object.entries(studentForm).forEach(([key, value]) => payload.append(key, value ?? ''));
+        if (hasVehicle.value) {
+          if (files.vehicle_photo_1) payload.append('vehicle_photo_1', files.vehicle_photo_1);
+          if (files.vehicle_photo_2) payload.append('vehicle_photo_2', files.vehicle_photo_2);
+        }
       }
+    } else {
+      payload = { name: form.name, email: form.email, phone: form.phone ?? '' };
+      if (student.value) Object.assign(payload, studentForm);
     }
 
     const { data } = await profileService.update(payload);
