@@ -104,15 +104,17 @@ services:
       # A SQLite file inside the container. Render has no managed MySQL and the
       # Free plan runs one container, so this is the database that needs neither
       # a signup nor a second service: the entrypoint creates the file, migrates
-      # it, and - the first time it is empty - loads the demo data. It also hands
-      # the file and its directory to www-data, which is who answers the
+      # it, and - the first time it is empty - creates the single admin account
+      # (SEED_DEMO=true loads the full demo data instead). It also hands the file
+      # and its directory to www-data, which is who answers the
       # requests: SQLite writes a journal beside the database, so both have to be
       # writable by that user and not by the root that created them.
       #
       # What it costs: Render throws the container's disk away on every deploy,
-      # so each deploy starts from an empty file and the demo data is rebuilt
-      # then. Rows written during a session survive the idle spin-down, which is
-      # why SEED_DEMO stays false - it would wipe the database on every boot.
+      # so each deploy starts from an empty file and the admin account is created
+      # again then. Rows written during a session survive the idle spin-down,
+      # which is why SEED_DEMO stays false - it would wipe the database on every
+      # boot.
       - key: DB_CONNECTION
         value: sqlite
       # An absolute path: the command line and php-fpm do not share a working

@@ -15,8 +15,9 @@
 #
 #  DB_CONNECTION=sqlite (the shape render.yaml uses - Render has no managed MySQL
 #  and a Free service is a single container) moves the database into the image as
-#  a file: it is created below, handed to www-data, and filled with the demo data
-#  the first time it comes up empty.
+#  a file: it is created below, handed to www-data, and given the one admin
+#  account the first time it comes up empty. SEED_DEMO=true loads the full demo
+#  data instead.
 # =============================================================================
 set -e
 
@@ -164,10 +165,10 @@ elif [ "${RUN_MIGRATIONS:-true}" != "false" ]; then
 
     # Step 3b creates the SQLite file - empty, because a deploy never ships one -
     # and a schema without rows is a login page nobody can get past, since no
-    # users means no account at all. The demo data is therefore loaded once, while
-    # that file is still empty; a later start finds its users and leaves the data
-    # alone. MySQL keeps the rule above (SEED_DEMO), because a MySQL database
-    # usually outlives the container and must not be reseeded.
+    # users means no account at all. The one admin account is therefore created
+    # once, while that file is still empty; a later start finds its users and
+    # leaves the data alone. MySQL keeps the rule above (SEED_DEMO), because a
+    # MySQL database usually outlives the container and must not be reseeded.
     if [ "${DB_CONNECTION:-mysql}" = "sqlite" ]; then
         users=$(php -r '
             try {
@@ -180,8 +181,8 @@ elif [ "${RUN_MIGRATIONS:-true}" != "false" ]; then
 
         case "$users" in
             0 | "")
-                log "empty SQLite database - seeding the demo data"
-                php artisan db:seed --force --ansi
+                log "empty SQLite database - creating the admin account"
+                php artisan db:seed --class='Database\Seeders\AdminOnlySeeder' --force --ansi
                 ;;
         esac
     fi

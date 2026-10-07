@@ -13,21 +13,6 @@
       <div class="relative flex justify-center"><span class="bg-white px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{{ $t('auth.orSignInWithEmail') }}</span></div>
     </div>
 
-    <!-- Quick role switcher -->
-    <div class="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
-      <button
-        v-for="d in demos"
-        :key="d.role"
-        type="button"
-        class="flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold transition-all duration-200"
-        :class="form.email === d.email ? 'bg-white text-indigo-600 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'"
-        @click="fillDemo(d)"
-      >
-        <AppIcon :name="d.icon" :size="11" />
-        {{ $t(d.key, d.role) }}
-      </button>
-    </div>
-
     <Transition name="fade">
       <div v-if="error" class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
         <AppIcon name="CircleExclamation" :size="13" class="mt-0.5 flex-shrink-0" />
@@ -89,20 +74,6 @@ const errors = reactive({ email: '', password: '' });
 
 function onGoogleBlocked(message) {
   toast.warning(message);
-}
-
-const demos = [
-  { key: 'role.admin', role: 'Admin', icon: 'ShieldCheck', email: 'admin@dormpay.com' },
-  { key: 'role.leader', role: 'Leader', icon: 'UserCog', email: 'leader1@dormpay.com' },
-  { key: 'role.student', role: 'Student', icon: 'GraduationCap', email: 'dara@dormpay.com' },
-];
-
-function fillDemo(d) {
-  form.email = d.email;
-  form.password = 'password';
-  errors.email = '';
-  errors.password = '';
-  error.value = '';
 }
 
 function validate() {
