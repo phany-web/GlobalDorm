@@ -110,7 +110,7 @@ class AuthController extends Controller
                 : null,
         ];
 
-        [$user] = DB::transaction(function () use ($request, $avatar, $vehicleType, $hasVehicle, $vehiclePhotos) {
+        [$user, $student] = DB::transaction(function () use ($request, $avatar, $vehicleType, $hasVehicle, $vehiclePhotos) {
             $user = User::create([
                 'name' => $request->name,
                 'email' => $request->email,
