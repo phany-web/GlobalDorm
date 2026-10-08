@@ -7,6 +7,17 @@
       :search-keys="searchKeys"
       @show="openProfile"
     >
+      <!-- The whole register in one spreadsheet, headings in the page's language -->
+      <template #header-actions>
+        <AppButton
+          variant="secondary"
+          :loading="exporting"
+          :title="$t('students.exportHint')"
+          @click="exportExcel"
+        >
+          <AppIcon name="FileExcel" :size="15" /> {{ $t('students.exportExcel') }}
+        </AppButton>
+      </template>
       <template #cell-full_name="{ row }">
         <div class="flex items-center gap-3">
           <img v-if="row.user && row.user.photo" :src="row.user.photo" class="h-8 w-8 rounded-full object-cover" alt="" />
@@ -33,16 +44,21 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import ResourceManager from '../../../components/common/ResourceManager.vue';
 import AppBadge from '../../../components/ui/AppBadge.vue';
+import AppButton from '../../../components/ui/AppButton.vue';
+import AppIcon from '../../../components/common/AppIcon.vue';
 import { studentService } from '../../../services/studentService';
+import { apiError } from '../../../services/api';
+import { useToast } from '../../../composables/useToast';
 import { initials } from '../../../utils/format';
 import { useI18n } from '../../../i18n';
 
 const router = useRouter();
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const toast = useToast();
 
 const VEHICLE_KEYS = { motorcycle: 'vehicleMotorcycle', bicycle: 'vehicleBicycle', none: 'vehicleNone' };
 const VEHICLE_TONES = { motorcycle: 'indigo', bicycle: 'green', none: 'slate' };
@@ -118,4 +134,31 @@ const createFn = async (d) => (await studentService.create(d)).data;
 const updateFn = async (id, d) => (await studentService.update(id, d)).data;
 const deleteFn = async (id) => (await studentService.remove(id)).data;
 function openProfile(row) { router.push('/admin/students/' + row.id); }
+
+/**
+ * Hand the browser the whole register as a spreadsheet. The headings follow
+ * the language the page is in, and the file is named the way the office files
+ * these things: dormpay-students-<date>.xlsx.
+ */
+const exporting = ref(false);
+
+async function exportExcel() {
+  exporting.value = true;
+  try {
+    const res = await studentService.exportExcel({ lang: locale.value });
+    const url = URL.createObjectURL(new Blob([res.data]));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'dormpay-students-' + new Date().toISOString().slice(0, 10) + '.xlsx';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.success(t('students.exported'));
+  } catch (e) {
+    toast.error(apiError(e, t('students.exportFailed')));
+  } finally {
+    exporting.value = false;
+  }
+}
 </script>

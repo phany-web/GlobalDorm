@@ -88,6 +88,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/students', [StudentController::class, 'index']);
         // Registration approval queue (must stay above /students/{student}).
         Route::get('/students/pending', [StudentController::class, 'pending']);
+        // The whole register as one spreadsheet (also above /students/{student}).
+        Route::get('/students/export', [StudentController::class, 'export']);
         Route::post('/students', [StudentController::class, 'store']);
         Route::put('/students/{student}/approve', [StudentController::class, 'approve']);
         Route::put('/students/{student}/reject', [StudentController::class, 'reject']);

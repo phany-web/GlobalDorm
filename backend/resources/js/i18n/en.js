@@ -297,6 +297,10 @@ export default {
     monthlyRent: 'Monthly Rent',
     noRoommates: 'No roommates yet',
     bedHint: 'Only free beds on the student floor are shown.',
+    exportExcel: 'Export to Excel',
+    exportHint: 'One sheet with every student and every field that was filled in: the account they sign in with, what they study, their vehicle, the room and bed they live in, their discount, and when the record was created and last changed. The column headings follow the language you are using now.',
+    exported: 'The file is downloading.',
+    exportFailed: 'The file could not be created.',
   },
 
   dashboard: {

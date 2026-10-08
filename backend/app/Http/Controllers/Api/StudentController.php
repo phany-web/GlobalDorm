@@ -10,6 +10,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Services\BillingCalculator;
 use App\Services\DiscountService;
+use App\Services\StudentExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -21,6 +22,28 @@ class StudentController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
         return response()->json($students);
+    }
+
+    /**
+     * The whole register as a spreadsheet: every student, every field.
+     *
+     * The route lives in the admin-only group, so whoever reaches this may read
+     * everything. The button on the Students page calls it, and `?lang=km`
+     * gives the office the same file with Khmer headings.
+     */
+    public function export(Request $request)
+    {
+        $students = Student::with(['user', 'bed.room.floor.building.dorm'])
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        $path = StudentExport::xlsx($students, (string) $request->query('lang', 'en'));
+
+        return response()
+            ->download($path, StudentExport::filename(), [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ])
+            ->deleteFileAfterSend(true);
     }
 
     /**

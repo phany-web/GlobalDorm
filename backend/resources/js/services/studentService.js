@@ -17,5 +17,7 @@ export const studentService = {
   // The standing discount of one student, and the bill it would change.
   discount: (id, params) => api.get('/students/' + id + '/discount', { params }),
   saveDiscount: (id, data) => api.put('/students/' + id + '/discount', data),
+  // The whole register as one spreadsheet. `lang` picks the column headings.
+  exportExcel: (params) => api.get('/students/export', { params, responseType: 'blob' }),
 };
 export default studentService;
