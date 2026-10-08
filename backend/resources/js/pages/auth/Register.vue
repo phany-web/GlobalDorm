@@ -72,7 +72,7 @@
       </div>
 
       <AppFloatInput v-model="form.full_name" icon="User" :label="$t('auth.fullName')" :error="errors.full_name" />
-      <AppFloatInput v-model="form.student_id" icon="IdCard" :label="$t('auth.studentId')" :error="errors.student_id" />
+      <AppFloatInput v-model="form.student_id" icon="IdCard" :label="$t('auth.idCard')" :error="errors.student_id" />
       <AppFloatInput v-model="form.email" type="email" icon="Envelope" :label="$t('auth.email')" autocomplete="email" :error="errors.email" />
       <AppFloatInput v-model="form.password" type="password" icon="Lock" :label="$t('auth.password')" autocomplete="new-password" :error="errors.password" />
     </section>
@@ -296,7 +296,7 @@ function setVehicleType(value) {
 
 function validate() {
   errors.full_name = form.full_name ? '' : t('auth.errFullName');
-  errors.student_id = form.student_id ? '' : t('auth.errStudentId');
+  errors.student_id = form.student_id ? '' : t('auth.errIdCard');
   errors.email = /^[^@]+@[^@]+\.[^@]+$/.test(form.email) ? '' : t('auth.errEmail');
   errors.password = (form.password || '').length >= 6 ? '' : t('auth.errPassword');
   errors.date_of_birth = !form.date_of_birth || age.value !== null ? '' : t('auth.errDob');

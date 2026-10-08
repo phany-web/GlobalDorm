@@ -128,6 +128,7 @@ export default {
     emergency: 'Emergency contact',
     fullName: 'Full name',
     studentId: 'Student ID',
+    idCard: 'ID Card',
     phone: 'Phone number',
     gender: 'Gender',
     male: 'Male',
@@ -167,7 +168,7 @@ export default {
 
     // Validation
     errFullName: 'Full name is required.',
-    errStudentId: 'Student ID is required.',
+    errIdCard: 'ID Card is required.',
     errEmail: 'Please enter a valid email address.',
     errEmailRequired: 'Please enter your email address.',
     errPassword: 'Password must be at least 6 characters.',
