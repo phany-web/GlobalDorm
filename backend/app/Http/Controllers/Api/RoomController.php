@@ -20,16 +20,20 @@ class RoomController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $data = $request->validate([
             'floor_id' => 'required|exists:floors,id',
             'room_number' => 'required|string|max:255',
-            'code' => 'required|string|unique:rooms',
+            'code' => 'nullable|string|unique:rooms',
             'capacity' => 'required|integer|min:1',
             'monthly_rent' => 'nullable|numeric|min:0',
             'description' => 'nullable|string',
         ]);
 
-        $room = Room::create($request->all());
+        if (empty($data['code'])) {
+            $data['code'] = null;
+        }
+
+        $room = Room::create($data);
         return response()->json($room, 201);
     }
 
@@ -41,17 +45,17 @@ class RoomController extends Controller
 
     public function update(Request $request, Room $room)
     {
-        $request->validate([
+        $data = $request->validate([
             'floor_id' => 'sometimes|exists:floors,id',
             'room_number' => 'sometimes|string|max:255',
-            'code' => 'sometimes|string|unique:rooms,code,' . $room->id,
+            'code' => 'nullable|string|unique:rooms,code,' . $room->id,
             'capacity' => 'sometimes|integer|min:1',
             'monthly_rent' => 'nullable|numeric|min:0',
             'description' => 'nullable|string',
             'is_active' => 'nullable|boolean',
         ]);
 
-        $room->update($request->all());
+        $room->update($data);
         return response()->json($room);
     }
 

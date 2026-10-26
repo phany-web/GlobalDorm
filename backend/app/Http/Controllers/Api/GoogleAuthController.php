@@ -134,6 +134,20 @@ class GoogleAuthController extends Controller
             ]);
         }
 
+        // Suspended accounts cannot sign in
+        if ($user->isSuspended()) {
+            $untilFormatted = $user->suspended_until
+                ? $user->suspended_until->timezone(config('app.timezone', 'Asia/Phnom_Penh'))->format('d/m/Y H:i')
+                : 'Further notice';
+            $diffForHumans = $user->suspended_until ? $user->suspended_until->diffForHumans() : '';
+            $reason = $user->suspended_reason ?: 'គ្មានមូលហេតុជាក់លាក់';
+
+            return $this->backToApp([
+                'error' => "គណនីរបស់អ្នកត្រូវបានផ្អាកជាបណ្ដោះអាសន្ន។ មូលហេតុ៖ {$reason}។ ពេលវេលាបើកដំណើរការឡើងវិញ៖ {$untilFormatted} ({$diffForHumans})",
+                'code' => 'account_suspended',
+            ]);
+        }
+
         $token = $user->createToken('dormpay-token')->plainTextToken;
 
         return $this->backToApp([

@@ -12,3 +12,7 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# A zipped copy of backend/ taken for safekeeping. It is 113 MB, which GitHub
+# refuses, so it stays on the machine and out of the history.
+backend.zip

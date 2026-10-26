@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 class MeetingController extends Controller
 {
     /** Meetings are organised by an admin; leaders help run them. */
-    private const STAFF = ['admin', 'leader'];
+    private const STAFF = ['super_admin', 'admin', 'leader'];
 
     /**
      * The default scan window: On time for the first 20 minutes, Late from 20
@@ -56,6 +56,10 @@ class MeetingController extends Controller
             'audience' => 'nullable|in:all,students,leaders',
             'late_after' => 'nullable|integer|min:0|max:1440',
             'closes_after' => 'nullable|integer|min:1|max:1440',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'radius_meters' => 'nullable|integer|min:10|max:50000',
+            'require_location' => 'nullable|boolean',
         ]);
 
         // The default window: On time for the first 20 minutes, Late until 30,
@@ -75,6 +79,10 @@ class MeetingController extends Controller
             'closes_after' => $closesAfter,
             'status' => 'open',
             'created_by' => $request->user()->id,
+            'latitude' => $data['latitude'] ?? null,
+            'longitude' => $data['longitude'] ?? null,
+            'radius_meters' => $data['radius_meters'] ?? 100,
+            'require_location' => (bool) ($data['require_location'] ?? false),
         ]);
 
         return response()->json($this->detail($meeting, $request->user()), 201);
@@ -92,6 +100,10 @@ class MeetingController extends Controller
             'audience' => 'sometimes|in:all,students,leaders',
             'late_after' => 'sometimes|integer|min:0|max:1440',
             'closes_after' => 'sometimes|integer|min:1|max:1440',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'radius_meters' => 'nullable|integer|min:10|max:50000',
+            'require_location' => 'nullable|boolean',
         ]);
 
         $lateAfter = $data['late_after'] ?? $meeting->late_after;
@@ -144,9 +156,14 @@ class MeetingController extends Controller
      */
     public function checkIn(Request $request)
     {
-        $data = $request->validate(['token' => 'required|string']);
+        $data = $request->validate([
+            'token' => 'required|string',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+        ]);
 
-        $meeting = Meeting::where('qr_token', $data['token'])->first();
+        $rawCode = $this->codeFromScan($data['token']);
+        $meeting = Meeting::where('qr_token', $rawCode)->first();
 
         if (! $meeting) {
             return response()->json(['message' => 'That QR code is not valid.'], 404);
@@ -162,6 +179,30 @@ class MeetingController extends Controller
             return response()->json(['message' => 'You were not invited to this meeting.'], 403);
         }
 
+        $lat = isset($data['latitude']) && $data['latitude'] !== null ? (float) $data['latitude'] : null;
+        $lng = isset($data['longitude']) && $data['longitude'] !== null ? (float) $data['longitude'] : null;
+        $distance = ($lat !== null && $lng !== null && $meeting->latitude && $meeting->longitude)
+            ? $meeting->distanceTo($lat, $lng)
+            : null;
+
+        if ($meeting->require_location && $meeting->latitude && $meeting->longitude) {
+            if ($lat === null || $lng === null) {
+                return response()->json([
+                    'message' => 'This meeting requires location verification. Please allow GPS / Location access on your device.',
+                    'location_required' => true,
+                ], 422);
+            }
+
+            if ($distance > (int) $meeting->radius_meters) {
+                return response()->json([
+                    'message' => "Location verification failed: You are {$distance}m away. Maximum allowed distance is {$meeting->radius_meters}m.",
+                    'distance' => $distance,
+                    'radius_meters' => $meeting->radius_meters,
+                    'location_failed' => true,
+                ], 422);
+            }
+        }
+
         $existing = MeetingAttendance::where('meeting_id', $meeting->id)
             ->where('user_id', $me->id)
             ->first();
@@ -171,6 +212,7 @@ class MeetingController extends Controller
                 'message' => 'You are already checked in.',
                 'already' => true,
                 'status' => $existing->status,
+                'distance_meters' => $existing->distance_meters,
                 'meeting' => $this->summary($meeting, $me),
             ]);
         }
@@ -186,6 +228,9 @@ class MeetingController extends Controller
                 'method' => 'qr',
                 'note' => null,
                 'marked_by' => null,
+                'latitude' => $lat,
+                'longitude' => $lng,
+                'distance_meters' => $distance,
             ],
         );
 
@@ -195,6 +240,7 @@ class MeetingController extends Controller
                 : 'Checked in on time. Thank you!',
             'already' => false,
             'status' => $status,
+            'distance_meters' => $distance,
             'meeting' => $this->summary($meeting->fresh(), $me),
         ]);
     }
@@ -265,40 +311,103 @@ class MeetingController extends Controller
      * Strictly their own: everybody's code is absent from every other response
      * because the code is what proves who is standing in front of the scanner.
      */
+    /**
+     * The caller's own attendance code, plus the URL it encodes.
+     * Captures real-time GPS coordinates of the student and enforces geofencing
+     * at generation time, preventing students from taking screenshots at home
+     * and sending them to someone else.
+     */
     public function myCode(Request $request)
     {
         $me = $request->user();
 
+        $data = $request->validate([
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'meeting_id' => 'nullable|integer',
+        ]);
+
+        $lat = isset($data['latitude']) && $data['latitude'] !== null ? (float) $data['latitude'] : null;
+        $lng = isset($data['longitude']) && $data['longitude'] !== null ? (float) $data['longitude'] : null;
+
+        // Check if there is an active/open meeting that requires location
+        $meeting = null;
+        if (! empty($data['meeting_id'])) {
+            $meeting = Meeting::find($data['meeting_id']);
+        }
+
+        if (! $meeting) {
+            $meeting = Meeting::where('status', 'open')
+                ->orderByDesc('scheduled_at')
+                ->get()
+                ->filter(fn (Meeting $m) => $m->acceptingScans() && $this->isExpected($m, $me))
+                ->first();
+        }
+
+        $distance = null;
+
+        // Enforce student's GPS location when generating the QR code!
+        if ($meeting && $meeting->require_location && $meeting->latitude && $meeting->longitude) {
+            if ($lat === null || $lng === null) {
+                return response()->json([
+                    'message' => 'Meeting requires location verification. Please allow GPS / Location access on your device to generate your attendance QR code.',
+                    'location_required' => true,
+                    'meeting' => [
+                        'id' => $meeting->id,
+                        'title' => $meeting->title,
+                        'radius_meters' => $meeting->radius_meters,
+                    ],
+                ], 422);
+            }
+
+            $distance = $meeting->distanceTo($lat, $lng);
+
+            if ($distance > (int) $meeting->radius_meters) {
+                return response()->json([
+                    'message' => "Cannot generate QR code: You are {$distance}m away from the meeting location (maximum allowed: {$meeting->radius_meters}m). Screenshot sharing and proxy check-in are blocked.",
+                    'distance' => $distance,
+                    'radius_meters' => $meeting->radius_meters,
+                    'location_failed' => true,
+                    'meeting' => [
+                        'id' => $meeting->id,
+                        'title' => $meeting->title,
+                    ],
+                ], 422);
+            }
+        } elseif ($lat !== null && $lng !== null && $meeting && $meeting->latitude && $meeting->longitude) {
+            $distance = $meeting->distanceTo($lat, $lng);
+        }
+
+        // Generate dynamic, time-limited single-use token stamped with student's GPS
+        $dynamicToken = $me->generateDynamicCheckInToken($lat, $lng);
+
         return response()->json([
             'name' => $me->name,
-            'token' => $me->checkInToken(),
-            'url' => $me->checkInUrl(),
+            'token' => $dynamicToken,
+            'url' => $me->checkInUrl($dynamicToken),
+            'expires_in' => 60,
+            'distance_meters' => $distance,
+            'generated_at' => now()->toIso8601String(),
+            'meeting' => $meeting ? [
+                'id' => $meeting->id,
+                'title' => $meeting->title,
+                'radius_meters' => $meeting->radius_meters,
+                'require_location' => (bool) $meeting->require_location,
+            ] : null,
         ]);
     }
 
     /**
-     * Replace the caller's code. Any card, screenshot or shared copy of the
-     * old one stops working the moment this returns.
+     * Replace the caller's code with a fresh location-stamped dynamic token.
      */
     public function refreshMyCode(Request $request)
     {
-        $me = $request->user();
-
-        return response()->json([
-            'message' => 'Your code has been replaced.',
-            'name' => $me->name,
-            'token' => $me->newCheckInToken(),
-            'url' => $me->checkInUrl(),
-        ]);
+        return $this->myCode($request);
     }
 
     /**
-     * Scan somebody in. The office points a camera at the person's own QR code
-     * and this turns it into a Present (or Late) row, stamped with who did the
-     * scanning.
-     *
-     * The person's name, role and photo come back with the result so whoever
-     * is scanning can see they are looking at the right human being.
+     * Scan somebody in. The office points a camera at the person's QR code.
+     * Verifies expiration, single-use token, student's captured GPS, and scanner GPS.
      */
     public function scan(Request $request)
     {
@@ -307,19 +416,45 @@ class MeetingController extends Controller
         $data = $request->validate([
             'token' => 'required|string',
             'meeting_id' => 'nullable|integer',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
         ]);
 
-        $person = User::where('check_in_token', $this->codeFromScan($data['token']))->first();
+        $rawCode = $this->codeFromScan($data['token']);
+
+        // First check dynamic time-limited token
+        $person = User::where('dynamic_check_in_token', $rawCode)->first();
+        $isDynamic = (bool) $person;
 
         if (! $person) {
+            // Fallback to static check_in_token
+            $person = User::where('check_in_token', $rawCode)->first();
+        }
+
+        if (! $person) {
+            $meetingByToken = Meeting::where('qr_token', $rawCode)->first();
+            if ($meetingByToken) {
+                $request->merge(['token' => $rawCode]);
+                return $this->checkIn($request);
+            }
+
             return response()->json([
-                'message' => 'That code is not recognised. It may have been replaced.',
+                'message' => 'That code is not recognised or has expired. Please ask the attendee to show their live QR screen.',
             ], 404);
         }
 
-        // The in-page scanner knows which meeting it is on. When the code was
-        // opened by a phone's own camera app there is no such context, so the
-        // meeting has to be worked out - or chosen.
+        // Check dynamic token expiration (90s maximum window)
+        if ($isDynamic && $person->qr_generated_at) {
+            if ($person->qr_generated_at->diffInSeconds(now()) > 90) {
+                $person->invalidateDynamicCheckInToken();
+                return response()->json([
+                    'message' => 'This QR code has expired (>60s old). Screenshots are blocked. The attendee must refresh and show their live screen.',
+                    'expired' => true,
+                ], 422);
+            }
+        }
+
+        // The in-page scanner knows which meeting it is on.
         if (! empty($data['meeting_id'])) {
             $meeting = Meeting::find($data['meeting_id']);
 
@@ -327,9 +462,6 @@ class MeetingController extends Controller
                 return response()->json(['message' => 'That meeting no longer exists.'], 404);
             }
         } else {
-            // Only registers whose window is genuinely still running. A meeting
-            // still marked open whose 30 minutes have gone by must not be
-            // offered here, or the scan would land on a dead session.
             $open = Meeting::where('status', 'open')
                 ->orderByDesc('scheduled_at')
                 ->get()
@@ -343,8 +475,6 @@ class MeetingController extends Controller
             }
 
             if ($open->count() > 1) {
-                // Two registers open at once: ask rather than guess, because
-                // marking the wrong one is worse than one extra tap.
                 return response()->json([
                     'message' => 'More than one meeting is open. Which one is this?',
                     'needs_meeting' => true,
@@ -370,6 +500,49 @@ class MeetingController extends Controller
             ], 403);
         }
 
+        $lat = isset($data['latitude']) && $data['latitude'] !== null ? (float) $data['latitude'] : null;
+        $lng = isset($data['longitude']) && $data['longitude'] !== null ? (float) $data['longitude'] : null;
+        $scannerDistance = ($lat !== null && $lng !== null && $meeting->latitude && $meeting->longitude)
+            ? $meeting->distanceTo($lat, $lng)
+            : null;
+
+        // Verify location: BOTH scanner and student's captured generation coordinates
+        if ($meeting->require_location && $meeting->latitude && $meeting->longitude) {
+            // Verify student's location captured at QR generation time
+            if ($isDynamic) {
+                if ($person->qr_latitude === null || $person->qr_longitude === null) {
+                    return response()->json([
+                        'message' => 'Attendee QR code has no verified GPS coordinates. They must allow location when opening their QR code.',
+                    ], 422);
+                }
+
+                $studentGenDistance = $meeting->distanceTo((float) $person->qr_latitude, (float) $person->qr_longitude);
+                if ($studentGenDistance > (int) $meeting->radius_meters) {
+                    $person->invalidateDynamicCheckInToken();
+                    return response()->json([
+                        'message' => "Scan rejected: Attendee was outside the meeting area when generating this code ({$studentGenDistance}m away, max {$meeting->radius_meters}m). Proxy attendance detected.",
+                        'distance' => $studentGenDistance,
+                        'radius_meters' => $meeting->radius_meters,
+                    ], 422);
+                }
+            }
+
+            // Verify scanner location
+            if ($lat !== null && $lng !== null && $scannerDistance > (int) $meeting->radius_meters) {
+                return response()->json([
+                    'message' => "Scanner is outside the protected meeting area ({$scannerDistance}m away, max allowed: {$meeting->radius_meters}m).",
+                    'distance' => $scannerDistance,
+                    'radius_meters' => $meeting->radius_meters,
+                    'location_failed' => true,
+                ], 422);
+            }
+        }
+
+        // Single-use: immediately invalidate dynamic token so the screenshot/code cannot be used again
+        if ($isDynamic) {
+            $person->invalidateDynamicCheckInToken();
+        }
+
         $existing = MeetingAttendance::where('meeting_id', $meeting->id)
             ->where('user_id', $person->id)
             ->first();
@@ -379,14 +552,14 @@ class MeetingController extends Controller
                 'message' => $person->name.' is already checked in.',
                 'already' => true,
                 'status' => $existing->status,
+                'distance_meters' => $existing->distance_meters,
                 'person' => $this->scanPerson($person),
                 'meeting' => $this->summary($meeting, $request->user()),
             ]);
         }
 
-        // Turning up overrides an earlier "absent" or "excused" by hand. On
-        // time or Late follows from where we are in the window.
         $status = $meeting->statusForScan();
+        $finalDistance = ($isDynamic && isset($studentGenDistance)) ? $studentGenDistance : $scannerDistance;
 
         MeetingAttendance::updateOrCreate(
             ['meeting_id' => $meeting->id, 'user_id' => $person->id],
@@ -396,6 +569,9 @@ class MeetingController extends Controller
                 'method' => 'qr',
                 'note' => null,
                 'marked_by' => $request->user()->id,
+                'latitude' => $person->qr_latitude ?: $lat,
+                'longitude' => $person->qr_longitude ?: $lng,
+                'distance_meters' => $finalDistance,
             ],
         );
 
@@ -403,6 +579,7 @@ class MeetingController extends Controller
             'message' => $person->name.' is marked '.$status.'.',
             'already' => false,
             'status' => $status,
+            'distance_meters' => $finalDistance,
             'person' => $this->scanPerson($person),
             'meeting' => $this->summary($meeting->fresh(), $request->user()),
         ]);
@@ -458,7 +635,7 @@ class MeetingController extends Controller
 
     private function adminOnly(Request $request): void
     {
-        abort_unless($request->user()->role === 'admin', 403, 'Only an administrator can do that.');
+        abort_unless($request->user()->isAdmin(), 403, 'Only an administrator can do that.');
     }
 
     /**
@@ -492,8 +669,17 @@ class MeetingController extends Controller
     {
         $raw = trim($raw);
 
-        if (preg_match('~/scan/([^/?#\s]+)~', $raw, $matches)) {
+        // Strip /scan/TOKEN or /checkin/TOKEN from URLs or relative paths
+        if (preg_match('~/(?:scan|checkin)/([^/?#\s]+)~i', $raw, $matches)) {
             return $matches[1];
+        }
+
+        // Handle JSON strings like {"token":"..."}
+        if (str_starts_with($raw, '{') && str_ends_with($raw, '}')) {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                return (string) ($decoded['token'] ?? $decoded['code'] ?? $raw);
+            }
         }
 
         return $raw;
@@ -531,6 +717,10 @@ class MeetingController extends Controller
             'status' => $meeting->status,
             'late_after' => $meeting->late_after,
             'closes_after' => $meeting->closes_after,
+            'latitude' => $meeting->latitude,
+            'longitude' => $meeting->longitude,
+            'radius_meters' => $meeting->radius_meters,
+            'require_location' => (bool) $meeting->require_location,
             // Where the window stands right now, and when it shuts itself.
             'window' => $meeting->scanWindow(),
             'closed_at' => $meeting->closed_at,
@@ -540,6 +730,7 @@ class MeetingController extends Controller
                 'checked_in_at' => $mine->checked_in_at,
                 'method' => $mine->method,
                 'note' => $mine->note,
+                'distance_meters' => $mine->distance_meters,
             ] : null,
         ];
     }
@@ -581,6 +772,9 @@ class MeetingController extends Controller
                 'checked_in_at' => $record?->checked_in_at,
                 'method' => $record?->method,
                 'note' => $record?->note,
+                'distance_meters' => $record?->distance_meters,
+                'latitude' => $record?->latitude,
+                'longitude' => $record?->longitude,
             ];
         })->all();
 

@@ -12,8 +12,11 @@ class Bill extends Model
     use HasFactory;
 
     protected $fillable = [
+        'user_id',
         'student_id',
         'bill_number',
+        'title',
+        'target_role',
         'month',
         'year',
         'monthly_rent',
@@ -61,6 +64,11 @@ class Bill extends Model
         'total_due' => 'decimal:2',
         'remaining_balance' => 'decimal:2',
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public function student(): BelongsTo
     {

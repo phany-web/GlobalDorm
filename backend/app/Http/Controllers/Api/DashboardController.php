@@ -10,58 +10,80 @@ use App\Models\MaintenanceRequest;
 use App\Models\Payment;
 use App\Models\Student;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class DashboardController extends Controller
 {
-    public function admin()
+    public function admin(Request $request = null)
     {
-        $totalStudents = Student::count();
-        $occupiedBeds = Bed::where('status', 'occupied')->count();
-        $availableBeds = Bed::where('status', 'available')->count();
-        $unpaidBills = Bill::whereIn('status', ['unpaid', 'partial', 'overdue'])->count();
-        $totalRevenue = Payment::where('status', 'completed')->sum('amount');
-        $pendingMaintenance = MaintenanceRequest::whereIn('status', ['submitted', 'in_progress'])->count();
-        $dorms = Dorm::withCount(['buildings'])->get();
+        $refresh = $request && $request->boolean('refresh');
+        if ($refresh) {
+            Cache::forget('admin_dashboard_data');
+        }
 
-        // Full student details for the dashboard table.
-        $students = Student::with(['user', 'bed.room.floor.building.dorm'])
-            ->withCount([
-                'bills as unpaid_bills_count' => fn ($query) => $query->whereIn('status', ['unpaid', 'partial', 'overdue']),
-            ])
-            ->orderBy('full_name')
-            ->get();
+        $data = Cache::remember('admin_dashboard_data', 30, function () {
+            $bedCounts = Bed::selectRaw('status, count(*) as count')->groupBy('status')->pluck('count', 'status');
+            $billCounts = Bill::selectRaw('status, count(*) as count')->groupBy('status')->pluck('count', 'status');
+            $maintCounts = MaintenanceRequest::selectRaw('status, count(*) as count')->groupBy('status')->pluck('count', 'status');
 
-        $recentPayments = Payment::with(['student.user', 'bill'])
-            ->where('status', 'completed')
-            ->orderBy('paid_at', 'desc')
-            ->take(10)
-            ->get();
+            $totalStudents = Student::count();
+            $occupiedBeds = (int) ($bedCounts['occupied'] ?? 0);
+            $availableBeds = (int) ($bedCounts['available'] ?? 0);
+            $unpaidBills = (int) (($billCounts['unpaid'] ?? 0) + ($billCounts['partial'] ?? 0) + ($billCounts['overdue'] ?? 0));
+            $totalRevenue = (float) Payment::where('status', 'completed')->sum('amount');
+            $pendingMaintenance = (int) (($maintCounts['submitted'] ?? 0) + ($maintCounts['in_progress'] ?? 0));
+            $dorms = Dorm::withCount(['buildings'])->get();
 
-        $recentMaintenance = MaintenanceRequest::with(['student.user', 'room'])
-            ->orderBy('created_at', 'desc')
-            ->take(10)
-            ->get();
+            // Full student details for the dashboard table.
+            $students = Student::with(['user', 'bed.room.floor.building.dorm'])
+                ->withCount([
+                    'bills as unpaid_bills_count' => fn ($query) => $query->whereIn('status', ['unpaid', 'partial', 'overdue']),
+                ])
+                ->orderBy('full_name')
+                ->get();
 
-        $monthlyRevenue = Payment::where('status', 'completed')
-            ->whereYear('paid_at', now()->year)
-            ->whereMonth('paid_at', now()->month)
-            ->sum('amount');
+            $recentPayments = Payment::with(['student.user', 'bill'])
+                ->where('status', 'completed')
+                ->orderBy('paid_at', 'desc')
+                ->take(10)
+                ->get();
 
-        return response()->json([
-            'stats' => [
-                'total_students' => $totalStudents,
-                'occupied_beds' => $occupiedBeds,
-                'available_beds' => $availableBeds,
-                'unpaid_bills' => $unpaidBills,
-                'total_revenue' => $totalRevenue,
-                'monthly_revenue' => $monthlyRevenue,
-                'pending_maintenance' => $pendingMaintenance,
-            ],
-            'dorms' => $dorms,
-            'students' => $students,
-            'recent_payments' => $recentPayments,
-            'recent_maintenance' => $recentMaintenance,
-        ]);
+            $recentMaintenance = MaintenanceRequest::with(['student.user', 'room'])
+                ->orderBy('created_at', 'desc')
+                ->take(10)
+                ->get();
+
+            $monthlyRevenue = (float) Payment::where('status', 'completed')
+                ->whereYear('paid_at', now()->year)
+                ->whereMonth('paid_at', now()->month)
+                ->sum('amount');
+
+            $outstanding = (float) Bill::whereIn('status', ['unpaid', 'partial', 'overdue'])->sum('remaining_balance');
+
+            return [
+                'stats' => [
+                    'total_students' => $totalStudents,
+                    'occupied_beds' => $occupiedBeds,
+                    'available_beds' => $availableBeds,
+                    'unpaid_bills' => $unpaidBills,
+                    'total_revenue' => $totalRevenue,
+                    'monthly_revenue' => $monthlyRevenue,
+                    'outstanding_amount' => $outstanding,
+                    'pending_maintenance' => $pendingMaintenance,
+                ],
+                // What the overview is drawn from: one bar chart of what was billed
+                // against what came in, and a ring per breakdown. The ten latest
+                // payments and repairs are still listed below for the pages that
+                // want them, but the overview shows shapes instead of rows.
+                'charts' => $this->charts($bedCounts, $billCounts, $maintCounts),
+                'dorms' => $dorms,
+                'students' => $students,
+                'recent_payments' => $recentPayments,
+                'recent_maintenance' => $recentMaintenance,
+            ];
+        });
+
+        return response()->json($data);
     }
 
     public function leader(Request $request)
@@ -178,5 +200,127 @@ class DashboardController extends Controller
             'announcements' => $announcements,
             'documents' => $documents,
         ]);
+    }
+
+    /**
+     * The series the office overview is drawn from.
+     *
+     *   revenue      the last six months, billed against collected
+     *   beds         occupied / available / out of service
+     *   invoices     paid / part paid / unpaid / overdue
+     *   maintenance  submitted / in progress / fixed / rejected
+     *   methods      how many payments arrived by each method, and for how much
+     *
+     * Five small aggregates beat handing the browser every row and letting it
+     * count: the overview stays one request, while the pages that want the rows
+     * (payments, maintenance) still get them from their own endpoints.
+     */
+    private function charts($bedCounts = null, $billCounts = null, $maintCounts = null): array
+    {
+        $bedCounts = $bedCounts ?? Bed::selectRaw('status, count(*) as count')->groupBy('status')->pluck('count', 'status');
+        $billCounts = $billCounts ?? Bill::selectRaw('status, count(*) as count')->groupBy('status')->pluck('count', 'status');
+        $maintCounts = $maintCounts ?? MaintenanceRequest::selectRaw('status, count(*) as count')->groupBy('status')->pluck('count', 'status');
+
+        return [
+            'revenue' => $this->revenueByMonth(),
+            'beds' => [
+                'occupied' => (int) ($bedCounts['occupied'] ?? 0),
+                'available' => (int) ($bedCounts['available'] ?? 0),
+                'maintenance' => (int) ($bedCounts['maintenance'] ?? 0),
+            ],
+            'invoices' => [
+                'paid' => (int) ($billCounts['paid'] ?? 0),
+                'partial' => (int) ($billCounts['partial'] ?? 0),
+                'unpaid' => (int) ($billCounts['unpaid'] ?? 0),
+                'overdue' => (int) ($billCounts['overdue'] ?? 0),
+            ],
+            'maintenance' => [
+                'submitted' => (int) ($maintCounts['submitted'] ?? 0),
+                'in_progress' => (int) ($maintCounts['in_progress'] ?? 0),
+                'fixed' => (int) ($maintCounts['fixed'] ?? 0),
+                'rejected' => (int) ($maintCounts['rejected'] ?? 0),
+            ],
+            'methods' => Payment::where('status', 'completed')
+                ->selectRaw('payment_method, COUNT(*) as payments_count, SUM(amount) as collected')
+                ->groupBy('payment_method')
+                ->orderByDesc('collected')
+                ->get()
+                ->map(fn ($row) => [
+                    'method' => $row->payment_method,
+                    'count' => (int) $row->payments_count,
+                    'total' => round((float) $row->collected, 2),
+                ])
+                ->all(),
+        ];
+    }
+
+    /**
+     * Six months of bills and payments, oldest first, ready to plot.
+     *
+     * A bill carries the period it covers - `month` is the word 'October', with
+     * the `year` beside it - while a payment carries the day it was taken, so
+     * the two are filed under the same `Y-n` key before they are read out.
+     *
+     * The grouping is done here rather than in SQL on purpose: `MONTH(paid_at)`
+     * is MySQL, `strftime()` is SQLite, and this app answers the same on both.
+     *
+     * @return array<int, array{label: string, year: int, month: int, billed: float, collected: float}>
+     */
+    private function revenueByMonth(): array
+    {
+        $months = collect(range(5, 0))
+            ->map(function (int $back) {
+                $month = now()->subMonths($back);
+
+                return [
+                    'label' => $month->format('M'),
+                    'year' => (int) $month->year,
+                    'month' => (int) $month->month,
+                    'billed' => 0.0,
+                    'collected' => 0.0,
+                ];
+            })
+            ->keyBy(fn (array $entry) => $entry['year'] . '-' . $entry['month']);
+
+        $collected = Payment::where('status', 'completed')
+            ->where('paid_at', '>=', now()->subMonths(5)->startOfMonth())
+            ->get(['amount', 'paid_at'])
+            ->groupBy(fn (Payment $payment) => $payment->paid_at?->format('Y-n'))
+            ->map(fn ($payments) => (float) $payments->sum('amount'));
+
+        $billed = Bill::where('year', '>=', (int) now()->subMonths(5)->year)
+            ->get(['month', 'year', 'total_due'])
+            ->groupBy(function (Bill $bill) {
+                $month = $this->monthNumber($bill->month);
+
+                return $month ? ((int) $bill->year) . '-' . $month : null;
+            })
+            ->filter(fn ($bills, $key) => $key !== '')
+            ->map(fn ($bills) => (float) $bills->sum('total_due'));
+
+        foreach ($months as $key => $entry) {
+            $months->put($key, array_merge($entry, [
+                // Rounded on the way out: 1198.8999999999999 is not a figure
+                // anyone wants to read off an axis.
+                'collected' => round((float) $collected->get($key, 0.0), 2),
+                'billed' => round((float) $billed->get($key, 0.0), 2),
+            ]));
+        }
+
+        return $months->values()->all();
+    }
+
+    /** 'October' - or a plain 10 - as 10. Zero when it is neither. */
+    private function monthNumber(?string $month): int
+    {
+        if (is_numeric($month)) {
+            $number = (int) $month;
+
+            return $number >= 1 && $number <= 12 ? $number : 0;
+        }
+
+        $stamp = strtotime(trim((string) $month) . ' 1 2000');
+
+        return $stamp ? (int) date('n', $stamp) : 0;
     }
 }

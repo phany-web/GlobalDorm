@@ -21,5 +21,18 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Schema::defaultStringLength(191);
+
+        $clearDashboard = function () {
+            \Illuminate\Support\Facades\Cache::forget('admin_dashboard_data');
+        };
+
+        \App\Models\Bill::saved($clearDashboard);
+        \App\Models\Bill::deleted($clearDashboard);
+        \App\Models\Payment::saved($clearDashboard);
+        \App\Models\Payment::deleted($clearDashboard);
+        \App\Models\Student::saved($clearDashboard);
+        \App\Models\Student::deleted($clearDashboard);
+        \App\Models\MaintenanceRequest::saved($clearDashboard);
+        \App\Models\MaintenanceRequest::deleted($clearDashboard);
     }
 }

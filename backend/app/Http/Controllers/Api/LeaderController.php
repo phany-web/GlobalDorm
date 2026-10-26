@@ -36,7 +36,7 @@ class LeaderController extends Controller
             'phone' => $request->phone,
         ]);
 
-        if ($request->has('floor_ids')) {
+        if (!empty($request->floor_ids)) {
             $leader->floors()->attach($request->floor_ids);
         }
 

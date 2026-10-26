@@ -19,6 +19,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 class MeetingExport
 {
     private const ROLES = [
+        'super_admin' => 'Super Admin',
         'admin' => 'Administrator',
         'leader' => 'Leader',
         'student' => 'Student',

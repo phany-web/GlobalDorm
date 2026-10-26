@@ -37,7 +37,7 @@ class Notification extends Model
      */
     public static function toAdmins(string $title, string $message, string $type = 'general'): void
     {
-        foreach (User::where('role', 'admin')->pluck('id') as $adminId) {
+        foreach (User::whereIn('role', ['admin', 'super_admin'])->pluck('id') as $adminId) {
             static::create([
                 'user_id' => $adminId,
                 'title' => $title,

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DormPay">
+  <defs>
+    <linearGradient id="dormpay" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6366f1" />
+      <stop offset="0.55" stop-color="#7c3aed" />
+      <stop offset="1" stop-color="#d946ef" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#dormpay)" />
+  <path d="M32 13 49 27v4H15v-4L32 13Z" fill="#fff" opacity=".95" />
+  <rect x="21" y="30" width="22" height="21" rx="4" fill="#fff" opacity=".92" />
+  <rect x="27" y="36" width="10" height="4" rx="2" fill="#4f46e5" />
+  <rect x="27" y="43" width="10" height="4" rx="2" fill="#7c3aed" />
+</svg>

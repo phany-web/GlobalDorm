@@ -15,6 +15,11 @@ class User extends Authenticatable
 {
     use HasApiTokens, Notifiable;
 
+    public const ROLE_SUPER_ADMIN = 'super_admin';
+    public const ROLE_ADMIN = 'admin';
+    public const ROLE_LEADER = 'leader';
+    public const ROLE_STUDENT = 'student';
+
     protected $fillable = [
         'name',
         'email',
@@ -26,7 +31,58 @@ class User extends Authenticatable
         'approval_status',
         'approved_at',
         'approved_by',
+        'is_suspended',
+        'suspended_until',
+        'suspended_reason',
+        'suspended_at',
+        'suspended_by',
     ];
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === self::ROLE_SUPER_ADMIN;
+    }
+
+    public function isAdmin(): bool
+    {
+        return in_array($this->role, [self::ROLE_ADMIN, self::ROLE_SUPER_ADMIN], true);
+    }
+
+    public function isLeader(): bool
+    {
+        return $this->role === self::ROLE_LEADER;
+    }
+
+    public function isStudent(): bool
+    {
+        return $this->role === self::ROLE_STUDENT;
+    }
+
+    public function isSuspended(): bool
+    {
+        if (!$this->is_suspended) {
+            return false;
+        }
+
+        // If suspension expiration time has passed, automatically lift the suspension
+        if ($this->suspended_until && now()->greaterThanOrEqualTo($this->suspended_until)) {
+            $this->update([
+                'is_suspended' => false,
+                'suspended_until' => null,
+                'suspended_reason' => null,
+                'suspended_at' => null,
+                'suspended_by' => null,
+            ]);
+            return false;
+        }
+
+        return true;
+    }
+
+    public function suspender(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'suspended_by');
+    }
 
     protected $hidden = [
         'password',
@@ -36,6 +92,7 @@ class User extends Authenticatable
         // ride along in a list of users. It is handed out one at a time by
         // MeetingController::myCode() instead.
         'check_in_token',
+        'dynamic_check_in_token',
     ];
 
     /** Always sent to the SPA so it can label Google accounts. */
@@ -47,6 +104,12 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'approved_at' => 'datetime',
+            'is_suspended' => 'boolean',
+            'suspended_until' => 'datetime',
+            'suspended_at' => 'datetime',
+            'qr_latitude' => 'float',
+            'qr_longitude' => 'float',
+            'qr_generated_at' => 'datetime',
         ];
     }
 
@@ -123,9 +186,37 @@ class User extends Authenticatable
      * means a phone's own camera app can open it too, which matters because
      * browsers refuse camera access on anything but a secure origin.
      */
-    public function checkInUrl(): string
+    public function checkInUrl(?string $token = null): string
     {
-        return url('/scan/'.$this->checkInToken());
+        return url('/scan/'.($token ?: $this->checkInToken()));
+    }
+
+    /**
+     * Mint a short-lived dynamic check-in token tagged with the student's GPS coordinates.
+     * Prevents sharing screenshots or proxy scanning.
+     */
+    public function generateDynamicCheckInToken(?float $lat = null, ?float $lng = null): string
+    {
+        $token = 'dyn_' . Str::random(36);
+
+        $this->forceFill([
+            'dynamic_check_in_token' => $token,
+            'qr_latitude' => $lat,
+            'qr_longitude' => $lng,
+            'qr_generated_at' => now(),
+        ])->save();
+
+        return $token;
+    }
+
+    /**
+     * Invalidate the dynamic token immediately after being scanned (single-use).
+     */
+    public function invalidateDynamicCheckInToken(): void
+    {
+        $this->forceFill([
+            'dynamic_check_in_token' => null,
+        ])->save();
     }
 
     /**
@@ -144,6 +235,14 @@ class User extends Authenticatable
             'photo' => $this->photo,
             'approval_status' => $this->approval_status,
             'approved_at' => $this->approved_at,
+            // Two flags the SPA cannot work out on its own: whether the account
+            // came in through Google, and whether there is a local password to
+            // confirm before it is replaced. `google_id` itself stays hidden.
+            'uses_google' => $this->usesGoogle(),
+            'has_password' => $this->hasPassword(),
+            'is_suspended' => (bool) $this->is_suspended,
+            'suspended_until' => $this->suspended_until?->toIso8601String(),
+            'suspended_reason' => $this->suspended_reason,
         ];
 
         if ($this->role === 'student') {
@@ -220,5 +319,15 @@ class User extends Authenticatable
     public function maintenanceAssigned(): HasMany
     {
         return $this->hasMany(MaintenanceRequest::class, 'assigned_to');
+    }
+
+    public function bills(): HasMany
+    {
+        return $this->hasMany(Bill::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
     }
 }

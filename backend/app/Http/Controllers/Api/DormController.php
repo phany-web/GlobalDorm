@@ -16,16 +16,20 @@ class DormController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $data = $request->validate([
             'name' => 'required|string|max:255',
-            'code' => 'required|string|unique:dorms',
+            'code' => 'nullable|string|unique:dorms',
             'address' => 'nullable|string',
             'phone' => 'nullable|string',
             'email' => 'nullable|email',
             'description' => 'nullable|string',
         ]);
 
-        $dorm = Dorm::create($request->all());
+        if (empty($data['code'])) {
+            $data['code'] = null;
+        }
+
+        $dorm = Dorm::create($data);
         return response()->json($dorm, 201);
     }
 
@@ -37,9 +41,9 @@ class DormController extends Controller
 
     public function update(Request $request, Dorm $dorm)
     {
-        $request->validate([
+        $data = $request->validate([
             'name' => 'sometimes|string|max:255',
-            'code' => 'sometimes|string|unique:dorms,code,' . $dorm->id,
+            'code' => 'nullable|string|unique:dorms,code,' . $dorm->id,
             'address' => 'nullable|string',
             'phone' => 'nullable|string',
             'email' => 'nullable|email',
@@ -47,7 +51,7 @@ class DormController extends Controller
             'is_active' => 'nullable|boolean',
         ]);
 
-        $dorm->update($request->all());
+        $dorm->update($data);
         return response()->json($dorm);
     }
 

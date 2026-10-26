@@ -52,6 +52,25 @@ class AuthController extends Controller
             ], 403);
         }
 
+        // Suspended accounts cannot sign in. Return reason and reopening time.
+        if ($user->isSuspended()) {
+            $untilFormatted = $user->suspended_until
+                ? $user->suspended_until->timezone(config('app.timezone', 'Asia/Phnom_Penh'))->format('d/m/Y H:i')
+                : 'Further notice';
+            $diffForHumans = $user->suspended_until ? $user->suspended_until->diffForHumans() : '';
+            $reason = $user->suspended_reason ?: 'គ្មានមូលហេតុជាក់លាក់ (No specific reason provided)';
+
+            return response()->json([
+                'message' => "គណនីរបស់អ្នកត្រូវបានផ្អាកជាបណ្ដោះអាសន្ន។\nមូលហេតុ៖ {$reason}\nពេលវេលាបើកដំណើរការឡើងវិញ៖ {$untilFormatted} ({$diffForHumans})",
+                'code' => 'account_suspended',
+                'suspended' => true,
+                'suspended_reason' => $reason,
+                'suspended_until' => $user->suspended_until ? $user->suspended_until->toIso8601String() : null,
+                'suspended_until_formatted' => $untilFormatted,
+                'suspended_until_diff' => $diffForHumans,
+            ], 403);
+        }
+
         $token = $user->createToken('dormpay-token')->plainTextToken;
 
         return response()->json([
@@ -68,36 +87,61 @@ class AuthController extends Controller
             'password' => 'required|min:6',
             'phone' => 'nullable|string',
             'photo' => 'nullable|image|max:4096',
-            'student_id' => 'required|string|unique:students',
             'full_name' => 'required|string|max:255',
             'gender' => 'required|in:male,female',
             'date_of_birth' => 'nullable|date|before:today|after:1900-01-01',
-            'university' => 'nullable|string',
-            'faculty' => 'nullable|string',
-            'major' => 'nullable|string',
-            'year_of_study' => 'nullable|string',
-            'study_type' => 'nullable|in:study,work,work_study',
-            'workplace' => 'nullable|string',
-            'position' => 'nullable|string',
 
-            // Vehicle: a motorcycle also needs a plate; both types need 2 photos.
+            /*
+            | The studies and the workplace. All optional: a student may not know
+            | their faculty yet on the day they register, and the office can add
+            | it later - `profile_completion` keeps asking until it is there.
+            */
+            'study_type' => 'nullable|in:study,work,work_study',
+            'university' => 'nullable|string|max:255',
+            'faculty' => 'nullable|string|max:255',
+            'major' => 'nullable|string|max:255',
+            'year_of_study' => 'nullable|string|max:50',
+            'workplace' => 'nullable|string|max:255',
+            'position' => 'nullable|string|max:255',
+
+            /*
+            | A vehicle kept at the dorm is declared here, because the gate has to
+            | recognise it from day one: a motorcycle needs its plate, every
+            | vehicle needs a model and two photographs.
+            */
             'vehicle_type' => 'required|in:none,motorcycle,bicycle',
             'vehicle_plate' => 'required_if:vehicle_type,motorcycle|nullable|string|max:50',
             'vehicle_model' => 'required_unless:vehicle_type,none|nullable|string|max:255',
             'vehicle_photo_1' => 'required_unless:vehicle_type,none|nullable|image|max:4096',
             'vehicle_photo_2' => 'required_unless:vehicle_type,none|nullable|image|max:4096',
 
-            'emergency_contact_name' => 'nullable|string',
-            'emergency_contact_phone' => 'nullable|string',
+            'emergency_contact_name' => 'nullable|string|max:255',
+            'emergency_contact_phone' => 'nullable|string|max:50',
+
+            // The identity card itself, not a dorm number typed from memory: the
+            // number printed on it, and a photograph of each side. The office
+            // reads all three in Approvals before the account is let in.
+            'identity_card_number' => 'required|string|max:50|unique:students,identity_card_number',
+            'identity_card_front' => 'required|image|max:4096',
+            'identity_card_back' => 'required|image|max:4096',
+            'facebook' => 'nullable|string|max:255',
         ]);
 
-        // Profile picture + vehicle photos are uploaded to Cloudinary (falling
-        // back to the local public disk when it is not configured) so the SPA
-        // can render them straight from the returned URL.
+        // Profile picture + identity card sides are uploaded to Cloudinary
+        // (falling back to the local public disk when it is not configured) so
+        // the SPA - and the office in Approvals - can render them straight from
+        // the returned URL.
         $avatar = $request->hasFile('photo')
             ? MediaStorage::put($request->file('photo'), 'avatars')
             : null;
 
+        $identityCard = [
+            'front' => MediaStorage::put($request->file('identity_card_front'), 'identity'),
+            'back' => MediaStorage::put($request->file('identity_card_back'), 'identity'),
+        ];
+
+        // A declared vehicle is photographed too: the gate has to know what the
+        // plate belongs to. "none" leaves both columns empty.
         $vehicleType = (string) $request->input('vehicle_type', 'none');
         $hasVehicle = in_array($vehicleType, ['motorcycle', 'bicycle'], true);
 
@@ -110,7 +154,7 @@ class AuthController extends Controller
                 : null,
         ];
 
-        [$user, $student] = DB::transaction(function () use ($request, $avatar, $vehicleType, $hasVehicle, $vehiclePhotos) {
+        [$user, $student] = DB::transaction(function () use ($request, $avatar, $identityCard, $vehicleType, $hasVehicle, $vehiclePhotos) {
             $user = User::create([
                 'name' => $request->name,
                 'email' => $request->email,
@@ -121,9 +165,19 @@ class AuthController extends Controller
                 'approval_status' => 'pending',
             ]);
 
+            /*
+            | The register number is generated here - the office's numbering is
+            | not the student's to type - and the studies, the vehicle and the
+            | person to call are whatever the form collected. Every one of them
+            | may still be corrected from the profile page afterwards.
+            */
             $student = Student::create([
                 'user_id' => $user->id,
-                'student_id' => $request->student_id,
+                'student_id' => $this->nextStudentId(),
+                'identity_card_number' => trim((string) $request->identity_card_number),
+                'identity_card_front' => $identityCard['front'],
+                'identity_card_back' => $identityCard['back'],
+                'facebook' => $request->filled('facebook') ? trim((string) $request->facebook) : null,
                 'full_name' => $request->full_name,
                 'gender' => $request->gender,
                 'date_of_birth' => $request->date_of_birth,
@@ -161,6 +215,27 @@ class AuthController extends Controller
             'pending' => true,
             'user' => $this->userData($user),
         ], 201);
+    }
+
+    /**
+     * The next register number for a self-registered student: `ST-2026-001`.
+     *
+     * The office owns this number - it is on the invoices, in the register and
+     * in the export - and an admin may still correct it from Students. It is
+     * generated here only because the registration form now asks for the
+     * identity card instead, and a student cannot know the dorm's numbering.
+     */
+    private function nextStudentId(): string
+    {
+        $prefix = 'ST-'.now()->format('Y').'-';
+        $number = Student::where('student_id', 'like', $prefix.'%')->count();
+
+        do {
+            $number++;
+            $candidate = $prefix.str_pad((string) $number, 3, '0', STR_PAD_LEFT);
+        } while (Student::where('student_id', $candidate)->exists());
+
+        return $candidate;
     }
 
     public function logout(Request $request)

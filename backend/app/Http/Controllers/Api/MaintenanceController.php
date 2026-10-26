@@ -114,6 +114,11 @@ class MaintenanceController extends Controller
 
     public function update(Request $request, MaintenanceRequest $maintenanceRequest)
     {
+        $user = $request->user();
+        if ($user->role === 'student') {
+            return response()->json(['message' => 'Unauthorized. Only staff can update maintenance status.'], 403);
+        }
+
         $request->validate([
             'status' => 'sometimes|in:submitted,in_progress,fixed,rejected',
             'priority' => 'sometimes|in:low,normal,high,urgent',
@@ -128,19 +133,26 @@ class MaintenanceController extends Controller
         }
 
         // Notify student
-        Notification::create([
-            'user_id' => $maintenanceRequest->student->user_id,
-            'title' => 'Maintenance Update',
-            'message' => 'Your request "' . $maintenanceRequest->title . '" is now: ' . str_replace('_', ' ', $request->status ?? $maintenanceRequest->status),
-            'type' => 'maintenance_update',
-        ]);
+        if ($maintenanceRequest->student?->user_id) {
+            Notification::create([
+                'user_id' => $maintenanceRequest->student->user_id,
+                'title' => 'Maintenance Update',
+                'message' => 'Your request "' . $maintenanceRequest->title . '" is now: ' . str_replace('_', ' ', $request->status ?? $maintenanceRequest->status),
+                'type' => 'maintenance_update',
+            ]);
+        }
 
         $maintenanceRequest->load(['student.user', 'room.floor.building.dorm', 'bed', 'assignedTo']);
         return response()->json($maintenanceRequest);
     }
 
-    public function destroy(MaintenanceRequest $maintenanceRequest)
+    public function destroy(Request $request, MaintenanceRequest $maintenanceRequest)
     {
+        $user = $request->user();
+        if ($user->role === 'student' && $maintenanceRequest->student_id !== $user->student?->id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
         $maintenanceRequest->delete();
         return response()->json(['message' => 'Maintenance request deleted']);
     }

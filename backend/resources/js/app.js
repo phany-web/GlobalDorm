@@ -1,12 +1,42 @@
+import './composables/useNuxtCompat';
+import { setCompatRouter } from './composables/useNuxtCompat';
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
-import App from './App.vue';
 import router from './router';
-import i18n from './i18n';
-import './composables/useTheme'; // applies the saved theme before first paint
+import App from './App.vue';
+import { NuxtLink, NuxtPage, NuxtLayout, NuxtLoadingIndicator } from './nuxt-compat';
+import { useAuthStore } from './stores/auth';
+import { useNotificationsStore } from './stores/notifications';
+import { useSettings } from './composables/useSettings';
+import { useTheme } from './composables/useTheme';
+
+setCompatRouter(router);
 
 const app = createApp(App);
-app.use(createPinia());
+const pinia = createPinia();
+
+app.use(pinia);
 app.use(router);
-app.use(i18n);
+
+// Register Nuxt compatibility components globally
+app.component('NuxtLink', NuxtLink);
+app.component('NuxtPage', NuxtPage);
+app.component('NuxtLayout', NuxtLayout);
+app.component('NuxtLoadingIndicator', NuxtLoadingIndicator);
+
+// Start-up initialization
+const auth = useAuthStore();
+auth.hydrate();
+
+useSettings().restoreCurrency();
+useTheme().watchSystem();
+
+if (auth.isAuthenticated) {
+    const settings = useSettings();
+    const notifications = useNotificationsStore();
+    settings.load();
+    notifications.refreshCount();
+    notifications.startPolling();
+}
+
 app.mount('#app');

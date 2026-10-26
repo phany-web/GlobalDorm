@@ -1,2 +1,0 @@
-/** @typedef {{ id:number, name:string, email:string, role:'admin'|'leader'|'student', phone?:string, photo?:string }} AuthUser */
-export const ROLE_ROUTES = { admin: '/admin/dashboard', leader: '/leader/dashboard', student: '/student/dashboard' };

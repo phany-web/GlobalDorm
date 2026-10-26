@@ -12,7 +12,7 @@ class AnnouncementController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Announcement::with(['creator', 'floor']);
+        $query = Announcement::with(['creator', 'floor.building.dorm']);
 
         if ($request->user()->role === 'student') {
             $student = $request->user()->student;
@@ -45,6 +45,9 @@ class AnnouncementController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->user()->role === 'student') {
+            return response()->json(['message' => 'Unauthorized. Only staff can post announcements.'], 403);
+        }
         $request->validate([
             'title' => 'required|string|max:255',
             'content' => 'required|string',
@@ -102,18 +105,26 @@ class AnnouncementController extends Controller
             }
         }
 
-        $announcement->load(['creator', 'floor']);
+        $announcement->load(['creator', 'floor.building.dorm']);
         return response()->json($announcement, 201);
     }
 
     public function show(Announcement $announcement)
     {
-        $announcement->load(['creator', 'floor']);
+        $announcement->load(['creator', 'floor.building.dorm']);
         return response()->json($announcement);
     }
 
     public function update(Request $request, Announcement $announcement)
     {
+        $user = $request->user();
+        if ($user->role === 'student') {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+        if ($user->role === 'leader' && $announcement->created_by !== $user->id) {
+            return response()->json(['message' => 'Unauthorized to edit this announcement.'], 403);
+        }
+
         $request->validate([
             'title' => 'sometimes|string|max:255',
             'content' => 'sometimes|string',
@@ -123,12 +134,20 @@ class AnnouncementController extends Controller
         ]);
 
         $announcement->update($request->all());
-        $announcement->load(['creator', 'floor']);
+        $announcement->load(['creator', 'floor.building.dorm']);
         return response()->json($announcement);
     }
 
-    public function destroy(Announcement $announcement)
+    public function destroy(Request $request, Announcement $announcement)
     {
+        $user = $request->user();
+        if ($user->role === 'student') {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+        if ($user->role === 'leader' && $announcement->created_by !== $user->id) {
+            return response()->json(['message' => 'Unauthorized to delete this announcement.'], 403);
+        }
+
         $announcement->delete();
         return response()->json(['message' => 'Announcement deleted']);
     }

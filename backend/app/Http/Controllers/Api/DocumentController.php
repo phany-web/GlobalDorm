@@ -57,8 +57,12 @@ class DocumentController extends Controller
         return response()->json($document);
     }
 
-    public function download(Document $document)
+    public function download(Request $request, Document $document)
     {
+        if ($request->user()->role === 'student' && $document->student_id && $document->student_id !== $request->user()->student?->id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
         // A Cloudinary-hosted file is simply redirected to, so the browser
         // fetches it straight from the CDN. Local files are streamed as before.
         if (MediaStorage::isCloudinary($document->file_path)) {
@@ -77,6 +81,11 @@ class DocumentController extends Controller
 
     public function update(Request $request, Document $document)
     {
+        $user = $request->user();
+        if ($user->role === 'student' && $document->uploaded_by !== $user->id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
         $request->validate([
             'title' => 'sometimes|string|max:255',
             'category' => 'sometimes|in:agreement,receipt,statement,rules,important',
@@ -87,8 +96,13 @@ class DocumentController extends Controller
         return response()->json($document);
     }
 
-    public function destroy(Document $document)
+    public function destroy(Request $request, Document $document)
     {
+        $user = $request->user();
+        if ($user->role === 'student' && $document->uploaded_by !== $user->id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
         MediaStorage::forget($document->file_path);
         $document->delete();
         return response()->json(['message' => 'Document deleted']);

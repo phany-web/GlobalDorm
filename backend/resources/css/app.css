@@ -1,168 +1,728 @@
 @import 'tailwindcss';
 
 /*
-| Dark mode is CLASS based: add `dark` to <html>.
-| See resources/js/composables/useTheme.js
+|--------------------------------------------------------------------------
+| DormPay front-end - design system
+|--------------------------------------------------------------------------
+| Tailwind CSS 4. Everything below is a *token* (@theme) or a *component*
+| class, so pages stay markup and the look stays in one file.
+|
+| Dark mode is class based: `dark` on <html>, applied before the first paint
+| by the inline script in nuxt.config.ts and toggled by app/composables/
+| useTheme.js.
 */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'Inter', 'Noto Sans Khmer', 'Khmer OS', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
+    --font-sans: 'Inter', 'Noto Sans Khmer', 'Khmer OS', ui-sans-serif, system-ui, -apple-system,
+        'Segoe UI', Roboto, sans-serif;
+
+    /* Brand: indigo -> violet -> fuchsia, the same family the logo uses. */
+    --color-brand-50: #eef2ff;
+    --color-brand-100: #e0e7ff;
+    --color-brand-200: #c7d2fe;
+    --color-brand-300: #a5b4fc;
+    --color-brand-400: #818cf8;
+    --color-brand-500: #6366f1;
+    --color-brand-600: #4f46e5;
+    --color-brand-700: #4338ca;
+    --color-brand-800: #3730a3;
+    --color-brand-900: #312e81;
+
+    /* The near-black the sidebar and the primary dark surfaces sit on. */
+    --color-ink-700: #1b2338;
+    --color-ink-800: #131a2c;
+    --color-ink-900: #0b1020;
+    --color-ink-950: #070b18;
+
+    /* Surfaces: `canvas` is the page, `surface` is a card. */
+    --color-canvas: #f8fafc;
+    --color-canvas-dark: #070b18;
+    --color-surface-dark: #0f1629;
+
+    --radius-card: 1.25rem;
+    --radius-card-sm: 0.875rem;
+    --radius-card-lg: 1.5rem;
+
+    /* 2026 Soft multi-layer diffusion shadows + specular highlight */
+    --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.03), 0 8px 24px -6px rgb(16 24 40 / 0.05), inset 0 1px 0 0 rgb(255 255 255 / 0.95);
+    --shadow-card-dark: 0 1px 2px 0 rgb(0 0 0 / 0.5), 0 14px 34px -8px rgb(0 0 0 / 0.65), inset 0 1px 0 0 rgb(255 255 255 / 0.08);
+    --shadow-card-hover: 0 4px 12px -2px rgb(16 24 40 / 0.05), 0 20px 42px -10px rgb(99 102 241 / 0.15), inset 0 1px 0 0 rgb(255 255 255 / 1);
+    --shadow-card-hover-dark: 0 4px 12px 0 rgb(0 0 0 / 0.4), 0 24px 48px -10px rgb(99 102 241 / 0.28), inset 0 1px 0 0 rgb(255 255 255 / 0.16);
+    --shadow-glow: 0 12px 32px -10px rgb(99 102 241 / 0.5);
+
+    --animate-rise: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-fade: fade 0.3s ease both;
+    --animate-pop: pop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-slide-in: slide-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-shimmer: shimmer 1.6s linear infinite;
+    --animate-drift: drift 18s ease-in-out infinite;
+    --animate-grow-x: grow-x 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes pop {
+    from {
+        opacity: 0;
+        transform: scale(0.96) translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes slide-in {
+    from {
+        opacity: 0;
+        transform: translateX(24px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes shimmer {
+    from {
+        background-position: -200% 0;
+    }
+    to {
+        background-position: 200% 0;
+    }
+}
+
+@keyframes drift {
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(2%, -3%, 0) scale(1.06);
+    }
+}
+
+/* A bar that fills - a floor seen from above, an invoice paid so far - drawn
+   from the left instead of turning up already full. */
+@keyframes grow-x {
+    from {
+        transform: scaleX(0);
+    }
 }
 
 @layer base {
-  html {
-    /* Stops iOS from inflating text in landscape. */
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
-    /* Anchors and sticky headers line up with the rounded screen corners. */
-    scroll-behavior: smooth;
-  }
+    html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        scroll-behavior: smooth;
+    }
 
-  body {
-    @apply bg-slate-100 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-200;
-    font-family: var(--font-sans);
-    /* Nothing should be able to push the page sideways on a phone. */
-    overflow-wrap: break-word;
-  }
+    body {
+        @apply bg-canvas text-slate-800 antialiased dark:bg-canvas-dark dark:text-slate-200;
+        font-family: var(--font-sans);
+        overflow-wrap: break-word;
+    }
 
-  /* Photos never stick out of their card. */
-  img, video, canvas, svg { max-width: 100%; }
+    /* Khmer sits high in its line box; a little more leading reads better. */
+    :lang(km) body {
+        line-height: 1.75;
+    }
 
-  /* Khmer renders a little tight at the same size as Latin. */
-  :lang(km) body { line-height: 1.75; }
+    img,
+    video,
+    canvas,
+    svg {
+        max-width: 100%;
+    }
 
-  /* Tap targets: iOS wants 44px, Android 48dp. */
-  button, [role='button'], a { -webkit-tap-highlight-color: transparent; }
+    /* One visible focus ring for the whole app (keyboard users only). */
+    :focus-visible {
+        @apply outline-none ring-2 ring-brand-500/70 ring-offset-2 ring-offset-white dark:ring-offset-slate-900;
+    }
+
+    ::selection {
+        @apply bg-brand-600/20;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        @apply text-slate-900 dark:text-white;
+        text-wrap: balance;
+    }
+
+    /* Respect a visitor who asked for less motion. The delays go too: a card
+       that waits its turn would otherwise sit invisible, then snap in. */
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-delay: 0s !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            transition-delay: 0s !important;
+            scroll-behavior: auto !important;
+        }
+    }
 }
 
 @layer components {
-  .card { @apply bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm; }
-  .card-header { @apply px-4 py-3.5 sm:px-5 sm:py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3; }
-  .card-title { @apply text-sm font-semibold text-slate-800 dark:text-slate-100; }
-  .card-body { @apply p-4 sm:p-5; }
+    /* ---------------------------------------------------------------- cards */
+    .card {
+        position: relative;
+        border-radius: var(--radius-card);
+        border: 1px solid rgb(226 232 240 / 0.85);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.96) 100%);
+        box-shadow: var(--shadow-card);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                    box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                    border-color 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
 
-  /* Every button is at least 44px tall so it is easy to hit with a thumb. */
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors px-4 py-2.5 min-h-[2.75rem] disabled:opacity-50 disabled:cursor-not-allowed; }
-  .btn-primary { @apply bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm; }
-  .btn-secondary { @apply bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700; }
-  .btn-danger { @apply bg-rose-600 text-white hover:bg-rose-700; }
-  .btn-success { @apply bg-emerald-600 text-white hover:bg-emerald-700; }
-  .btn-ghost { @apply text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60; }
-  .btn-sm { @apply px-3 py-1.5 text-xs rounded-lg min-h-[2.25rem]; }
-  .btn-lg { @apply px-5 py-3 text-base rounded-xl min-h-[3rem]; }
+    .dark .card {
+        border-color: rgb(255 255 255 / 0.08);
+        background: linear-gradient(180deg, rgba(20, 27, 45, 0.88) 0%, rgba(12, 17, 32, 0.95) 100%);
+        box-shadow: var(--shadow-card-dark);
+    }
 
-  /* 16px on phones: anything smaller makes iOS zoom when the field is focused. */
-  .input { @apply w-full px-3.5 py-2.5 border border-slate-300 dark:border-slate-600 rounded-xl text-base sm:text-sm bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 outline-none transition min-h-[2.75rem]; }
-  .label { @apply block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5; }
+    .card-hover {
+        will-change: transform, box-shadow;
+    }
+    .card-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-card-hover);
+        border-color: rgb(199 210 254 / 0.9);
+    }
+    .dark .card-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-card-hover-dark);
+        border-color: rgb(129 140 248 / 0.35);
+    }
 
-  .table { @apply w-full text-sm text-left border-collapse; }
-  .table thead { @apply bg-slate-50 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400; }
-  .table th { @apply px-3 sm:px-4 py-2.5 sm:py-3 font-semibold text-[11px] uppercase tracking-wider; }
-  .table td { @apply px-3 sm:px-4 py-2.5 sm:py-3 border-t border-slate-100 dark:border-slate-700/70 align-middle; }
-  .table tbody tr:hover { @apply bg-slate-50 dark:bg-slate-700/30; }
+    .card-interactive {
+        cursor: pointer;
+        user-select: none;
+    }
+    .card-interactive:active {
+        transform: scale(0.988);
+    }
 
-  /* A table that is allowed to scroll sideways on a narrow screen. */
-  .table-wrap { @apply w-full overflow-x-auto; -webkit-overflow-scrolling: touch; }
+    /* 2026 Frosted Glass Card */
+    .card-glass {
+        border-radius: var(--radius-card);
+        border: 1px solid rgb(255 255 255 / 0.6);
+        background: rgba(255, 255, 255, 0.75);
+        box-shadow: 0 8px 32px 0 rgb(31 38 135 / 0.06), inset 0 1px 0 0 rgb(255 255 255 / 0.85);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+    }
+    .dark .card-glass {
+        border-color: rgb(255 255 255 / 0.1);
+        background: rgba(18, 24, 42, 0.7);
+        box-shadow: 0 8px 32px 0 rgb(0 0 0 / 0.45), inset 0 1px 0 0 rgb(255 255 255 / 0.1);
+    }
 
-  .badge { @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize whitespace-nowrap; }
-  .nav-link { @apply flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] font-medium transition-colors min-h-[2.75rem]; }
+    /* 2026 Sheen Line: delicate specular reflection at the top of the card */
+    .card-sheen {
+        position: relative;
+    }
+    .card-sheen::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 12%;
+        right: 12%;
+        height: 1px;
+        background: linear-gradient(90deg, transparent 0%, rgb(99 102 241 / 0.5) 50%, transparent 100%);
+        pointer-events: none;
+        z-index: 2;
+    }
 
-  /* -------------------------------------------------------------------------
-     Ticks (checkboxes)
-     -------------------------------------------------------------------------
-     The box is drawn by hand, so the whole tile can light up when it is on:
-     the native input stays in the markup - screen readers and the keyboard
-     carry on working - but it is hidden and the tile is the target, big enough
-     for a thumb. The state is given as a class (`tick-on`, `tick-box-on`), not
-     read back with :has(), so the box looks the same in older browsers too.
-  ------------------------------------------------------------------------- */
-  .tick { @apply flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 transition-colors select-none hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/40 dark:hover:border-slate-600 dark:hover:bg-slate-800; }
-  .tick-on { @apply border-indigo-300 bg-indigo-50 dark:border-indigo-500/40 dark:bg-indigo-500/10; }
-  .tick-off { @apply cursor-not-allowed border-slate-200 bg-white opacity-40 dark:border-slate-700 dark:bg-slate-900/40; }
-  .tick-off:hover { @apply border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900/40; }
-  .tick input, .tick-flat input { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-  .tick input:focus-visible ~ .tick-box, .tick-flat input:focus-visible ~ .tick-box, input:focus-visible + .tick-box { box-shadow: 0 0 0 3px rgb(99 102 241 / 0.35); }
-  .tick-box { @apply mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border-2 border-slate-300 bg-white text-white transition-colors dark:border-slate-600 dark:bg-slate-800; }
-  .tick-box-lg { @apply mt-0 h-5 w-5 rounded-lg; }
-  .tick-box-on { @apply border-indigo-600 bg-indigo-600 dark:border-indigo-500 dark:bg-indigo-600; }
-  .tick-off .tick-box { @apply border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800; }
-  .tick-box svg { opacity: 0; transform: scale(.5); transition: opacity 120ms ease, transform 120ms ease; }
-  .tick-box-on svg { opacity: 1; transform: scale(1); }
-  .tick-title { @apply text-xs font-semibold text-slate-700 dark:text-slate-200; }
-  .tick-on .tick-title { @apply text-indigo-800 dark:text-indigo-200; }
-  .tick-hint { @apply mt-0.5 block text-[11px] leading-relaxed text-slate-400; }
-  /* The very same tick, sitting in a row of a table rather than on a card of
-     its own: no border, no padding, no card - it lines up with the figure
-     beside it, which is how a discount is given cost by cost. */
-  .tick-flat { @apply flex cursor-pointer items-center gap-2.5 rounded-lg select-none; }
-  .tick-flat .tick-box { @apply mt-0; }
-  .tick-flat .tick-title { @apply text-xs font-medium text-slate-600 dark:text-slate-300; }
-  .tick-flat:hover .tick-title { @apply text-slate-800 dark:text-slate-100; }
-  .tick-flat-on .tick-title { @apply font-semibold text-indigo-800 dark:text-indigo-200; }
-  .tick-flat input:disabled ~ .tick-title { @apply text-slate-300 dark:text-slate-600; }
+    /* 2026 Ambient Radiance Accent Variants */
+    .card-accent-brand {
+        background-image: radial-gradient(circle at 100% 0%, rgb(99 102 241 / 0.08) 0%, transparent 55%), linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.95) 100%);
+    }
+    .dark .card-accent-brand {
+        background-image: radial-gradient(circle at 100% 0%, rgb(99 102 241 / 0.18) 0%, transparent 60%), linear-gradient(180deg, rgba(20, 26, 44, 0.88) 0%, rgba(12, 17, 32, 0.94) 100%);
+        border-color: rgb(99 102 241 / 0.3);
+    }
 
+    .card-accent-rose {
+        background-image: radial-gradient(circle at 100% 0%, rgb(244 63 94 / 0.08) 0%, transparent 55%), linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.95) 100%);
+    }
+    .dark .card-accent-rose {
+        background-image: radial-gradient(circle at 100% 0%, rgb(244 63 94 / 0.2) 0%, transparent 60%), linear-gradient(180deg, rgba(20, 26, 44, 0.88) 0%, rgba(12, 17, 32, 0.94) 100%);
+        border-color: rgb(244 63 94 / 0.3);
+    }
+
+    .card-accent-emerald {
+        background-image: radial-gradient(circle at 100% 0%, rgb(16 185 129 / 0.08) 0%, transparent 55%), linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.95) 100%);
+    }
+    .dark .card-accent-emerald {
+        background-image: radial-gradient(circle at 100% 0%, rgb(16 185 129 / 0.2) 0%, transparent 60%), linear-gradient(180deg, rgba(20, 26, 44, 0.88) 0%, rgba(12, 17, 32, 0.94) 100%);
+        border-color: rgb(16 185 129 / 0.3);
+    }
+
+    .card-accent-amber {
+        background-image: radial-gradient(circle at 100% 0%, rgb(245 158 11 / 0.08) 0%, transparent 55%), linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.95) 100%);
+    }
+    .dark .card-accent-amber {
+        background-image: radial-gradient(circle at 100% 0%, rgb(245 158 11 / 0.2) 0%, transparent 60%), linear-gradient(180deg, rgba(20, 26, 44, 0.88) 0%, rgba(12, 17, 32, 0.94) 100%);
+        border-color: rgb(245 158 11 / 0.3);
+    }
+
+    .card-header {
+        @apply flex items-center justify-between gap-3 border-b border-slate-100/90 px-6 py-4 dark:border-white/[0.06];
+    }
+    .card-title {
+        @apply text-[15px] font-bold tracking-tight text-slate-900 dark:text-white;
+    }
+    .card-subtitle {
+        @apply text-xs font-medium text-slate-400 dark:text-slate-400;
+    }
+    .card-body {
+        @apply p-6;
+    }
+    .card-footer {
+        @apply flex items-center justify-between gap-3 border-t border-slate-100/80 bg-slate-50/50 px-6 py-3.5 dark:border-white/[0.05] dark:bg-white/[0.02];
+    }
+
+    /* Glass: the sticky header, floating toolbars, the command palette. */
+    .glass {
+        @apply border-white/60 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/75;
+    }
+
+    /* -------------------------------------------------------------- buttons */
+    .btn {
+        @apply inline-flex select-none items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 disabled:pointer-events-none disabled:opacity-50;
+    }
+    .btn:active {
+        @apply scale-[0.98];
+    }
+    .btn-primary {
+        @apply bg-gradient-to-r from-brand-600 to-violet-600 text-white shadow-glow hover:from-brand-500 hover:to-violet-500;
+    }
+    .btn-secondary {
+        @apply border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10;
+    }
+    .btn-ghost {
+        @apply text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10;
+    }
+    .btn-danger {
+        @apply bg-rose-600 text-white hover:bg-rose-700;
+    }
+    .btn-success {
+        @apply bg-emerald-600 text-white hover:bg-emerald-700;
+    }
+    .btn-sm {
+        @apply rounded-lg px-3 py-1.5 text-xs;
+    }
+    .btn-icon {
+        @apply h-10 w-10 p-0;
+    }
+
+    /* ---------------------------------------------------------------- forms */
+    .label {
+        @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400;
+    }
+    .input {
+        @apply w-full rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 text-sm text-slate-800 transition-all duration-200 placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-none disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-slate-100 dark:placeholder:text-slate-500;
+        box-shadow: 0 1px 2px 0 rgb(16 24 40 / 0.03), inset 0 1px 0 0 rgb(255 255 255 / 0.85);
+    }
+    .dark .input {
+        box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.3), inset 0 1px 0 0 rgb(255 255 255 / 0.05);
+    }
+    .input-sm {
+        @apply rounded-lg px-3 py-1.5 text-xs;
+    }
+    .input-lg {
+        @apply py-3 text-base;
+    }
+
+    /* 2026 Modern Select & Options Design */
+    select,
+    select.input,
+    .select {
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-position: right 0.85rem center;
+        background-repeat: no-repeat;
+        background-size: 1.125rem 1.125rem;
+        padding-right: 2.6rem !important;
+        cursor: pointer;
+        transition: border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                    background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .dark select,
+    .dark select.input,
+    .dark .select {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+    select:hover,
+    select.input:hover,
+    .select:hover {
+        border-color: rgb(203 213 225);
+    }
+    .dark select:hover,
+    .dark select.input:hover,
+    .dark .select:hover {
+        border-color: rgb(255 255 255 / 0.22);
+    }
+    select:focus,
+    select.input:focus,
+    .select:focus {
+        border-color: rgb(99 102 241);
+        box-shadow: 0 0 0 4px rgb(99 102 241 / 0.15), 0 1px 2px 0 rgb(16 24 40 / 0.05);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236366f1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+    .dark select:focus,
+    .dark select.input:focus,
+    .dark .select:focus {
+        border-color: rgb(129 140 248);
+        box-shadow: 0 0 0 4px rgb(129 140 248 / 0.2), 0 1px 2px 0 rgb(0 0 0 / 0.4);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23818cf8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    /* Small & Compact Selects */
+    select.input-sm,
+    select.py-1,
+    select.text-xs {
+        background-size: 0.9rem 0.9rem;
+        background-position: right 0.55rem center;
+        padding-right: 1.85rem !important;
+    }
+
+    /* Modern Styled Option & Optgroup Tags */
+    select option {
+        background-color: #ffffff;
+        color: #1e293b;
+        padding: 0.65rem 0.85rem;
+        font-weight: 500;
+        border: none;
+    }
+    .dark select option,
+    html.dark select option {
+        background-color: #0d1527;
+        color: #f1f5f9;
+    }
+    select option:checked {
+        background-color: #e0e7ff;
+        color: #4338ca;
+        font-weight: 700;
+    }
+    .dark select option:checked {
+        background-color: #1e1b4b;
+        color: #a5b4fc;
+    }
+    select optgroup {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #64748b;
+        background-color: #f8fafc;
+        padding: 0.5rem 0.75rem;
+    }
+    .dark select optgroup {
+        background-color: #080d1a;
+        color: #94a3b8;
+    }
+
+    /* --------------------------------------------------------------- tables */
+    .table {
+        @apply w-full border-collapse text-left text-sm;
+    }
+    .table thead {
+        @apply sticky top-0 z-10;
+        box-shadow: 0 1px 0 0 rgb(226 232 240 / 0.8);
+    }
+    .dark .table thead {
+        box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.08);
+    }
+    .table thead th {
+        @apply whitespace-nowrap bg-slate-50/90 px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200/80 backdrop-blur-md dark:bg-slate-900/90 dark:border-white/10 dark:text-slate-400;
+    }
+    .table tbody td {
+        @apply relative border-t border-slate-100/90 px-5 py-3.5 align-middle text-slate-700 transition-colors duration-150 dark:border-white/[0.04] dark:text-slate-200;
+    }
+    .table tbody tr {
+        @apply relative transition-colors duration-150 hover:bg-brand-500/[0.035] dark:hover:bg-brand-400/[0.05];
+    }
+    .table tbody tr:hover td:first-child::before,
+    .table tbody tr.row-selected td:first-child::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 15%;
+        bottom: 15%;
+        width: 3px;
+        background: linear-gradient(180deg, #6366f1, #8b5cf6);
+        border-radius: 0 4px 4px 0;
+    }
+    .table tbody tr.row-selected {
+        background-color: rgb(238 242 255 / 0.6);
+    }
+    .dark .table tbody tr.row-selected {
+        background-color: rgb(49 46 129 / 0.25);
+    }
+    .table-compact thead th {
+        @apply py-2.5 px-4 text-[10.5px];
+    }
+    .table-compact tbody td {
+        @apply py-2.5 px-4 text-xs;
+    }
+    .table-striped tbody tr:nth-child(even) {
+        @apply bg-slate-50/40 dark:bg-white/[0.015];
+    }
+    .table-sort {
+        @apply inline-flex items-center gap-1.5 transition-colors font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white cursor-pointer select-none;
+    }
+    .table-checkbox {
+        @apply h-4 w-4 rounded-md border-slate-300 text-brand-600 focus:ring-brand-500/30 dark:border-white/20 dark:bg-white/5 cursor-pointer;
+    }
+
+    /* Sticky Action Column: pinned on the right on overflow */
+    .table th.sticky-col-right,
+    .table td.sticky-col-right {
+        position: sticky;
+        right: 0;
+        z-index: 5;
+        background-color: #ffffff;
+        box-shadow: -8px 0 16px -4px rgb(0 0 0 / 0.07);
+    }
+    .table thead th.sticky-col-right {
+        z-index: 15;
+        background-color: rgba(248, 250, 252, 0.96);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+    }
+    .dark .table th.sticky-col-right,
+    .dark .table td.sticky-col-right {
+        background-color: #0c1120;
+        box-shadow: -8px 0 16px -4px rgb(0 0 0 / 0.45);
+    }
+    .dark .table thead th.sticky-col-right {
+        background-color: rgba(15, 23, 42, 0.96);
+    }
+    .table tbody tr:hover td.sticky-col-right {
+        background-color: #f8fafc;
+    }
+    .dark .table tbody tr:hover td.sticky-col-right {
+        background-color: #141b2d;
+    }
+    .table tbody tr.row-selected td.sticky-col-right {
+        background-color: #eef2ff;
+    }
+    .dark .table tbody tr.row-selected td.sticky-col-right {
+        background-color: #1a1e38;
+    }
+    .table-compact th.sticky-col-right,
+    .table-compact td.sticky-col-right {
+        padding-right: 1.25rem;
+    }
+
+    /* --------------------------------------------------------------- badges */
+    .badge {
+        @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide whitespace-nowrap ring-1 ring-inset backdrop-blur-md transition-all duration-200;
+    }
+    .badge-emerald {
+        @apply bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/30;
+    }
+    .badge-amber {
+        @apply bg-amber-500/10 text-amber-700 ring-amber-500/25 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/30;
+    }
+    .badge-rose {
+        @apply bg-rose-500/10 text-rose-700 ring-rose-500/25 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/30;
+    }
+    .badge-sky {
+        @apply bg-sky-500/10 text-sky-700 ring-sky-500/25 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-400/30;
+    }
+    .badge-violet {
+        @apply bg-violet-500/10 text-violet-700 ring-violet-500/25 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-400/30;
+    }
+    .badge-slate {
+        @apply bg-slate-500/10 text-slate-600 ring-slate-500/20 dark:bg-white/10 dark:text-slate-300 dark:ring-white/15;
+    }
+
+    /* ------------------------------------------------------------------ nav */
+    .nav-link {
+        @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-colors;
+    }
+
+    /* ------------------------------------------------------------ skeletons */
+    .skeleton {
+        @apply rounded-lg bg-slate-200/70 dark:bg-white/10;
+        background-image: linear-gradient(
+            90deg,
+            transparent 0%,
+            rgb(255 255 255 / 0.55) 50%,
+            transparent 100%
+        );
+        background-size: 200% 100%;
+        animation: var(--animate-shimmer);
+    }
+    .dark .skeleton {
+        background-image: linear-gradient(
+            90deg,
+            transparent 0%,
+            rgb(255 255 255 / 0.08) 50%,
+            transparent 100%
+        );
+    }
+
+    /* --------------------------------------------------------------- charts */
+    /* The geometry that moves: a bar growing out of the axis, a ring drawing
+       itself clockwise. Each is a transition on a value the chart hands in, so
+       the timings live here with the rest of the look - and
+       `prefers-reduced-motion` (above) turns them into "already drawn". */
+    .chart-bar {
+        transition:
+            height 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+            background-color 0.3s ease;
+    }
+    .chart-arc {
+        transition:
+            stroke-dasharray 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.2s ease;
+    }
+
+    /* ------------------------------------------------------------- surfaces */
+    .gradient-text {
+        @apply bg-gradient-to-r from-brand-600 via-violet-600 to-fuchsia-500 bg-clip-text text-transparent;
+    }
+    .icon-chip {
+        @apply relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ring-1 ring-inset ring-black/5 transition-all duration-300 dark:ring-white/10;
+        box-shadow: 0 2px 8px -2px rgb(0 0 0 / 0.08);
+    }
+    .icon-chip-sm {
+        @apply h-9 w-9 rounded-xl;
+    }
+    .icon-chip-lg {
+        @apply h-13 w-13 rounded-2xl;
+    }
+    /* Coloured blurred blobs behind the marketing and auth pages. */
+    .aurora {
+        @apply pointer-events-none absolute inset-0 overflow-hidden;
+    }
+    .aurora::before,
+    .aurora::after {
+        content: '';
+        @apply absolute rounded-full blur-3xl;
+    }
+    .aurora::before {
+        @apply -top-32 -left-24 h-80 w-80 bg-brand-400/30 dark:bg-brand-600/20;
+        animation: var(--animate-drift);
+    }
+    .aurora::after {
+        @apply -right-24 -bottom-32 h-96 w-96 bg-fuchsia-400/25 dark:bg-fuchsia-600/15;
+        animation: var(--animate-drift);
+        animation-delay: -6s;
+    }
+    .grid-lines {
+        background-image: linear-gradient(to right, rgb(148 163 184 / 0.14) 1px, transparent 1px),
+            linear-gradient(to bottom, rgb(148 163 184 / 0.14) 1px, transparent 1px);
+        background-size: 56px 56px;
+        mask-image: radial-gradient(ellipse at 50% 0%, black 30%, transparent 75%);
+    }
 }
 
 @layer utilities {
-  .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
-  .scrollbar-hide::-webkit-scrollbar { display: none; }
-  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-bottom {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .scrollbar-hide::-webkit-scrollbar {
+        display: none;
+    }
+    .scrollbar-hide {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+    .scrollbar-thin {
+        scrollbar-width: thin;
+        scrollbar-color: rgb(148 163 184 / 0.5) rgb(241 245 249 / 0.6);
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+        height: 6px;
+        width: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+        background: rgb(241 245 249 / 0.5);
+        border-radius: 9999px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+        background: rgb(148 163 184 / 0.5);
+        border-radius: 9999px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+        background: rgb(99 102 241 / 0.7);
+    }
+    .dark .scrollbar-thin {
+        scrollbar-color: rgb(148 163 184 / 0.3) rgb(15 23 42 / 0.6);
+    }
+    .dark .scrollbar-thin::-webkit-scrollbar-track {
+        background: rgb(15 23 42 / 0.5);
+    }
+    .dark .scrollbar-thin::-webkit-scrollbar-thumb {
+        background: rgb(148 163 184 / 0.3);
+    }
+    .dark .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+        background: rgb(129 140 248 / 0.7);
+    }
+    .text-pretty {
+        text-wrap: pretty;
+    }
 }
 
-/* ---------------------------------------------------------------------------
-   Dark-mode remap
-   ---------------------------------------------------------------------------
-   The pages are written with light-theme utility classes (text-slate-800,
-   bg-white, border-slate-200 ...). Instead of adding a `dark:` variant to
-   thousands of individual elements, the most common ones are remapped here
-   whenever <html> carries the `dark` class.
-
-   Deliberately UNLAYERED so they always beat Tailwind's layered utilities.
---------------------------------------------------------------------------- */
-
-html.dark { color-scheme: dark; }
-
-/* text */
-.dark .text-slate-900 { color: #f8fafc; }
-.dark .text-slate-800 { color: #e2e8f0; }
-.dark .text-slate-700 { color: #cbd5e1; }
-.dark .text-slate-600 { color: #94a3b8; }
-.dark .text-slate-500 { color: #94a3b8; }
-.dark .text-slate-400 { color: #64748b; }
-
-/* surfaces */
-.dark .bg-white { background-color: #1e293b; }
-.dark .bg-slate-50 { background-color: #1e293b; }
-.dark .bg-slate-100 { background-color: #0f172a; }
-.dark .bg-slate-200 { background-color: #334155; }
-
-/* borders */
-.dark .border-slate-100 { border-color: #1e293b; }
-.dark .border-slate-200 { border-color: #334155; }
-.dark .border-slate-300 { border-color: #475569; }
-.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b; }
-.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #334155; }
-
-/* hover states */
-.dark .hover\:bg-slate-50:hover { background-color: #334155; }
-.dark .hover\:bg-slate-100:hover { background-color: #334155; }
-.dark .hover\:bg-white:hover { background-color: #334155; }
-.dark .hover\:text-slate-800:hover { color: #f8fafc; }
-.dark .hover\:text-slate-700:hover { color: #e2e8f0; }
-.dark .hover\:text-slate-600:hover { color: #cbd5e1; }
-
-/* form placeholders + focus rings */
-.dark .placeholder\:text-slate-400::placeholder { color: #64748b; }
-.dark .ring-slate-200 { --tw-ring-color: #334155; }
-
-/* scrollbars in dark mode */
-html.dark ::-webkit-scrollbar { width: 10px; height: 10px; }
-html.dark ::-webkit-scrollbar-track { background: #0f172a; }
-html.dark ::-webkit-scrollbar-thumb { background: #334155; border-radius: 6px; }
-html.dark ::-webkit-scrollbar-thumb:hover { background: #475569; }
+/*
+|--------------------------------------------------------------------------
+| On paper
+|--------------------------------------------------------------------------
+| A dashboard page prints as a document, not as a screen. Everything that is
+| chrome - the sidebar, the topbar, the buttons, the pay bar - hides itself
+| with `print:hidden` where it lives (see the dashboard layout, the sidebar
+| and the invoice page), and what is left is tidied up here: no shadows, no
+| background washes, and nothing torn in half by a page break.
+*/
+@media print {
+    .card {
+        box-shadow: none;
+        break-inside: avoid;
+    }
+    .table thead {
+        display: table-header-group;
+    }
+    .card-header,
+    .table thead th,
+    .table tbody tr {
+        background-color: transparent;
+    }
+    .table tbody tr {
+        break-inside: avoid;
+    }
+}

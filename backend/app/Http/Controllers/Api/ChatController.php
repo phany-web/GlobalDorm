@@ -296,8 +296,7 @@ class ChatController extends Controller
         return Conversation::where('type', 'direct')
             ->whereHas('participants', fn ($q) => $q->whereKey($a))
             ->whereHas('participants', fn ($q) => $q->whereKey($b))
-            ->withCount('participants')
-            ->having('participants_count', '=', 2)
+            ->has('participants', '=', 2)
             ->first();
     }
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use App\Services\MediaStorage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -40,6 +41,18 @@ class ProfileController extends Controller
                 'position' => 'nullable|string|max:255',
                 'emergency_contact_name' => 'nullable|string|max:255',
                 'emergency_contact_phone' => 'nullable|string|max:50',
+                // The identity card the student photographed at registration:
+                // the number and either side may be corrected from here, and a
+                // new picture replaces the one on file.
+                'identity_card_number' => [
+                    'nullable',
+                    'string',
+                    'max:50',
+                    Rule::unique('students', 'identity_card_number')->ignore($user->student?->id ?? 0),
+                ],
+                'identity_card_front' => 'nullable|image|max:4096',
+                'identity_card_back' => 'nullable|image|max:4096',
+                'facebook' => 'nullable|string|max:255',
                 'vehicle_type' => 'sometimes|in:none,motorcycle,bicycle',
                 'vehicle_plate' => 'nullable|string|max:50',
                 'vehicle_model' => 'nullable|string|max:255',
@@ -72,6 +85,24 @@ class ProfileController extends Controller
                 'emergency_contact_name', 'emergency_contact_phone',
                 'vehicle_type', 'vehicle_model',
             ]));
+
+            // A blank identity card number or Facebook account is stored as
+            // "not answered", not as an empty string: two blanks are not the
+            // same person on the register.
+            $student->identity_card_number = $request->filled('identity_card_number')
+                ? trim((string) $request->input('identity_card_number'))
+                : null;
+
+            $student->facebook = $request->filled('facebook')
+                ? trim((string) $request->input('facebook'))
+                : null;
+
+            foreach (['identity_card_front', 'identity_card_back'] as $slot) {
+                if ($request->hasFile($slot)) {
+                    MediaStorage::forget($student->{$slot});
+                    $student->{$slot} = MediaStorage::put($request->file($slot), 'identity');
+                }
+            }
 
             // Only a motorcycle keeps a license plate.
             $student->vehicle_plate = $request->input('vehicle_type') === 'motorcycle'
@@ -109,12 +140,19 @@ class ProfileController extends Controller
      */
     public function password(Request $request)
     {
+        $user = $request->user();
+
+        /*
+        | The current password is only demanded of an account that has one.
+        |
+        | A Google-only account has nothing to confirm, and demanding a field
+        | the form cannot show would strand it with a 422. `has_password` (see
+        | toAuthArray) is the flag that tells the two apart.
+        */
         $request->validate([
-            'current_password' => 'required',
+            'current_password' => $user->hasPassword() ? 'required|string' : 'nullable|string',
             'password' => 'required|min:6|confirmed',
         ]);
-
-        $user = $request->user();
 
         // Google-only accounts have no local password yet.
         if ($user->hasPassword() && ! Hash::check($request->current_password, $user->password)) {

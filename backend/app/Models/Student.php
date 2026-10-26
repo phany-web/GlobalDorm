@@ -17,6 +17,13 @@ class Student extends Model
         'user_id',
         'bed_id',
         'student_id',
+        // The identity card the student photographed at registration, and the
+        // Facebook account the office can reach them on. Everything else on the
+        // record is filled in from the profile page afterwards.
+        'identity_card_number',
+        'identity_card_front',
+        'identity_card_back',
+        'facebook',
         'full_name',
         'gender',
         'date_of_birth',
@@ -85,8 +92,8 @@ class Student extends Model
         return BillingCalculator::rulesLabel($this->itemRules());
     }
 
-    /** Always expose the computed age to the SPA. */
-    protected $appends = ['age'];
+    /** Always expose the computed age and the profile checklist to the SPA. */
+    protected $appends = ['age', 'profile_completion'];
 
     public function getAgeAttribute(): ?int
     {
@@ -105,6 +112,75 @@ class Student extends Model
             MediaStorage::url($this->vehicle_photo_1),
             MediaStorage::url($this->vehicle_photo_2),
         ]));
+    }
+
+    /**
+     * The parts of a student's own record, and whether each one is answered.
+     *
+     * Registration asks for an account and an identity card, nothing else: the
+     * studies, the emergency contact, the vehicle and the Facebook account are
+     * filled in from the profile page once the office has let the student in.
+     * This is the list both the profile page and the dashboard read to say what
+     * is still missing.
+     *
+     * @return array<int, array{key: string, label: string, done: bool}>
+     */
+    public function profileChecklist(): array
+    {
+        return [
+            [
+                'key' => 'identity_card',
+                'label' => 'Identity card number and both photos',
+                'done' => filled($this->identity_card_number)
+                    && filled($this->identity_card_front)
+                    && filled($this->identity_card_back),
+            ],
+            [
+                'key' => 'studies',
+                'label' => 'University, major and year of study',
+                'done' => filled($this->university) && filled($this->major) && filled($this->year_of_study),
+            ],
+            [
+                'key' => 'emergency_contact',
+                'label' => 'An emergency contact',
+                'done' => filled($this->emergency_contact_name) && filled($this->emergency_contact_phone),
+            ],
+            [
+                'key' => 'facebook',
+                'label' => 'Your Facebook account',
+                'done' => filled($this->facebook),
+            ],
+            [
+                // A resident with no vehicle owes no picture of one; a resident
+                // with a bike owes the gate both pictures.
+                'key' => 'vehicle_photos',
+                'label' => 'Photos of the vehicle you keep here',
+                'done' => ! $this->hasVehicle()
+                    || (filled($this->vehicle_photo_1) && filled($this->vehicle_photo_2)),
+            ],
+        ];
+    }
+
+    /**
+     * How complete the record is, in the shape the pages read it:
+     * `{ percent, complete, missing: [{ key, label }] }`.
+     *
+     * @return array{percent: int, complete: bool, missing: array<int, array{key: string, label: string}>}
+     */
+    public function getProfileCompletionAttribute(): array
+    {
+        $checklist = $this->profileChecklist();
+        $missing = array_values(array_filter($checklist, fn (array $item) => ! $item['done']));
+        $done = count($checklist) - count($missing);
+
+        return [
+            'percent' => (int) round($done / max(1, count($checklist)) * 100),
+            'complete' => $missing === [],
+            'missing' => array_map(
+                fn (array $item) => ['key' => $item['key'], 'label' => $item['label']],
+                $missing,
+            ),
+        ];
     }
 
     public function user(): BelongsTo

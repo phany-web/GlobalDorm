@@ -1,163 +1,223 @@
 import { createRouter, createWebHistory } from 'vue-router';
-
-const ProfilePage = () => import('../pages/profile/Profile.vue');
-
-const NotificationsPage = () => import('../pages/Notifications.vue');
-
-const ChatPage = () => import('../pages/Chat.vue');
-
-const MeetingsIndex = () => import('../pages/meetings/Index.vue');
-const MeetingShow = () => import('../pages/meetings/Show.vue');
-
-const adminPages = {
-  Dashboard: () => import('../pages/admin/Dashboard.vue'),
-  Approvals: () => import('../pages/admin/approvals/Index.vue'),
-  StudentsIndex: () => import('../pages/admin/students/Index.vue'),
-  StudentForm: () => import('../pages/admin/students/Form.vue'),
-  StudentShow: () => import('../pages/admin/students/Show.vue'),
-  Leaders: () => import('../pages/admin/leaders/Index.vue'),
-  Dormitories: () => import('../pages/admin/dormitories/Index.vue'),
-  Buildings: () => import('../pages/admin/buildings/Index.vue'),
-  Floors: () => import('../pages/admin/floors/Index.vue'),
-  Rooms: () => import('../pages/admin/rooms/Index.vue'),
-  Beds: () => import('../pages/admin/beds/Index.vue'),
-  Assignments: () => import('../pages/admin/assignments/Index.vue'),
-  Billing: () => import('../pages/admin/billing/Index.vue'),
-  BillingCreate: () => import('../pages/admin/billing/Create.vue'),
-  BillingDiscount: () => import('../pages/admin/billing/Discount.vue'),
-  BillingShow: () => import('../pages/admin/billing/Show.vue'),
-  Payments: () => import('../pages/admin/payments/Index.vue'),
-  PaymentShow: () => import('../pages/admin/payments/Show.vue'),
-  Maintenance: () => import('../pages/admin/maintenance/Index.vue'),
-  Announcements: () => import('../pages/admin/announcements/Index.vue'),
-  Documents: () => import('../pages/admin/documents/Index.vue'),
-  Reports: () => import('../pages/admin/reports/Index.vue'),
-  Settings: () => import('../pages/admin/settings/Index.vue'),
-};
-
-const studentPages = {
-  Dashboard: () => import('../pages/student/Dashboard.vue'),
-  MyRoom: () => import('../pages/student/MyRoom.vue'),
-  Billing: () => import('../pages/student/Billing.vue'),
-  Payments: () => import('../pages/student/Payments.vue'),
-  Maintenance: () => import('../pages/student/Maintenance.vue'),
-  Documents: () => import('../pages/student/Documents.vue'),
-  Profile: ProfilePage,
-};
+import { useAuthStore } from '~/stores/auth';
+import { STORAGE } from '~/utils/constants';
 
 const routes = [
-  {
-    path: '/',
-    component: () => import('../layouts/AuthLayout.vue'),
-    children: [
-      { path: '', name: 'root', redirect: () => { const r = localStorage.getItem('dormpay_role'); return r === 'admin' ? '/admin/dashboard' : r === 'leader' ? '/leader/dashboard' : '/student/dashboard'; } },
-      { path: 'login', name: 'login', component: () => import('../pages/auth/Login.vue'), meta: { guest: true } },
-      { path: 'register', name: 'register', component: () => import('../pages/auth/Register.vue'), meta: { guest: true } },
-      { path: 'forgot-password', name: 'forgot', component: () => import('../pages/auth/ForgotPassword.vue'), meta: { guest: true } },
-   
-      { path: 'auth/google/callback', name: 'google-callback', component: () => import('../pages/auth/GoogleCallback.vue') },
-    ],
-  },
-  {
-    path: '/admin', component: () => import('../layouts/AdminLayout.vue'), meta: { auth: true, role: 'admin' },
-    children: [
-      { path: '', redirect: '/admin/dashboard' },
-      { path: 'dashboard', component: adminPages.Dashboard, meta: { title: 'nav.dashboard' } },
-      { path: 'chat', component: ChatPage, meta: { title: 'nav.chat' } },
-      { path: 'meetings', component: MeetingsIndex, meta: { title: 'nav.meetings' } },
-      { path: 'meetings/:id', component: MeetingShow, meta: { title: 'nav.meetings' } },
-      { path: 'approvals', component: adminPages.Approvals, meta: { title: 'approvals.title' } },
-      { path: 'students', component: adminPages.StudentsIndex, meta: { title: 'nav.students' } },
-      { path: 'students/create', component: adminPages.StudentForm, meta: { title: 'Add Student' } },
-      { path: 'students/:id', component: adminPages.StudentShow, meta: { title: 'Student Profile' } },
-      { path: 'students/:id/edit', component: adminPages.StudentForm, meta: { title: 'Edit Student' } },
-      { path: 'leaders', component: adminPages.Leaders, meta: { title: 'nav.leaders' } },
-      { path: 'dormitories', component: adminPages.Dormitories, meta: { title: 'nav.dormitories' } },
-      { path: 'buildings', component: adminPages.Buildings, meta: { title: 'nav.buildings' } },
-      { path: 'floors', component: adminPages.Floors, meta: { title: 'nav.floors' } },
-      { path: 'rooms', component: adminPages.Rooms, meta: { title: 'nav.rooms' } },
-      { path: 'beds', component: adminPages.Beds, meta: { title: 'nav.beds' } },
-      { path: 'assignments', component: adminPages.Assignments, meta: { title: 'nav.assignments' } },
-      { path: 'billing', component: adminPages.Billing, meta: { title: 'nav.billing' } },
-      { path: 'billing/create', component: adminPages.BillingCreate, meta: { title: 'Create Invoice' } },
-      // A single student's discount. It sits above billing/:id, otherwise the
-      // wildcard would read "discount" as the id of an invoice.
-      { path: 'billing/discount/:studentId', component: adminPages.BillingDiscount, meta: { title: 'Student Discount' } },
-      { path: 'billing/:id', component: adminPages.BillingShow, meta: { title: 'Invoice' } },
-      { path: 'payments', component: adminPages.Payments, meta: { title: 'nav.payments' } },
-      { path: 'payments/:id', component: adminPages.PaymentShow, meta: { title: 'Receipt' } },
-      { path: 'maintenance', component: adminPages.Maintenance, meta: { title: 'nav.maintenance' } },
-      { path: 'announcements', component: adminPages.Announcements, meta: { title: 'nav.announcements' } },
-      { path: 'documents', component: adminPages.Documents, meta: { title: 'nav.documents' } },
-      { path: 'reports', component: adminPages.Reports, meta: { title: 'nav.reports' } },
-      { path: 'settings', component: adminPages.Settings, meta: { title: 'nav.settings' } },
-      { path: 'notifications', component: NotificationsPage, meta: { title: 'nav.notifications' } },
-      { path: 'profile', component: ProfilePage, meta: { title: 'profile.title' } },
-    ],
-  },
-  {
-    path: '/leader', component: () => import('../layouts/LeaderLayout.vue'), meta: { auth: true, role: 'leader' },
-    children: [
-      { path: '', redirect: '/leader/dashboard' },
-      { path: 'dashboard', component: () => import('../pages/leader/Dashboard.vue'), meta: { title: 'nav.dashboard' } },
-      { path: 'chat', component: ChatPage, meta: { title: 'nav.chat' } },
-      { path: 'meetings', component: MeetingsIndex, meta: { title: 'nav.meetings' } },
-      { path: 'meetings/:id', component: MeetingShow, meta: { title: 'nav.meetings' } },
-      { path: 'students', component: () => import('../pages/leader/Students.vue'), meta: { title: 'nav.students' } },
-      { path: 'rooms', component: () => import('../pages/leader/Rooms.vue'), meta: { title: 'nav.rooms' } },
-      { path: 'beds', component: () => import('../pages/leader/Beds.vue'), meta: { title: 'nav.beds' } },
-      { path: 'billing', component: () => import('../pages/leader/Billing.vue'), meta: { title: 'nav.billing' } },
-      { path: 'payments', component: () => import('../pages/leader/Payments.vue'), meta: { title: 'nav.payments' } },
-      { path: 'maintenance', component: () => import('../pages/leader/Maintenance.vue'), meta: { title: 'nav.maintenance' } },
-      { path: 'announcements', component: () => import('../pages/leader/Announcements.vue'), meta: { title: 'nav.announcements' } },
-      { path: 'reports', component: () => import('../pages/leader/Reports.vue'), meta: { title: 'nav.reports' } },
-      { path: 'notifications', component: NotificationsPage, meta: { title: 'nav.notifications' } },
-      { path: 'profile', component: ProfilePage, meta: { title: 'profile.title' } },
-    ],
-  },
-  {
-    path: '/student', component: () => import('../layouts/StudentLayout.vue'), meta: { auth: true, role: 'student' },
-    children: [
-      { path: '', redirect: '/student/dashboard' },
-      { path: 'dashboard', component: studentPages.Dashboard, meta: { title: 'nav.dashboard' } },
-      { path: 'chat', component: ChatPage, meta: { title: 'nav.chat' } },
-      { path: 'meetings', component: MeetingsIndex, meta: { title: 'nav.meetings' } },
-      { path: 'meetings/:id', component: MeetingShow, meta: { title: 'nav.meetings' } },
-      { path: 'room', component: studentPages.MyRoom, meta: { title: 'nav.myRoom' } },
-      { path: 'billing', component: studentPages.Billing, meta: { title: 'nav.billing' } },
-      { path: 'payments', component: studentPages.Payments, meta: { title: 'nav.payments' } },
-      { path: 'maintenance', component: studentPages.Maintenance, meta: { title: 'nav.maintenance' } },
-      { path: 'documents', component: studentPages.Documents, meta: { title: 'nav.documents' } },
-      { path: 'notifications', component: NotificationsPage, meta: { title: 'nav.notifications' } },
-      { path: 'profile', component: studentPages.Profile, meta: { title: 'nav.profile' } },
-    ],
-  },
-  // The QR code at a meeting points here. It sits outside the role layouts so
-  // one code works for everybody, and is guarded so a signed-out scan is sent
-  // to the login page and then straight back to the check-in.
-  { path: '/checkin/:token', component: () => import('../pages/meetings/CheckIn.vue'), meta: { auth: true } },
-
-  // Somebody's own QR carries this URL, so a phone's camera app can open it.
-  // Staff only in practice - the page itself explains that to anybody else.
-  { path: '/scan/:token', component: () => import('../pages/meetings/ScanLanding.vue'), meta: { auth: true } },
-
-  { path: '/:pathMatch(.*)*', redirect: '/' },
+    {
+        path: '/',
+        name: 'home',
+        component: () => import('~/pages/index.vue'),
+        meta: { layout: 'default' },
+    },
+    {
+        path: '/login',
+        name: 'login',
+        component: () => import('~/pages/login.vue'),
+        meta: { layout: 'auth', middleware: 'guest', title: 'Sign in' },
+    },
+    {
+        path: '/register',
+        name: 'register',
+        component: () => import('~/pages/register.vue'),
+        // A student registers themselves; the account waits for the office.
+        // Three steps, in the same card as /login (see layouts/auth.vue).
+        meta: { layout: 'auth', middleware: 'guest', title: 'Create an account' },
+    },
+    {
+        path: '/auth/google/callback',
+        name: 'google-callback',
+        component: () => import('~/pages/auth/google/callback.vue'),
+        meta: { layout: 'auth', title: 'Signing in' },
+    },
+    {
+        path: '/dashboard',
+        name: 'dashboard',
+        component: () => import('~/pages/dashboard/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Overview' },
+    },
+    {
+        path: '/dashboard/students',
+        name: 'dashboard-students',
+        component: () => import('~/pages/dashboard/students/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Students' },
+    },
+    {
+        path: '/dashboard/approvals',
+        name: 'dashboard-approvals',
+        component: () => import('~/pages/dashboard/approvals/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Approvals' },
+    },
+    {
+        path: '/dashboard/rooms',
+        name: 'dashboard-rooms',
+        component: () => import('~/pages/dashboard/rooms/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Occupancy' },
+    },
+    {
+        path: '/dashboard/billing',
+        name: 'dashboard-billing',
+        component: () => import('~/pages/dashboard/billing/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Billing' },
+    },
+    {
+        path: '/dashboard/billing/create',
+        name: 'dashboard-billing-create',
+        component: () => import('~/pages/dashboard/billing/create.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Create invoices' },
+    },
+    {
+        path: '/dashboard/billing/:id',
+        name: 'dashboard-billing-show',
+        component: () => import('~/pages/dashboard/billing/[id].vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Invoice' },
+    },
+    {
+        path: '/dashboard/payments',
+        name: 'dashboard-payments',
+        component: () => import('~/pages/dashboard/payments/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Payments' },
+    },
+    {
+        path: '/dashboard/payments/:id',
+        name: 'dashboard-payments-show',
+        component: () => import('~/pages/dashboard/payments/[id].vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Receipt' },
+    },
+    {
+        path: '/dashboard/maintenance',
+        name: 'dashboard-maintenance',
+        component: () => import('~/pages/dashboard/maintenance/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Maintenance' },
+    },
+    {
+        path: '/dashboard/announcements',
+        name: 'dashboard-announcements',
+        component: () => import('~/pages/dashboard/announcements/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Announcements' },
+    },
+    {
+        path: '/dashboard/documents',
+        name: 'dashboard-documents',
+        component: () => import('~/pages/dashboard/documents/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Documents' },
+    },
+    {
+        path: '/dashboard/notifications',
+        name: 'dashboard-notifications',
+        component: () => import('~/pages/dashboard/notifications/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Notifications' },
+    },
+    {
+        path: '/dashboard/profile',
+        name: 'dashboard-profile',
+        component: () => import('~/pages/dashboard/profile/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Profile' },
+    },
+    {
+        path: '/dashboard/settings',
+        name: 'dashboard-settings',
+        component: () => import('~/pages/dashboard/settings/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Settings' },
+    },
+    {
+        path: '/dashboard/chat',
+        name: 'dashboard-chat',
+        component: () => import('~/pages/dashboard/chat/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Chat' },
+    },
+    {
+        path: '/dashboard/meetings',
+        name: 'dashboard-meetings',
+        component: () => import('~/pages/dashboard/meetings/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Meetings' },
+    },
+    {
+        path: '/dashboard/leaders',
+        name: 'dashboard-leaders',
+        component: () => import('~/pages/dashboard/leaders/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Leaders' },
+    },
+    {
+        path: '/dashboard/system',
+        name: 'dashboard-system',
+        component: () => import('~/pages/dashboard/system/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'System & Users' },
+    },
+    {
+        path: '/dashboard/reports',
+        name: 'dashboard-reports',
+        component: () => import('~/pages/dashboard/reports/index.vue'),
+        meta: { layout: 'dashboard', middleware: 'auth', title: 'Reports & Analytics' },
+    },
+    {
+        path: '/checkin/:token',
+        name: 'meeting-checkin',
+        component: () => import('~/pages/checkin/[token].vue'),
+        meta: { layout: 'default', title: 'Check In' },
+    },
+    {
+        path: '/scan/:token',
+        name: 'meeting-scan',
+        component: () => import('~/pages/scan/[token].vue'),
+        meta: { layout: 'default', middleware: 'auth', title: 'Scan Attendee' },
+    },
+    {
+        path: '/:pathMatch(.*)*',
+        redirect: '/dashboard',
+    },
 ];
 
-const router = createRouter({ history: createWebHistory(), routes });
+const router = createRouter({
+    history: createWebHistory(),
+    routes,
+    scrollBehavior(to, from, savedPosition) {
+        if (savedPosition) return savedPosition;
+        return { top: 0 };
+    },
+});
 
-router.beforeEach((to) => {
-  const token = localStorage.getItem('dormpay_token');
-  const role = localStorage.getItem('dormpay_role');
-  const home = role === 'admin' ? '/admin/dashboard' : role === 'leader' ? '/leader/dashboard' : '/student/dashboard';
+router.beforeEach(async (to) => {
+    const auth = useAuthStore();
+    auth.hydrate();
 
-  if (to.meta.auth && !token) {
-    localStorage.setItem('dormpay_redirect', to.fullPath);
-    return '/login';
-  }
-  if (to.matched.some((r) => r.meta.role) && to.meta.role && to.meta.role !== role) return token ? home : '/login';
-  if (to.meta.guest && token) return localStorage.getItem('dormpay_redirect') || home;
-  return true;
+    if (to.meta?.middleware === 'auth') {
+        if (!auth.isAuthenticated) {
+            try {
+                sessionStorage.setItem(STORAGE.redirect, to.fullPath);
+            } catch (e) { /* storage error */ }
+            return '/login';
+        }
+
+        try {
+            if (!auth.user) {
+                await auth.fetchMe();
+            }
+        } catch (error) {
+            auth.clear();
+            try {
+                sessionStorage.setItem(STORAGE.redirect, to.fullPath);
+            } catch (e) { /* storage error */ }
+            return '/login';
+        }
+    }
+
+    if (to.meta?.middleware === 'guest') {
+        if (auth.isAuthenticated) {
+            try {
+                if (!auth.user) {
+                    await auth.fetchMe();
+                }
+                return '/dashboard';
+            } catch (error) {
+                // Token is stale or invalid; clear it so user sees login page
+                auth.clear();
+            }
+        }
+    }
+
+    if (to.meta?.title) {
+        document.title = `${to.meta.title} · DormPay`;
+    }
 });
 
 export default router;

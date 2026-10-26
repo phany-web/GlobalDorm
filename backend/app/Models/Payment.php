@@ -12,6 +12,7 @@ class Payment extends Model
 
     protected $fillable = [
         'bill_id',
+        'user_id',
         'student_id',
         'payment_number',
         'amount',
@@ -29,6 +30,11 @@ class Payment extends Model
         'amount' => 'decimal:2',
         'exchange_rate' => 'decimal:4',
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public function bill(): BelongsTo
     {

@@ -47,14 +47,27 @@ class DatabaseSeeder extends Seeder
             Setting::firstOrCreate(['key' => $setting['key']], $setting);
         }
 
+        // ===== SUPER ADMIN (DEVELOPER) =====
+        $superAdmin = User::firstOrCreate(
+            ['email' => 'superadmin@dormpay.com'],
+            [
+                'name' => 'Developer Super Admin',
+                'password' => 'password',
+                'role' => 'super_admin',
+                'phone' => '+855 99 999 999',
+            ]
+        );
+
         // ===== ADMIN =====
-        $admin = User::create([
-            'name' => 'DormPay Admin',
-            'email' => 'admin@dormpay.com',
-            'password' => 'password',
-            'role' => 'admin',
-            'phone' => '+855 12 345 678',
-        ]);
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@dormpay.com'],
+            [
+                'name' => 'DormPay Admin',
+                'password' => 'password',
+                'role' => 'admin',
+                'phone' => '+855 12 345 678',
+            ]
+        );
 
         // ===== DORM =====
         $dormA = Dorm::create([

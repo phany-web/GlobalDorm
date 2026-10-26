@@ -38,36 +38,95 @@ class BakongService
     }
 
     /**
-     * Build the KHQR payload for an amount.
+     * Build the KHQR payload following the official NBC KHQR guideline.
+     * Supports both Dynamic (010212) and Static (010211), and both Tag 29
+     * (Individual / Solo Merchant) and Tag 30 (Corporate Merchant).
      *
-     * @return array{qr: string, md5: string, amount: float, currency: string, account_id: string, account_name: string, expires_at: string}
+     * @param  array{merchant_id?: ?string, acquiring_bank?: ?string, store_label?: ?string, terminal_label?: ?string, mobile_number?: ?string, is_static?: bool}  $options
+     * @return array{qr: string, md5: string, amount: float, currency: string, account_id: string, account_name: string, is_dynamic: bool, created_at: string, expires_at: ?string}
      */
     public static function buildQr(
         float $amount,
         string $currency = 'USD',
         ?string $billNumber = null,
         ?string $note = null,
+        array $options = [],
     ): array {
         $config = self::config();
         $currency = strtoupper($currency) === 'KHR' ? 'KHR' : 'USD';
+        $isStatic = (bool) ($options['is_static'] ?? ($amount <= 0));
         $amount = $currency === 'KHR' ? round($amount) : round($amount, 2);
 
-        $payload = self::tag('00', '01')                                  // payload format indicator
-            . self::tag('01', '12')                                       // 12 = dynamic: one payment, fixed amount
-            . self::tag('29', self::tag('00', (string) $config['account_id'])) // individual Bakong account
-            . self::tag('52', self::MCC)
-            . self::tag('53', self::CURRENCY_NUMBERS[$currency])
-            . self::tag('54', self::amountText($amount, $currency))
-            . self::tag('58', 'KH')
-            . self::tag('59', self::shorten((string) $config['account_name'], 25))
-            . self::tag('60', self::shorten((string) $config['city'], 15));
+        $accountId = (string) ($options['account_id'] ?? $config['account_id']);
+        $merchantId = $options['merchant_id'] ?? ($config['merchant_id'] ?? null);
+        $acquiringBank = $options['acquiring_bank'] ?? ($config['acquiring_bank'] ?? null);
 
-        // Additional data: the bill number and the purpose the student sees.
-        // Sub-tags follow the KHQR spec: 01 bill, 02 mobile, 03 store label,
-        // 07 terminal, 08 purpose of transaction.
+        // Tag 00: Payload Format Indicator (Version 1 = "01") -> 000201
+        $payload = self::tag('00', '01');
+
+        // Tag 01: Point of Initiation Method: 11 = Static, 12 = Dynamic
+        $payload .= self::tag('01', $isStatic ? '11' : '12');
+
+        // Tag 29 (Individual / Solo Merchant) vs Tag 30 (Corporate Merchant)
+        if ($merchantId) {
+            // Corporate Merchant uses Tag 30
+            // Subtag 00: Desktop wallet / Bakong account ID
+            // Subtag 01: Merchant ID
+            // Subtag 02: Acquiring bank (optional)
+            $accountPayload = self::tag('00', $accountId)
+                . self::tag('01', (string) $merchantId);
+
+            if ($acquiringBank) {
+                $accountPayload .= self::tag('02', (string) $acquiringBank);
+            }
+
+            $payload .= self::tag('30', $accountPayload);
+        } else {
+            // Individual / Solo Merchant uses Tag 29
+            // Subtag 00: Bakong account ID
+            $accountPayload = self::tag('00', $accountId);
+
+            if ($acquiringBank) {
+                $accountPayload .= self::tag('02', (string) $acquiringBank);
+            }
+
+            $payload .= self::tag('29', $accountPayload);
+        }
+
+        // Tag 52: Merchant Category Code (MCC) - 5999 (Miscellaneous retail)
+        $payload .= self::tag('52', self::MCC);
+
+        // Tag 53: Transaction Currency (840 = USD, 116 = KHR)
+        $payload .= self::tag('53', self::CURRENCY_NUMBERS[$currency] ?? '840');
+
+        // Tag 54: Transaction Amount (omitted for static QR per guideline section 7 & 10)
+        if (! $isStatic && $amount > 0) {
+            $payload .= self::tag('54', self::amountText($amount, $currency));
+        }
+
+        // Tag 58: Country Code (KH = Cambodia)
+        $payload .= self::tag('58', 'KH');
+
+        // Tag 59: Merchant Name (max 25 chars)
+        $payload .= self::tag('59', self::shorten((string) ($options['account_name'] ?? $config['account_name']), 25));
+
+        // Tag 60: Merchant City (max 15 chars, default Phnom Penh)
+        $payload .= self::tag('60', self::shorten((string) ($options['city'] ?? $config['city']), 15));
+
+        // Tag 62: Additional Data Template
+        // Subtags: 01 Bill Number, 02 Mobile Number, 03 Store Label, 07 Terminal Number, 08 Purpose
         $additional = '';
         if ($billNumber) {
             $additional .= self::tag('01', self::shorten($billNumber, 25));
+        }
+        if (! empty($options['mobile_number'])) {
+            $additional .= self::tag('02', self::shorten($options['mobile_number'], 25));
+        }
+        if (! empty($options['store_label'])) {
+            $additional .= self::tag('03', self::shorten($options['store_label'], 25));
+        }
+        if (! empty($options['terminal_label'])) {
+            $additional .= self::tag('07', self::shorten($options['terminal_label'], 25));
         }
         if ($note) {
             $additional .= self::tag('08', self::shorten($note, 25));
@@ -76,27 +135,74 @@ class BakongService
             $payload .= self::tag('62', $additional);
         }
 
-        // Tag 99 carries two millisecond timestamps: 00 when the code was made
-        // and 01 when it stops working. A dynamic KHQR must have the second
-        // one, otherwise every banking app answers "this QR code has expired".
+        // Tag 99: Timestamp field (created ms, and expires ms for dynamic codes)
         $createdMs = (int) round(microtime(true) * 1000);
-        $expiresMs = $createdMs + ((int) $config['expire_minutes']) * 60000;
+        $expiresMs = $isStatic ? null : ($createdMs + ((int) ($config['expire_minutes'] ?? 15)) * 60000);
 
-        $payload .= self::tag('99', self::tag('00', (string) $createdMs).self::tag('01', (string) $expiresMs));
+        if ($expiresMs) {
+            $payload .= self::tag('99', self::tag('00', (string) $createdMs).self::tag('01', (string) $expiresMs));
+        } else {
+            $payload .= self::tag('99', self::tag('00', (string) $createdMs));
+        }
 
-        // The CRC is calculated over the payload *including* "6304".
+        // Tag 63: CRC16-CCITT Checksum over the entire payload including "6304"
         $payload .= '6304';
-        $qr = $payload . self::crc16($payload);
+        $crc = self::crc16($payload);
+        $qr = $payload . $crc;
 
         return [
             'qr' => $qr,
             'md5' => md5($qr),
             'amount' => (float) $amount,
             'currency' => $currency,
-            'account_id' => (string) $config['account_id'],
-            'account_name' => (string) $config['account_name'],
+            'account_id' => $accountId,
+            'account_name' => (string) ($options['account_name'] ?? $config['account_name']),
+            'is_dynamic' => ! $isStatic,
             'created_at' => Carbon::createFromTimestampMs($createdMs)->toIso8601String(),
-            'expires_at' => Carbon::createFromTimestampMs($expiresMs)->toIso8601String(),
+            'expires_at' => $expiresMs ? Carbon::createFromTimestampMs($expiresMs)->toIso8601String() : null,
+        ];
+    }
+
+    /**
+     * Parse and validate any KHQR string according to EMVCo TLV specification.
+     *
+     * @return array{valid: bool, crc_valid: bool, tags: array<string, mixed>}
+     */
+    public static function parseKhqr(string $qr): array
+    {
+        $tags = [];
+        $offset = 0;
+        $length = strlen($qr);
+
+        while ($offset + 4 <= $length) {
+            $tag = substr($qr, $offset, 2);
+            $valLen = (int) substr($qr, $offset + 2, 2);
+            $value = substr($qr, $offset + 4, $valLen);
+            $offset += 4 + $valLen;
+
+            $tags[$tag] = $value;
+        }
+
+        $expectedCrc = $tags['63'] ?? '';
+        $computedCrc = '';
+        $crcValid = false;
+
+        if (strlen($expectedCrc) === 4) {
+            $payloadWithoutChecksum = substr($qr, 0, -4);
+            $computedCrc = self::crc16($payloadWithoutChecksum);
+            $crcValid = (strtoupper($expectedCrc) === strtoupper($computedCrc));
+        }
+
+        return [
+            'valid' => ! empty($tags['00']) && ! empty($tags['01']) && (! empty($tags['29']) || ! empty($tags['30'])),
+            'crc_valid' => $crcValid,
+            'expected_crc' => $expectedCrc,
+            'computed_crc' => $computedCrc,
+            'tags' => $tags,
+            'type' => ! empty($tags['30']) ? 'corporate' : 'individual',
+            'initiation' => ($tags['01'] ?? '') === '12' ? 'dynamic' : 'static',
+            'currency' => ($tags['53'] ?? '') === '116' ? 'KHR' : 'USD',
+            'amount' => isset($tags['54']) ? (float) $tags['54'] : null,
         ];
     }
 
@@ -222,6 +328,105 @@ class BakongService
         }
 
         return ['responseCode' => -1, 'responseMessage' => 'Unexpected response from Bakong', 'data' => null];
+    }
+
+    /**
+     * Check transaction by short hash or full hash from banking apps (e.g. ABA Mobile, Bakong).
+     *
+     * @return array{responseCode: int, responseMessage: string, data: mixed}
+     */
+    public static function checkByShortHash(string $hash, float $amount, string $currency = 'USD'): array
+    {
+        if (! self::isConfigured()) {
+            return ['responseCode' => -1, 'responseMessage' => 'Bakong is not configured', 'data' => null];
+        }
+
+        try {
+            $currency = strtoupper($currency) === 'KHR' ? 'KHR' : 'USD';
+            $payload = [
+                'hash' => trim($hash),
+                'amount' => $currency === 'KHR' ? round($amount) : round($amount, 2),
+                'currency' => $currency,
+            ];
+
+            $response = self::http()->post('/v1/check_transaction_by_short_hash', $payload)->json();
+
+            if (is_array($response)) {
+                return [
+                    'responseCode' => (int) ($response['responseCode'] ?? -1),
+                    'responseMessage' => (string) ($response['responseMessage'] ?? ''),
+                    'data' => $response['data'] ?? null,
+                ];
+            }
+        } catch (\Throwable $e) {
+            return ['responseCode' => -1, 'responseMessage' => $e->getMessage(), 'data' => null];
+        }
+
+        return ['responseCode' => -1, 'responseMessage' => 'Unexpected response from Bakong', 'data' => null];
+    }
+
+    /**
+     * Is Bakong up, and does our token still get through?
+     *
+     * The cheapest question the API answers: ask for the transaction behind an
+     * all-zero md5. "Not found" (responseCode 1) is a perfectly good answer - it
+     * proves the token was accepted and the service is alive. A 401/Unauthorized
+     * means the 90-day token has to be renewed.
+     *
+     * @return array{configured: bool, reachable: bool, authenticated: bool, response_code: ?int, message: string, latency_ms: int, api_url: ?string}
+     */
+    public static function ping(): array
+    {
+        $config = self::config();
+        $apiUrl = $config['api_url'] ?? null;
+
+        if (! self::isConfigured()) {
+            return [
+                'configured' => false,
+                'reachable' => false,
+                'authenticated' => false,
+                'response_code' => null,
+                'message' => 'BAKONG_TOKEN / BAKONG_ACCOUNT_ID are not set in .env',
+                'latency_ms' => 0,
+                'api_url' => $apiUrl,
+            ];
+        }
+
+        $started = microtime(true);
+
+        try {
+            $response = self::http()->post('/v1/check_transaction_by_md5', ['md5' => str_repeat('0', 32)]);
+        } catch (\Throwable $e) {
+            return [
+                'configured' => true,
+                'reachable' => false,
+                'authenticated' => false,
+                'response_code' => null,
+                'message' => 'Bakong could not be reached: '.$e->getMessage(),
+                'latency_ms' => (int) round((microtime(true) - $started) * 1000),
+                'api_url' => $apiUrl,
+            ];
+        }
+
+        $body = $response->json();
+        $code = is_array($body) ? (int) ($body['responseCode'] ?? -1) : null;
+
+        if (is_array($body)) {
+            $message = (string) ($body['responseMessage'] ?? '');
+        } else {
+            $raw = trim(strip_tags($response->body()));
+            $message = $raw !== '' ? $raw : 'HTTP '.$response->status();
+        }
+
+        return [
+            'configured' => true,
+            'reachable' => is_array($body),
+            'authenticated' => in_array($code, [0, 1], true),
+            'response_code' => $code,
+            'message' => $message,
+            'latency_ms' => (int) round((microtime(true) - $started) * 1000),
+            'api_url' => $apiUrl,
+        ];
     }
 
     /** responseCode 0 with a transaction body means the student has paid. */

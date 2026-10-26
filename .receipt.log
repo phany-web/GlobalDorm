@@ -1,0 +1,38 @@
+﻿
+> check:receipt
+> node scripts/check-receipt-download.mjs
+
+PASS  paints the slip at 3x the 80mm paper width  (width=1200)
+PASS  sizes the canvas after measuring the layout  (height=2115)
+PASS  is a PDF 1.4 file
+PASS  ends with the close marker
+PASS  wraps exactly five objects
+PASS  embeds the picture as a JPEG
+PASS  declares the JPEG length  (jpeg=12 bytes)
+PASS  points startxref at the table  (startxref=541)
+PASS  lists five objects in the table  (entries=5)
+PASS  every offset lands on its object  (bad=none)
+PASS  stores the JPEG bytes verbatim
+PASS  page is 80mm wide  (width=226.77)
+PASS  page keeps the slip ratio  (399.68 vs 399.68)
+PASS  the PDF download is named after the receipt  (Receipt-PAY-68F3A1B2C3.pdf)
+PASS  the browser was handed that file  (saved=Receipt-PAY-68F3A1B2C3.pdf)
+PASS  the image download is named after the receipt  (Receipt-PAY-68F3A1B2C3.png)
+PASS  the browser was handed that file too  (saved=Receipt-PAY-68F3A1B2C3.png)
+PASS  a messy number still makes a safe file name  (Receipt-PAY-2026-41.pdf)
+PASS  no number at all still makes a file name
+PASS  a custom page width scales the height  (200x400)
+PASS  refuses empty bytes instead of writing a broken file
+PASS  refuses a page with no size
+PASS  the sheet imports the download helper
+PASS  a Download PDF button exists
+PASS  a Save Image button exists
+PASS  both buttons stop while one is working
+PASS  the slip data is formatted once
+PASS  KHQR success lands on the slip
+PASS  the sheet stays open so the file can be saved
+PASS  the success flash no longer says the sheet is closing
+PASS  the flag is only mentioned in comments, never used  (2 mention(s))
+PASS  the renderer needs no library
+
+32/32 passed

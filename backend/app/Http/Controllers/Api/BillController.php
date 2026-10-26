@@ -14,11 +14,28 @@ class BillController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Bill::with(['student.user', 'student.bed.room.floor.building.dorm']);
+        $query = Bill::with(['student.user', 'student.bed.room', 'user']);
 
         // Students only see their own bills
         if ($request->user()->role === 'student') {
-            $query->where('student_id', $request->user()->student?->id);
+            $studentId = $request->user()->student?->id;
+            $userId = $request->user()->id;
+            $query->where(function ($q) use ($studentId, $userId) {
+                if ($studentId) {
+                    $q->where('student_id', $studentId);
+                }
+                $q->orWhere('user_id', $userId);
+            });
+        }
+
+        // Leaders see bills for students on their assigned floors or their own bills
+        if ($request->user()->role === 'leader') {
+            $floorIds = $request->user()->floors()->pluck('floors.id');
+            $userId = $request->user()->id;
+            $query->where(function ($q) use ($floorIds, $userId) {
+                $q->whereHas('student.bed.room', fn ($sub) => $sub->whereIn('floor_id', $floorIds))
+                  ->orWhere('user_id', $userId);
+            });
         }
 
         if ($request->has('status')) {
@@ -62,11 +79,32 @@ class BillController extends Controller
             ? MonthlyDiscount::forMonth($month, $year)->where('target', MonthlyDiscount::TARGET_STUDENT)->get()->keyBy('student_id')
             : collect();
 
-        $rooms = Room::with('floor')
+        $castType = \Illuminate\Support\Facades\DB::connection()->getDriverName() === 'mysql' ? 'UNSIGNED' : 'INTEGER';
+
+        $roomsCollection = Room::with(['floor', 'beds.student.user'])
             ->orderBy('floor_id')
-            ->orderByRaw('CAST(room_number AS UNSIGNED)')
-            ->get()
-            ->map(function (Room $room) use ($month, $year, $roomRows, $studentRows) {
+            ->orderByRaw("CAST(room_number AS {$castType})")
+            ->get();
+
+        $allStudentIds = $roomsCollection->flatMap(fn ($r) => BillingCalculator::occupants($r)->pluck('id'))->unique();
+
+        $outstandingMap = $allStudentIds->isNotEmpty()
+            ? Bill::whereIn('student_id', $allStudentIds)
+                ->where('remaining_balance', '>', 0)
+                ->groupBy('student_id')
+                ->selectRaw('student_id, SUM(remaining_balance) as total')
+                ->pluck('total', 'student_id')
+            : collect();
+
+        $existingBillsMap = ($hasMonth && $allStudentIds->isNotEmpty())
+            ? Bill::whereIn('student_id', $allStudentIds)
+                ->where('month', $month)
+                ->where('year', $year)
+                ->pluck('id', 'student_id')
+            : collect();
+
+        $rooms = $roomsCollection
+            ->map(function (Room $room) use ($month, $year, $roomRows, $studentRows, $outstandingMap, $existingBillsMap) {
                 $roomRow = $roomRows[$room->id] ?? null;
                 $occupants = BillingCalculator::occupants($room);
 
@@ -77,34 +115,24 @@ class BillController extends Controller
                     'capacity' => (int) $room->capacity,
                     'standard_rent' => (float) $room->monthly_rent,
                     'occupants_count' => $occupants->count(),
-                    // The discount the whole room carries for this month, cost
-                    // by cost: which costs it was given on, and what it is on
-                    // each of them.
                     'month_discount_type' => $roomRow?->discount_type ?? 'none',
                     'month_discount_value' => (float) ($roomRow?->discount_value ?? 0),
                     'month_discount_note' => $roomRow?->discount_note,
                     'month_discount_label' => $roomRow?->label(),
                     'month_discount_rules' => $roomRow?->itemRules() ?? [],
-                    // A room-wide fixed amount is off the room as a whole, so the
-                    // page is told what one occupant's share of each cost comes
-                    // to ("$12.00 off the room, $2.00 each").
                     'month_discount_shares' => BillingCalculator::roomItemShares($roomRow, $occupants->count()),
-                    'occupants' => $occupants->map(function (Student $student) use ($month, $year, $studentRows) {
+                    'occupants' => $occupants->map(function (Student $student) use ($studentRows, $outstandingMap, $existingBillsMap) {
                         $monthRow = $studentRows[$student->id] ?? null;
 
                         return [
                             'student_id' => $student->id,
                             'name' => $student->full_name,
                             'bed_number' => $student->bed?->bed_number,
-                            // The individual discount of this one month, when
-                            // the office gave them one.
                             'month_discount_type' => $monthRow?->discount_type ?? 'none',
                             'month_discount_value' => (float) ($monthRow?->discount_value ?? 0),
                             'month_discount_note' => $monthRow?->discount_note,
                             'month_discount_label' => $monthRow?->label(),
                             'month_discount_rules' => $monthRow?->itemRules() ?? [],
-                            // The comprehensive discount: all costs, the
-                            // arrears included, and every month.
                             'discount_type' => $student->discount_type ?: 'none',
                             'discount_value' => (float) $student->discount_value,
                             'discount_note' => $student->discount_note,
@@ -112,15 +140,8 @@ class BillController extends Controller
                                 ? $student->discountLabel()
                                 : null,
                             'discount_rules' => $student->itemRules(),
-                            'outstanding' => (float) Bill::where('student_id', $student->id)
-                                ->where('remaining_balance', '>', 0)
-                                ->sum('remaining_balance'),
-                            'existing_bill' => ($month && $year)
-                                ? Bill::where('student_id', $student->id)
-                                    ->where('month', $month)
-                                    ->where('year', $year)
-                                    ->value('id')
-                                : null,
+                            'outstanding' => (float) ($outstandingMap[$student->id] ?? 0),
+                            'existing_bill' => $existingBillsMap[$student->id] ?? null,
                         ];
                     })->all(),
                 ];
@@ -431,11 +452,23 @@ class BillController extends Controller
     {
         // Students can only view their own bills
         if ($request->user()->role === 'student'
-            && $bill->student_id !== $request->user()->student?->id) {
+            && $bill->student_id !== $request->user()->student?->id
+            && $bill->user_id !== $request->user()->id) {
             return response()->json(['message' => 'Not found'], 404);
         }
 
-        $bill->load(['student.user', 'student.bed.room.floor.building.dorm', 'payments']);
+        // Leaders can only view bills on their assigned floors or their own bills
+        if ($request->user()->role === 'leader') {
+            if ($bill->user_id !== $request->user()->id) {
+                $floorIds = $request->user()->floors()->pluck('floors.id');
+                $floorId = $bill->student?->bed?->room?->floor_id;
+                if ($floorId && !$floorIds->contains($floorId)) {
+                    return response()->json(['message' => 'Not found'], 404);
+                }
+            }
+        }
+
+        $bill->load(['student.user', 'student.bed.room.floor.building.dorm', 'user', 'payments']);
         return response()->json($bill);
     }
 
@@ -481,5 +514,175 @@ class BillController extends Controller
     {
         $bill->delete();
         return response()->json(['message' => 'Bill deleted']);
+    }
+
+    /**
+     * Get live eligible user counts for role-based billing.
+     */
+    public function quickRoleCounts()
+    {
+        $activeUsers = \App\Models\User::where('is_suspended', false);
+
+        return response()->json([
+            'all' => (clone $activeUsers)->where('role', '!=', 'super_admin')->count(),
+            'student' => (clone $activeUsers)->where('role', 'student')->count(),
+            'leader' => (clone $activeUsers)->where('role', 'leader')->count(),
+            'admin' => (clone $activeUsers)->where('role', 'admin')->count(),
+            'super_admin' => (clone $activeUsers)->where('role', 'super_admin')->count(),
+        ]);
+    }
+
+    /**
+     * Quick role-based invoicing for super admin:
+     * Simply choose any role (or all), amount of money, and title.
+     */
+    public function quickRoleBilling(Request $request)
+    {
+        $data = $request->validate([
+            'role' => 'required|string|in:all,student,leader,admin,super_admin',
+            'title' => 'required|string|max:255',
+            'amount' => 'required|numeric|min:0.01',
+            'month' => 'nullable|string',
+            'year' => 'nullable|integer',
+            'due_date' => 'nullable|date',
+            'notes' => 'nullable|string',
+            'notify' => 'nullable|boolean',
+            'include_super_admin' => 'nullable|boolean',
+        ]);
+
+        $role = $data['role'];
+        $title = trim($data['title']);
+        $amount = round((float) $data['amount'], 2);
+        $month = !empty($data['month']) ? $data['month'] : now()->format('F');
+        $year = !empty($data['year']) ? (int) $data['year'] : now()->year;
+        $dueDate = !empty($data['due_date']) ? $data['due_date'] : now()->addDays(14)->toDateString();
+        $notes = !empty($data['notes']) ? $data['notes'] : null;
+        $notify = $request->boolean('notify', true);
+        $includeSuperAdmin = $request->boolean('include_super_admin', false);
+
+        // Fetch target users
+        $query = \App\Models\User::where('is_suspended', false);
+
+        if ($role === 'all') {
+            if (!$includeSuperAdmin) {
+                $query->where('role', '!=', 'super_admin');
+            }
+        } else {
+            $query->where('role', $role);
+        }
+
+        $targetUsers = $query->with('student')->get();
+
+        if ($targetUsers->isEmpty()) {
+            return response()->json([
+                'message' => 'No active accounts found for the chosen role.',
+                'created_count' => 0,
+                'bills' => [],
+            ], 422);
+        }
+
+        $createdBills = [];
+        $monthCode = strtoupper(substr($month, 0, 3));
+
+        \Illuminate\Support\Facades\DB::transaction(function () use (
+            $targetUsers, $title, $amount, $month, $year, $dueDate, $notes, $notify, $role, $monthCode, &$createdBills
+        ) {
+            foreach ($targetUsers as $user) {
+                $uniqueSuffix = strtoupper(\Illuminate\Support\Str::random(5));
+                $billNumber = "BILL-{$monthCode}{$year}-U{$user->id}-{$uniqueSuffix}";
+
+                $bill = Bill::create([
+                    'user_id' => $user->id,
+                    'student_id' => $user->student?->id,
+                    'bill_number' => $billNumber,
+                    'title' => $title,
+                    'target_role' => $role,
+                    'month' => $month,
+                    'year' => $year,
+                    'monthly_rent' => 0,
+                    'electricity' => 0,
+                    'water' => 0,
+                    'internet' => 0,
+                    'cleaning_fee' => 0,
+                    'other_charges' => $amount,
+                    'discounts' => 0,
+                    'month_discounts' => 0,
+                    'personal_discount' => 0,
+                    'discount_lines' => [
+                        [
+                            'key' => 'charge',
+                            'label' => $title,
+                            'amount' => $amount,
+                            'off' => 0,
+                            'net' => $amount,
+                        ],
+                    ],
+                    'late_fees' => 0,
+                    'previous_balance' => 0,
+                    'amount_paid' => 0,
+                    'total_due' => $amount,
+                    'remaining_balance' => $amount,
+                    'status' => 'unpaid',
+                    'due_date' => $dueDate,
+                    'notes' => $notes ?: "Billed by Super Admin: {$title}",
+                ]);
+
+                if ($notify) {
+                    \App\Models\Notification::create([
+                        'user_id' => $user->id,
+                        'title' => "New Invoice: {$title}",
+                        'message' => "You have a new bill ({$bill->bill_number}) for {$title} amounting to $" . number_format($amount, 2) . ". Due date: {$dueDate}.",
+                        'type' => 'rent_due',
+                    ]);
+                }
+
+                $createdBills[] = [
+                    'id' => $bill->id,
+                    'bill_number' => $bill->bill_number,
+                    'user_id' => $user->id,
+                    'user_name' => $user->name,
+                    'user_email' => $user->email,
+                    'user_role' => $user->role,
+                    'amount' => $amount,
+                ];
+            }
+        });
+
+        // Audit Log
+        if (class_exists(\App\Models\AuditLog::class)) {
+            \App\Models\AuditLog::create([
+                'user_id' => $request->user()->id,
+                'user_name' => $request->user()->name,
+                'user_email' => $request->user()->email,
+                'role' => $request->user()->role,
+                'action' => 'superadmin_quick_role_billing',
+                'category' => 'billing',
+                'severity' => 'info',
+                'description' => "Super Admin generated quick role billing '{$title}' for role '{$role}' (" . count($createdBills) . " users) totaling $" . number_format($amount * count($createdBills), 2),
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'method' => $request->method(),
+                'url' => $request->fullUrl(),
+                'status' => 'success',
+                'status_code' => 201,
+                'is_attack' => false,
+                'metadata' => [
+                    'title' => $title,
+                    'target_role' => $role,
+                    'amount' => $amount,
+                    'count' => count($createdBills),
+                    'total' => $amount * count($createdBills),
+                ],
+            ]);
+        }
+
+        return response()->json([
+            'message' => 'Successfully generated ' . count($createdBills) . ' invoices for ' . ($role === 'all' ? 'all users' : "role '{$role}'") . '.',
+            'count' => count($createdBills),
+            'total_amount' => round($amount * count($createdBills), 2),
+            'title' => $title,
+            'role' => $role,
+            'bills' => $createdBills,
+        ], 201);
     }
 }

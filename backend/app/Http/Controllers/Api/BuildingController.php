@@ -16,15 +16,19 @@ class BuildingController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $data = $request->validate([
             'dorm_id' => 'required|exists:dorms,id',
             'name' => 'required|string|max:255',
-            'code' => 'required|string|unique:buildings',
+            'code' => 'nullable|string|unique:buildings',
             'total_floors' => 'nullable|integer',
             'description' => 'nullable|string',
         ]);
 
-        $building = Building::create($request->all());
+        if (empty($data['code'])) {
+            $data['code'] = null;
+        }
+
+        $building = Building::create($data);
         return response()->json($building, 201);
     }
 
@@ -36,16 +40,16 @@ class BuildingController extends Controller
 
     public function update(Request $request, Building $building)
     {
-        $request->validate([
+        $data = $request->validate([
             'dorm_id' => 'sometimes|exists:dorms,id',
             'name' => 'sometimes|string|max:255',
-            'code' => 'sometimes|string|unique:buildings,code,' . $building->id,
+            'code' => 'nullable|string|unique:buildings,code,' . $building->id,
             'total_floors' => 'nullable|integer',
             'description' => 'nullable|string',
             'is_active' => 'nullable|boolean',
         ]);
 
-        $building->update($request->all());
+        $building->update($data);
         return response()->json($building);
     }
 

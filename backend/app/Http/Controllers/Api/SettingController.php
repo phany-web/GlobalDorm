@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class SettingController extends Controller
 {
@@ -21,17 +22,21 @@ class SettingController extends Controller
      */
     public function appSettings()
     {
-        $settings = Setting::whereIn('key', ['currency', 'khr_exchange_rate', 'dorm_name', 'language'])
-            ->pluck('value', 'key');
+        $data = Cache::remember('dormpay_app_settings', 600, function () {
+            $settings = Setting::whereIn('key', ['currency', 'khr_exchange_rate', 'dorm_name', 'language'])
+                ->pluck('value', 'key');
 
-        $currency = strtoupper((string) ($settings['currency'] ?? 'USD'));
+            $currency = strtoupper((string) ($settings['currency'] ?? 'USD'));
 
-        return response()->json([
-            'currency' => in_array($currency, ['USD', 'KHR'], true) ? $currency : 'USD',
-            'khr_exchange_rate' => (float) ($settings['khr_exchange_rate'] ?? 4100),
-            'dorm_name' => $settings['dorm_name'] ?? 'DormPay Student Housing',
-            'language' => $settings['language'] ?? 'en',
-        ]);
+            return [
+                'currency' => in_array($currency, ['USD', 'KHR'], true) ? $currency : 'USD',
+                'khr_exchange_rate' => (float) ($settings['khr_exchange_rate'] ?? 4100),
+                'dorm_name' => $settings['dorm_name'] ?? 'DormPay Student Housing',
+                'language' => $settings['language'] ?? 'en',
+            ];
+        });
+
+        return response()->json($data);
     }
 
     public function store(Request $request)
@@ -43,6 +48,7 @@ class SettingController extends Controller
         ]);
 
         $setting = Setting::create($request->all());
+        Cache::forget('dormpay_app_settings');
         return response()->json($setting, 201);
     }
 
@@ -54,12 +60,14 @@ class SettingController extends Controller
         ]);
 
         $setting->update($request->all());
+        Cache::forget('dormpay_app_settings');
         return response()->json($setting);
     }
 
     public function destroy(Setting $setting)
     {
         $setting->delete();
+        Cache::forget('dormpay_app_settings');
         return response()->json(['message' => 'Setting deleted']);
     }
 }

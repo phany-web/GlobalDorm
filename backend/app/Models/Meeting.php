@@ -25,6 +25,10 @@ class Meeting extends Model
         'qr_token',
         'created_by',
         'closed_at',
+        'latitude',
+        'longitude',
+        'radius_meters',
+        'require_location',
     ];
 
     protected $casts = [
@@ -32,6 +36,10 @@ class Meeting extends Model
         'closed_at' => 'datetime',
         'late_after' => 'integer',
         'closes_after' => 'integer',
+        'latitude' => 'float',
+        'longitude' => 'float',
+        'radius_meters' => 'integer',
+        'require_location' => 'boolean',
     ];
 
     /** The check-in secret stays out of every normal response. */
@@ -78,12 +86,11 @@ class Meeting extends Model
     }
 
     /**
-     * Is the scanner still taking codes? Both have to hold: somebody left the
-     * register open, and the session's own window has not run out yet.
+     * Is the scanner still taking codes? An open meeting accepts scans.
      */
     public function acceptingScans(): bool
     {
-        return $this->isOpen() && now()->lessThan($this->closesAt());
+        return $this->isOpen();
     }
 
     /** What a scan happening right now would be recorded as. */
@@ -95,7 +102,7 @@ class Meeting extends Model
     /** Where in the window we are: early | on_time | late | closed. */
     public function windowState(): string
     {
-        if (now()->greaterThanOrEqualTo($this->closesAt())) {
+        if (! $this->isOpen()) {
             return 'closed';
         }
 
@@ -133,7 +140,7 @@ class Meeting extends Model
         if ($this->audience === 'students') {
             $query->where('role', 'student');
         } elseif ($this->audience === 'leaders') {
-            $query->whereIn('role', ['leader', 'admin']);
+            $query->whereIn('role', ['leader', 'admin', 'super_admin']);
         }
 
         return $query->orderBy('name')->get();
@@ -170,5 +177,38 @@ class Meeting extends Model
     public function checkInUrl(): string
     {
         return url('/checkin/'.$this->qr_token);
+    }
+
+    /** Check if coordinates are within the meeting's protected radius. */
+    public function isWithinRange(?float $lat, ?float $lng): bool
+    {
+        if (! $this->require_location || ! $this->latitude || ! $this->longitude) {
+            return true;
+        }
+
+        if ($lat === null || $lng === null) {
+            return false;
+        }
+
+        return $this->distanceTo($lat, $lng) <= (int) $this->radius_meters;
+    }
+
+    /** Distance in meters between the meeting location and given coordinates (Haversine formula). */
+    public function distanceTo(float $lat, float $lng): int
+    {
+        $earthRadius = 6371000; // in meters
+
+        $latFrom = deg2rad((float) $this->latitude);
+        $lonFrom = deg2rad((float) $this->longitude);
+        $latTo = deg2rad($lat);
+        $lonTo = deg2rad($lng);
+
+        $latDelta = $latTo - $latFrom;
+        $lonDelta = $lonTo - $lonFrom;
+
+        $angle = 2 * asin(sqrt(pow(sin($latDelta / 2), 2) +
+            cos($latFrom) * cos($latTo) * pow(sin($lonDelta / 2), 2)));
+
+        return (int) round($angle * $earthRadius);
     }
 }

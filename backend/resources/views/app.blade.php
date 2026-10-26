@@ -2,33 +2,33 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" href="{{ asset('Logo/GlobalLogo.png') }}" type="image/png">
-    <title>GSCDorm - Student Housing Management</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="DormPay keeps a student dormitory in one place: rooms and beds, monthly invoices, payments, maintenance, announcements and every document the office hands out.">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="apple-touch-icon" href="/logo.svg">
+    <title>DormPay — Student Housing &amp; Dormitory Management</title>
 
-    {{-- Apply the saved theme + language before first paint (no flash). --}}
+    {{-- Apply the saved theme before first paint (no flash). --}}
     <script>
         (function () {
             try {
-                var mode = localStorage.getItem('dormpay_theme') || 'system';
-                var dark = mode === 'dark' ||
-                    (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-                if (dark) document.documentElement.classList.add('dark');
-
-                var locale = localStorage.getItem('dormpay_locale');
-                if (locale) document.documentElement.setAttribute('lang', locale);
+                var s = localStorage.getItem('dormpay_theme') || localStorage.getItem('dormpay_fe_theme') || 'system';
+                var d = s === 'dark' || (s === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                var e = document.documentElement;
+                e.classList.toggle('dark', d);
+                e.style.colorScheme = d ? 'dark' : 'light';
             } catch (e) { /* ignore */ }
         })();
     </script>
 
-    {{-- Noto Sans Khmer so Khmer renders consistently on every machine. --}}
+    {{-- Fonts --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;700&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body>
+<body class="bg-canvas text-slate-800 antialiased dark:bg-canvas-dark dark:text-slate-100 min-h-dvh">
     <div id="app"></div>
 </body>
 </html>

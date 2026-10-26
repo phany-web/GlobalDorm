@@ -20,8 +20,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // sitemap - would come out as http:// behind an https:// address.
         $middleware->trustProxies(at: '*');
 
+        $middleware->api(append: [
+            \App\Http\Middleware\CheckFeatureEnabled::class,
+            \App\Http\Middleware\SecurityShieldMiddleware::class,
+        ]);
+
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
+            'suspended' => \App\Http\Middleware\CheckSuspended::class,
+            'feature' => \App\Http\Middleware\CheckFeatureEnabled::class,
         ]);
         $middleware->redirectGuestsTo(function (\Illuminate\Http\Request $request) {
             // API is a token-based SPA backend: never redirect to a web login route.

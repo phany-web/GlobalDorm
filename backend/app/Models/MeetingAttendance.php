@@ -18,10 +18,16 @@ class MeetingAttendance extends Model
         'method',
         'note',
         'marked_by',
+        'latitude',
+        'longitude',
+        'distance_meters',
     ];
 
     protected $casts = [
         'checked_in_at' => 'datetime',
+        'latitude' => 'float',
+        'longitude' => 'float',
+        'distance_meters' => 'integer',
     ];
 
     public function meeting(): BelongsTo

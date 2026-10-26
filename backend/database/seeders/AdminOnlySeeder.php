@@ -21,9 +21,16 @@ class AdminOnlySeeder extends Seeder
     {
         $this->seedSettings();
 
-        // Created only when there is no admin at all, so a second run - or a
-        // redeploy over an existing database - never piles up another one and
-        // leaves an account the office has already claimed alone.
+        if (User::where('role', 'super_admin')->doesntExist()) {
+            User::create([
+                'name' => 'Developer Super Admin',
+                'email' => 'superadmin@dormpay.com',
+                'password' => 'password',
+                'role' => 'super_admin',
+                'phone' => '+855 99 999 999',
+            ]);
+        }
+
         if (User::where('role', 'admin')->doesntExist()) {
             User::create([
                 'name' => 'DormPay Admin',

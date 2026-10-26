@@ -16,13 +16,17 @@ class BedController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $data = $request->validate([
             'room_id' => 'required|exists:rooms,id',
             'bed_number' => 'required|string|max:255',
-            'code' => 'required|string|unique:beds',
+            'code' => 'nullable|string|unique:beds',
         ]);
 
-        $bed = Bed::create($request->all());
+        if (empty($data['code'])) {
+            $data['code'] = null;
+        }
+
+        $bed = Bed::create($data);
         return response()->json($bed, 201);
     }
 
@@ -34,14 +38,14 @@ class BedController extends Controller
 
     public function update(Request $request, Bed $bed)
     {
-        $request->validate([
+        $data = $request->validate([
             'room_id' => 'sometimes|exists:rooms,id',
             'bed_number' => 'sometimes|string|max:255',
-            'code' => 'sometimes|string|unique:beds,code,' . $bed->id,
+            'code' => 'nullable|string|unique:beds,code,' . $bed->id,
             'status' => 'sometimes|in:available,occupied,maintenance',
         ]);
 
-        $bed->update($request->all());
+        $bed->update($data);
         return response()->json($bed);
     }
 

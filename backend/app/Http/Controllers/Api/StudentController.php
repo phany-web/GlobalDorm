@@ -16,12 +16,20 @@ use Illuminate\Support\Facades\Storage;
 
 class StudentController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $students = Student::with(['user', 'bed.room.floor.building.dorm'])
-            ->orderBy('created_at', 'desc')
-            ->get();
-        return response()->json($students);
+        $user = $request->user();
+        $query = Student::with(['user', 'bed.room.floor.building.dorm'])
+            ->orderBy('created_at', 'desc');
+
+        if ($user && $user->role === 'leader') {
+            $floorIds = $user->floors()->pluck('floors.id');
+            $query->whereHas('bed.room.floor', function ($q) use ($floorIds) {
+                $q->whereIn('floors.id', $floorIds);
+            });
+        }
+
+        return response()->json($query->get());
     }
 
     /**
@@ -163,8 +171,18 @@ class StudentController extends Controller
         return response()->json($student, 201);
     }
 
-    public function show(Student $student)
+    public function show(Request $request, Student $student)
     {
+        $user = $request->user();
+        if ($user && $user->role === 'leader') {
+            $floorIds = $user->floors()->pluck('floors.id');
+            $student->loadMissing('bed.room');
+            $floorId = $student->bed?->room?->floor_id;
+            if ($floorId && !$floorIds->contains($floorId)) {
+                return response()->json(['message' => 'Unauthorized. This resident is not on your assigned floors.'], 403);
+            }
+        }
+
         $student->load(['user', 'bed.room.floor.building.dorm', 'bills', 'payments']);
         return response()->json($student);
     }

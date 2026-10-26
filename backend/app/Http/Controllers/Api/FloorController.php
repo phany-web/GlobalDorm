@@ -16,16 +16,20 @@ class FloorController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $data = $request->validate([
             'building_id' => 'required|exists:buildings,id',
             'name' => 'required|string|max:255',
-            'code' => 'required|string|unique:floors',
+            'code' => 'nullable|string|unique:floors',
             'gender' => 'required|in:male,female,mixed',
             'floor_number' => 'required|integer',
             'description' => 'nullable|string',
         ]);
 
-        $floor = Floor::create($request->all());
+        if (empty($data['code'])) {
+            $data['code'] = null;
+        }
+
+        $floor = Floor::create($data);
         return response()->json($floor, 201);
     }
 
@@ -37,17 +41,17 @@ class FloorController extends Controller
 
     public function update(Request $request, Floor $floor)
     {
-        $request->validate([
+        $data = $request->validate([
             'building_id' => 'sometimes|exists:buildings,id',
             'name' => 'sometimes|string|max:255',
-            'code' => 'sometimes|string|unique:floors,code,' . $floor->id,
+            'code' => 'nullable|string|unique:floors,code,' . $floor->id,
             'gender' => 'sometimes|in:male,female,mixed',
             'floor_number' => 'sometimes|integer',
             'description' => 'nullable|string',
             'is_active' => 'nullable|boolean',
         ]);
 
-        $floor->update($request->all());
+        $floor->update($data);
         return response()->json($floor);
     }
 

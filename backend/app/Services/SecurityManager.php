@@ -1,0 +1,261 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\BannedIp;
+use App\Models\Setting;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Symfony\Component\HttpFoundation\Response;
+
+class SecurityManager
+{
+    private const CACHE_CONFIG_KEY = 'dormpay_security_config';
+    private const CACHE_BAN_PREFIX = 'banned_ip_';
+    private const CACHE_STRIKES_PREFIX = 'ip_strikes_';
+
+    /**
+     * Default security firewall configuration.
+     */
+    public static function defaultConfig(): array
+    {
+        return [
+            'shield_enabled' => true,
+            'auto_ban_enabled' => true,
+            'auto_ban_threshold' => 2, // 2 strikes to trigger auto-ban
+            'auto_ban_hours' => 24, // 24 hours ban duration (0 = permanent)
+            'rate_limit_enabled' => true,
+            'rate_limit_rpm' => 120, // 120 requests/minute for general endpoints
+            'login_rate_limit_rpm' => 8, // 8 failed attempts/minute for login
+            'security_headers_enabled' => true,
+            'input_sanitization_enabled' => true,
+            'emergency_lockdown' => false,
+        ];
+    }
+
+    /**
+     * Retrieve security settings with caching.
+     */
+    public static function getConfig(): array
+    {
+        return Cache::remember(self::CACHE_CONFIG_KEY, 300, function () {
+            $setting = Setting::where('key', 'security_firewall_config')->first();
+            if ($setting && !empty($setting->value)) {
+                $decoded = json_decode($setting->value, true);
+                if (is_array($decoded)) {
+                    return array_merge(self::defaultConfig(), $decoded);
+                }
+            }
+            return self::defaultConfig();
+        });
+    }
+
+    /**
+     * Save updated security settings.
+     */
+    public static function saveConfig(array $config): array
+    {
+        $merged = array_merge(self::defaultConfig(), $config);
+
+        Setting::updateOrCreate(
+            ['key' => 'security_firewall_config'],
+            [
+                'value' => json_encode($merged),
+                'group' => 'security',
+            ]
+        );
+
+        Cache::forget(self::CACHE_CONFIG_KEY);
+
+        return $merged;
+    }
+
+    /**
+     * Check if an IP address is actively banned.
+     */
+    public static function isIpBanned(string $ip): ?BannedIp
+    {
+        $cacheKey = self::CACHE_BAN_PREFIX . md5($ip);
+
+        // Check fast memory cache first
+        if (Cache::has($cacheKey)) {
+            $cachedStatus = Cache::get($cacheKey);
+            if ($cachedStatus === 'CLEAN') {
+                return null;
+            }
+        }
+
+        $ban = BannedIp::where('ip_address', $ip)
+            ->where('is_active', true)
+            ->first();
+
+        if (!$ban) {
+            Cache::put($cacheKey, 'CLEAN', 60);
+            return null;
+        }
+
+        // Check if ban has expired
+        if ($ban->banned_until !== null && $ban->banned_until->isPast()) {
+            $ban->update(['is_active' => false]);
+            Cache::put($cacheKey, 'CLEAN', 60);
+            return null;
+        }
+
+        Cache::put($cacheKey, 'BANNED', 60);
+        return $ban;
+    }
+
+    /**
+     * Record a threat strike against an attacker IP and trigger Auto-Ban if threshold reached.
+     */
+    public static function recordThreatStrike(string $ip, array $threat): ?BannedIp
+    {
+        $config = self::getConfig();
+        if (empty($config['auto_ban_enabled'])) {
+            return null;
+        }
+
+        $strikeKey = self::CACHE_STRIKES_PREFIX . md5($ip);
+        // Critical threats immediately count as 2 strikes, others as 1
+        $weight = ($threat['severity'] ?? '') === 'critical' ? 2 : 1;
+        $strikes = Cache::increment($strikeKey, $weight);
+        Cache::put($strikeKey, $strikes, 3600); // 1-hour rolling strike window
+
+        $threshold = (int) ($config['auto_ban_threshold'] ?? 2);
+
+        if ($strikes >= $threshold) {
+            $hours = (int) ($config['auto_ban_hours'] ?? 24);
+            $bannedUntil = $hours > 0 ? Carbon::now()->addHours($hours) : null;
+
+            $banned = BannedIp::updateOrCreate(
+                ['ip_address' => $ip],
+                [
+                    'reason' => "Auto-Ban: Triggered {$strikes} threat strikes ({$threat['attack_type']} via {$threat['attack_vector']})",
+                    'attack_type' => $threat['attack_type'],
+                    'strike_count' => $strikes,
+                    'banned_until' => $bannedUntil,
+                    'banned_by' => 'Security Shield (Auto-Jail)',
+                    'is_active' => true,
+                ]
+            );
+
+            // Invalidate cache immediately
+            Cache::forget(self::CACHE_BAN_PREFIX . md5($ip));
+
+            return $banned;
+        }
+
+        return null;
+    }
+
+    /**
+     * Manually ban an IP address.
+     */
+    public static function banIp(string $ip, string $reason, ?int $hours = 24, string $bannedBy = 'Super Admin'): BannedIp
+    {
+        $bannedUntil = $hours > 0 ? Carbon::now()->addHours($hours) : null;
+
+        $ban = BannedIp::updateOrCreate(
+            ['ip_address' => $ip],
+            [
+                'reason' => $reason,
+                'strike_count' => 1,
+                'banned_until' => $bannedUntil,
+                'banned_by' => $bannedBy,
+                'is_active' => true,
+            ]
+        );
+
+        Cache::forget(self::CACHE_BAN_PREFIX . md5($ip));
+
+        return $ban;
+    }
+
+    /**
+     * Unban an IP address.
+     */
+    public static function unbanIp(string $ip): bool
+    {
+        $ban = BannedIp::where('ip_address', $ip)->first();
+        if ($ban) {
+            $ban->update(['is_active' => false]);
+        }
+
+        Cache::forget(self::CACHE_BAN_PREFIX . md5($ip));
+        Cache::forget(self::CACHE_STRIKES_PREFIX . md5($ip));
+
+        return true;
+    }
+
+    /**
+     * Apply active security response headers to safeguard against clickjacking, MIME sniffing, and XSS.
+     */
+    public static function applySecurityHeaders(Response $response): Response
+    {
+        $config = self::getConfig();
+        if (empty($config['security_headers_enabled'])) {
+            return $response;
+        }
+
+        $headers = $response->headers;
+        $headers->set('X-Content-Type-Options', 'nosniff');
+        $headers->set('X-Frame-Options', 'SAMEORIGIN');
+        $headers->set('X-XSS-Protection', '1; mode=block');
+        $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+        return $response;
+    }
+
+    /**
+     * Check rate limiting for the incoming request IP.
+     */
+    public static function checkRateLimit(Request $request): bool
+    {
+        $config = self::getConfig();
+        if (empty($config['rate_limit_enabled'])) {
+            return true;
+        }
+
+        $ip = $request->ip();
+        $isLoginRoute = $request->is('api/login', 'api/register');
+        $limit = $isLoginRoute
+            ? (int) ($config['login_rate_limit_rpm'] ?? 8)
+            : (int) ($config['rate_limit_rpm'] ?? 120);
+
+        $key = 'rate_rpm_' . ($isLoginRoute ? 'auth_' : 'gen_') . md5($ip);
+
+        $current = Cache::increment($key);
+        if ($current === 1) {
+            Cache::put($key, 1, 60); // 1-minute expiration
+        }
+
+        return $current <= $limit;
+    }
+
+    /**
+     * Sanitize request inputs against null-bytes and control character corruption.
+     */
+    public static function sanitizeRequest(Request $request): void
+    {
+        $config = self::getConfig();
+        if (empty($config['input_sanitization_enabled'])) {
+            return;
+        }
+
+        $clean = function ($input) use (&$clean) {
+            if (is_array($input)) {
+                return array_map($clean, $input);
+            }
+            if (is_string($input)) {
+                // Strip null bytes
+                return str_replace(["\0", "\x00"], '', $input);
+            }
+            return $input;
+        };
+
+        $sanitized = $clean($request->all());
+        $request->merge($sanitized);
+    }
+}

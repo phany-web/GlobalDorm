@@ -19,6 +19,12 @@ class PaymentController extends Controller
             $query->where('student_id', $request->user()->student?->id);
         }
 
+        // Leaders see payments for students on their assigned floors
+        if ($request->user()->role === 'leader') {
+            $floorIds = $request->user()->floors()->pluck('floors.id');
+            $query->whereHas('student.bed.room', fn ($q) => $q->whereIn('floor_id', $floorIds));
+        }
+
         if ($request->has('status')) {
             $query->where('status', $request->status);
         }
@@ -91,6 +97,15 @@ class PaymentController extends Controller
         if ($request->user()->role === 'student'
             && $payment->student_id !== $request->user()->student?->id) {
             return response()->json(['message' => 'Not found'], 404);
+        }
+
+        // Leaders can only view payments on their assigned floors
+        if ($request->user()->role === 'leader') {
+            $floorIds = $request->user()->floors()->pluck('floors.id');
+            $floorId = $payment->student?->bed?->room?->floor_id;
+            if ($floorId && !$floorIds->contains($floorId)) {
+                return response()->json(['message' => 'Not found'], 404);
+            }
         }
 
         $payment->load(['student.user', 'bill']);

@@ -104,9 +104,15 @@ class BillingCalculator
         'other_charges' => ['label' => 'Other charges', 'total' => 'other_total'],
     ];
 
+    private static ?array $cachedRates = null;
+
     /** @return array<string, float> */
     public static function rates(): array
     {
+        if (self::$cachedRates !== null) {
+            return self::$cachedRates;
+        }
+
         $stored = Setting::whereIn('key', array_keys(self::DEFAULTS))->pluck('value', 'key');
 
         $rates = [];
@@ -115,12 +121,26 @@ class BillingCalculator
             $rates[$key] = ($value === null || $value === '') ? $default : (float) $value;
         }
 
-        return $rates;
+        return self::$cachedRates = $rates;
     }
 
     /** The students who hold a bed in this room - the people who share its bills. */
     public static function occupants(Room $room): Collection
     {
+        if ($room->relationLoaded('beds')) {
+            $students = collect();
+            foreach ($room->beds as $bed) {
+                if ($bed->relationLoaded('student') && $bed->student) {
+                    $student = $bed->student;
+                    $student->setRelation('bed', $bed);
+                    $students->push($student);
+                }
+            }
+            if ($students->isNotEmpty() || $room->beds->every(fn ($b) => $b->relationLoaded('student'))) {
+                return $students->sortBy('bed_id')->values();
+            }
+        }
+
         return Student::with(['user', 'bed'])
             ->whereHas('bed', fn ($query) => $query->where('room_id', $room->id))
             ->orderBy('bed_id')

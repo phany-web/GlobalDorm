@@ -78,12 +78,9 @@ class ResetDormData extends Command
             return self::SUCCESS;
         }
 
-        // The account that stays: the office's own admin, the oldest one when
-        // there is more than one. Settings are configuration rather than data,
-        // so they are left in place (and topped up below if any are missing).
-        $admin = User::where('role', 'admin')->orderBy('id')->first();
+        // The accounts that stay: super_admin and admin accounts.
+        $keptIds = User::whereIn('role', ['super_admin', 'admin'])->pluck('id')->all();
         $before = User::count();
-        $keptId = $admin?->id;
 
         // Foreign keys off while the tables are emptied: nothing may block a
         // delete because a row it points at is still on the way out.
@@ -98,11 +95,10 @@ class ResetDormData extends Command
             }
         }
 
-        // users is not in the list above: the admin survives, every other
-        // account - leaders, students, a second admin - goes.
+        // users is not in the list above: super_admin and admin survive.
         if (Schema::hasTable('users')) {
-            if ($keptId) {
-                DB::table('users')->where('id', '!=', $keptId)->delete();
+            if (! empty($keptIds)) {
+                DB::table('users')->whereNotIn('id', $keptIds)->delete();
             } else {
                 DB::table('users')->truncate();
             }
@@ -114,7 +110,7 @@ class ResetDormData extends Command
         // the admin account only when there was none to keep.
         (new AdminOnlySeeder)->seedSettings();
 
-        if (! $admin) {
+        if (empty($keptIds)) {
             $this->call('db:seed', [
                 '--class' => AdminOnlySeeder::class,
                 '--force' => true,
@@ -122,15 +118,11 @@ class ResetDormData extends Command
         }
 
         $this->info(sprintf(
-            'Cleared %d table(s); %d account(s) existed before. %d admin account(s) remain.',
+            'Cleared %d table(s); %d account(s) existed before. %d staff admin/super-admin account(s) remain.',
             $wiped,
             $before,
-            User::where('role', 'admin')->count(),
+            User::whereIn('role', ['super_admin', 'admin'])->count(),
         ));
-
-        if ($admin) {
-            $this->line('Kept admin: '.$admin->email);
-        }
 
         return self::SUCCESS;
     }

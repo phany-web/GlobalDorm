@@ -13,7 +13,7 @@ Full-stack **student housing / dormitory management system** built with **Larave
 | 🔧 **Maintenance** | Students submit with photo & priority; Leader handles; Admin sees everything. Status: Submitted → In Progress → Fixed |
 | 🔔 **Notifications** | Rent due, payment success, payment overdue, maintenance update, announcements, room change, general info |
 | 📄 **Documents** | Dorm agreement, receipts, monthly statements, dorm rules, important docs (downloadable) |
-| 👑 **Admin dashboard** | Stats (students, occupied/available beds, unpaid, revenue), Dorm/Students/Leaders/Rooms/Billing/Payments/Maintenance/Announcements/Settings management |
+| 👑 **Admin dashboard** | Four figures (students, occupancy, collected this month, still owed) and five charts (billed vs collected, beds, invoices, repairs, payment methods) over Dorm/Students/Leaders/Rooms/Billing/Payments/Maintenance/Announcements/Settings management |
 | 👨‍💼 **Leader dashboard** | Scoped to their floors only: students, paid/unpaid, bills, rooms/beds, maintenance |
 | 👨‍🎓 **Student dashboard** | Mobile-first: greeting, room info, current balance, Pay Now, payment history, maintenance, documents, notifications, profile |
 
@@ -706,20 +706,33 @@ GET /api/auth/google/callback   → 302 back to the SPA with ?token= or ?error=
 
 ## 🎓 Student registration extras
 
-The sign-up form also collects:
+The sign-up form collects the whole record in three steps: the account; the
+studies, the vehicle and the person to call; then the identity card, the
+Facebook account and the password — last. Anything left blank is filled in from
+**My profile** afterwards.
 
 | Field | Where it is stored |
 |---|---|
-| **Profile picture** | `users.photo` — on the `public` disk under `avatars/` |
-| **Date of birth** | `students.date_of_birth` — the form shows the **age live**, and the API exposes a computed `age` attribute |
+| **Profile picture** (optional) | `users.photo` — through `MediaStorage`, under `avatars/` |
+| **Date of birth** (optional) | `students.date_of_birth` — the form shows the **age live**, and the API exposes a computed `age` attribute |
+| **Identity card number** | `students.identity_card_number` — unique across the register |
+| **Identity card photos** | `students.identity_card_front` / `students.identity_card_back` — under `identity/` |
+| **Facebook account** (optional) | `students.facebook` |
+
+**My profile** edits the rest of the record:
+
+| Field | Where it is stored |
+|---|---|
+| **Studies and work** | `students.university`, `faculty`, `major`, `year_of_study`, `study_type`, `workplace`, `position` |
+| **Emergency contact** | `students.emergency_contact_name`, `students.emergency_contact_phone` |
 | **Vehicle** | `students.vehicle_type` = `none` / `motorcycle` / `bicycle` |
-| ↳ motorcycle | license plate + model + **2 photos** (all required) |
+| ↳ motorcycle | license plate + model + **2 photos** |
 | ↳ bicycle | model + **2 photos** (no plate — bicycles have none) |
 
 Vehicle columns: `vehicle_plate`, `vehicle_model`, `vehicle_photo_1`,
-`vehicle_photo_2`; the photos live under `vehicles/` on the `public` disk.
-Everything is validated server-side and mirrored in the form, and the admin
-sees the profile picture, the age and the vehicle photos in **Approvals**.
+`vehicle_photo_2`; the photos live under `vehicles/`. Everything is validated
+server-side and mirrored in the form, and the admin sees the profile picture,
+the identity card and the vehicle photos in **Approvals**.
 
 ### ⚠️ PHP upload settings on Windows (required for photos)
 
@@ -790,6 +803,29 @@ Data comes from `GET /api/dashboard/admin|leader` under the `students` key;
 each row includes `bed.room.floor.building.dorm` plus an `unpaid_bills_count`.
 Leader data stays scoped to the floors they are assigned to.
 
+## 📈 The office overview
+
+The **Admin** dashboard opens with four figures — students, occupancy,
+collected this month, still owed — and then *draws* the rest instead of listing
+it:
+
+```text
+billed vs collected, six months     AppBarChart   charts.revenue
+beds: in use / free / out of order  AppDonut      charts.beds
+invoices by status                  AppDonut      charts.invoices
+repair reports by status            AppDonut      charts.maintenance
+payments by method                  AppDonut      charts.methods
+```
+
+Both charts are hand-written — `components/AppBarChart.vue` (columns over a
+grid, sized in plain CSS so they stay sharp at any width) and
+`components/AppDonut.vue` (SVG arcs painted through `currentColor`, so one
+Tailwind text token colours the arc, its key and dark mode) — because no
+charting library is installed. `GET /api/dashboard/admin` answers with the
+series under `charts`, grouped in PHP so the same code runs on MySQL and
+SQLite. The ten latest payments and repairs are still in the payload, but the
+overview no longer lists them: they have pages of their own.
+
 ## 💱 Currency (USD / KHR)
 
 Every amount is **stored in USD**; the currency is only a *display* choice.
@@ -858,19 +894,21 @@ delete dialogs).
 **Adding a language:** copy `en.js` to e.g. `fr.js`, translate it, then add it
 to `messages` and `LOCALES` in `resources/js/i18n/index.js`.
 
-## ✅ Admin approval for new students
+## ✅ Student self-registration and admin approval
 
-A self-registered student **cannot sign in until an admin confirms them**.
+A student registers **themselves**, and a self-registered account **cannot sign
+in until an admin confirms it**.
 
 ### How it works
 
 | Step | What happens |
 |---|---|
-| 1 | A student registers (form **or** Google) → `users.approval_status = 'pending'` |
-| 2 | No token is issued — the SPA shows a **"Waiting for approval"** screen |
-| 3 | Signing in is refused with **HTTP 403** and a clear explanation |
-| 4 | The admin opens **Approvals** and presses **Approve** (or **Reject**) |
-| 5 | The student signs in normally |
+| 1 | The student opens **`/register`** (linked from the sign-in page) and answers three short steps: **Account** (name, email, phone, gender, date of birth, photo), **Studies** (study/work, university, faculty, major, year, workplace, position, vehicle and its photos, emergency contact) and **Finish** (identity card number and both sides, Facebook, then the password — last) |
+| 2 | `POST /api/register` creates the `users` row with `approval_status = 'pending'` plus the matching `students` row (studies, vehicle, contact and identity card included, register number generated), and notifies every admin |
+| 3 | No token is issued — the page turns into an **"Application sent"** screen that explains what happens next |
+| 4 | Signing in is refused with **HTTP 403** and a clear explanation |
+| 5 | The office opens **Sidebar → Approvals** (`/dashboard/approvals`), reads the application — both sides of the identity card included — and presses **Approve** (or **Reject**) |
+| 6 | The student signs in and fills in anything they left blank (the studies, the workplace, the emergency contact) from **My profile** |
 
 ### Rules
 
@@ -881,12 +919,45 @@ A self-registered student **cannot sign in until an admin confirms them**.
 - Rejecting blocks sign-in but keeps the record; an admin can still approve
   later from **Approvals**.
 - `approved_at` + `approved_by` record who confirmed the account.
+- The form's rules live in `resources/js/utils/registration.js` and mirror
+  `AuthController::register`: the account, the identity card number with a
+  photograph of each side, and the password are required; a declared vehicle
+  needs a model and two photographs (and a motorcycle its plate); the studies,
+  the workplace and the emergency contact may be left blank.
+  `password_confirmation` is checked in the browser and never sent.
+- `students.identity_card_number` is unique — two accounts cannot claim the
+  same card — and the two photos go through `MediaStorage` into `identity/`
+  (Cloudinary, or the public disk when it is not configured).
+- The register number (`students.student_id`) is **generated** by the API
+  (`ST-2026-001`); an admin may still correct it from **Students**.
+
+### What the form asks for
+
+| Step | Answers | Stored in |
+|---|---|---|
+| **1. Account** | Full name, email, phone, gender, date of birth, profile photo | `users.name/email/phone/photo`, `students.full_name/gender/date_of_birth` |
+| **2. Studies** | Study / work / both, university, faculty, major, year, workplace, position | `students.study_type`, `university`, `faculty`, `major`, `year_of_study`, `workplace`, `position` |
+| ↳ vehicle | None / motorcycle / bicycle — plate (motorcycle only), model and **2 photos** | `students.vehicle_*` (photos under `vehicles/`) |
+| ↳ emergency | Person to call and their phone | `students.emergency_contact_name/phone` |
+| **3. Finish** | Identity card number and a photo of each side, Facebook account, then **password** (last) | `students.identity_card_*`, `students.facebook`, `users.password` |
+
+The studies, the workplace and the emergency contact are optional at
+registration and can be answered later from **My profile**, which edits the same
+fields. Every student payload carries `profile_completion` —
+`{ percent, complete, missing: [{ key, label }] }` — computed by
+`Student::profileChecklist()`. The dashboard shows a banner while it is
+incomplete, and the profile page lists what is missing, with a button that
+jumps to the first field that answers it.
 
 ### Admin UI
 
-**Sidebar → Approvals** (`/admin/approvals`) shows the review queue with the
-student's details, a **Google** badge when they signed up with Google, and
-**Approve** / **Reject** buttons.
+**Sidebar → Approvals** (`/dashboard/approvals`, admin + super admin) lists the
+queue oldest-first with the whole application — the register number, the
+identity card number with both sides photographed, the phone, the age, the
+studies, the vehicle and its photos, the emergency contact and the Facebook
+account — a search box (name, email, identity card or phone), and **Approve** /
+**Reject** (rejecting asks first). The **Students** page carries the same queue
+as a short inline block for the office that is already there.
 
 ### API
 
@@ -894,6 +965,12 @@ student's details, a **Google** badge when they signed up with Google, and
 GET /api/students/pending            → { data: [...], count: n }   (admin)
 PUT /api/students/{student}/approve  → confirm a registration       (admin)
 PUT /api/students/{student}/reject   → reject a registration        (admin)
+```
+
+### Checks
+
+```bash
+npm run check:register   # the form's rules, the payload, and the wiring of both pages
 ```
 
 ## 🔁 Git automation
@@ -916,3 +993,9 @@ powershell -ExecutionPolicy Bypass -File scripts/autocommit.ps1 -Once    # one p
 ```
 
 See [`scripts/README.md`](scripts/README.md) for every option.
+
+## 📚 Documentation
+
+| Document | What it covers |
+| --- | --- |
+| [`backend/docs/BAKONG_KHQR.md`](backend/docs/BAKONG_KHQR.md) | Bakong KHQR end to end: the NBC Open API calls we make, the EMVCo payload with every tag, the five `/api/bakong/*` endpoints (request/response/errors), what gets written when a payment is booked, and the payment sheet flow step by step |

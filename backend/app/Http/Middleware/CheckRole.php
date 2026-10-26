@@ -16,6 +16,11 @@ class CheckRole
             return response()->json(['message' => 'Unauthenticated'], 401);
         }
 
+        // Super admin (developer) has universal access across the entire system
+        if ($user->role === 'super_admin') {
+            return $next($request);
+        }
+
         if (!in_array($user->role, $roles)) {
             return response()->json(['message' => 'Unauthorized. Required role: ' . implode(', ', $roles)], 403);
         }
