@@ -690,6 +690,7 @@ supplies:
 | `APP_URL` | `https://<cloud-domain>` | what the app builds links and image URLs with |
 | `LOG_CHANNEL` | `stderr` | optional: Cloud already points this at its own `laravel-cloud-socket` channel, which the **Logs** tab reads; `stderr` is for raw stdout. A file in the container is invisible either way |
 | `LOG_LEVEL` | `warning` | `debug` while something is being diagnosed |
+| `ADMIN_PATH` | `x7k2mq9` | the dashboard's only address - see "The dashboard's address" below. Leaving it out is not a broken link (`config/app.php` falls back to the same segment), but then moving the dashboard means editing that file and rebuilding; a value set here needs a redeploy, like every other variable |
 | `SESSION_DRIVER` | `database` | not `file`: the disk is per-replica and reset on deploy |
 | `CACHE_STORE` | `database` | same reason |
 | `QUEUE_CONNECTION` | `database` | jobs wait in the table until a worker exists |
@@ -1015,7 +1016,8 @@ Two small things the URL bar and the sign-in form now do.
 ### The dashboard is not at `/dashboard`
 
 Everything past the sign-in page is served from one random segment, set by
-`ADMIN_PATH` (`backend/.env`, `render.yaml`, read into `config('app.admin_path')`):
+`ADMIN_PATH` (`backend/.env`, `render.yaml`, `docker-compose.yml`, the Laravel
+Cloud environment, read into `config('app.admin_path')`):
 
 | What you type | What happens |
 | --- | --- |
