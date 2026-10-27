@@ -20,7 +20,10 @@ return new class extends Migration
         });
 
         // Backfill user_id on bills from students table
-        DB::statement('UPDATE bills JOIN students ON bills.student_id = students.id SET bills.user_id = students.user_id WHERE bills.user_id IS NULL');
+        DB::table('bills')
+            ->whereNull('user_id')
+            ->whereNotNull('student_id')
+            ->update(['user_id' => DB::raw('(select students.user_id from students where students.id = bills.student_id)')]);
 
         Schema::table('payments', function (Blueprint $table) {
             $table->foreignId('user_id')->nullable()->after('id')->constrained('users')->cascadeOnDelete();
@@ -31,7 +34,10 @@ return new class extends Migration
         });
 
         // Backfill user_id on payments from students table
-        DB::statement('UPDATE payments JOIN students ON payments.student_id = students.id SET payments.user_id = students.user_id WHERE payments.user_id IS NULL');
+        DB::table('payments')
+            ->whereNull('user_id')
+            ->whereNotNull('student_id')
+            ->update(['user_id' => DB::raw('(select students.user_id from students where students.id = payments.student_id)')]);
     }
 
     public function down(): void
