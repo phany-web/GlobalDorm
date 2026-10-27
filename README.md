@@ -488,7 +488,8 @@ service above it. Add the service inside the existing list, and give it the same
 
 ### 6. After the first deploy
 
-- `https://<name>.onrender.com/up` answers `{"status":"ok"}` - the health check.
+- `https://<name>.onrender.com/up` answers 200 with Laravel's "Application up"
+  page - the health check.
 - The sign-in page loads and a login works (seeded accounts are in
   "Demo accounts" below).
 - A photo upload ends up on Cloudinary rather than in the container.
@@ -583,6 +584,278 @@ the app builds its own links with.
 ~50 s boot after 15 idle minutes, and it does not stop the SQLite file from
 being rebuilt by the next deploy - see "What the Free plan means in practice".
 
+## ⚡ Deploying to Laravel Cloud
+
+[Laravel Cloud](https://cloud.laravel.com) runs the same application on a managed
+runtime: no Dockerfile, no nginx, no SQLite file. Cloud builds `backend/` with
+PHP 8.4, provisions a MySQL database beside it, and runs the migrations itself on
+every deploy. The Render section above still describes the Docker path and keeps
+working - this is the other way to put DormPay online, not a replacement for it.
+
+Nothing in the code changes; what moves is who does the work:
+
+| | Render (this repo's image) | Laravel Cloud |
+|---|---|---|
+| Web server | nginx + php-fpm from `docker/php/Dockerfile` | managed, no Dockerfile |
+| Build | `composer install` + `vite build` inside the image | **build commands** in the dashboard |
+| Database | SQLite in the container, or an outside MySQL | **Laravel MySQL**, attached and injected |
+| Migrations | `docker/php/entrypoint.sh`, on every boot | the environment's **deploy command** |
+| Demo data | `SEED_DEMO=true` on the entrypoint | a seeder run once from the **Commands** tab |
+| Disk | ephemeral container disk | ephemeral too - Cloudinary still owns uploads |
+
+### 1. The application: root directory `backend`
+
+Create the application from the GitHub repository, branch `main`. Cloud reads the
+tree, sees more than one candidate folder (`backend`, `docker`, `scripts`) and asks
+which one is the application: **`backend`**. Every build step, command and process
+then runs from inside it, which is what this layout needs:
+
+- `composer install` finds `backend/composer.json` - PHP `^8.3`, Laravel 13;
+- `npm run build` finds `backend/package.json`, and Vite writes
+  `backend/public/build`; the SPA lives in `backend/resources/js`, so there is no
+  second application to deploy;
+- `php artisan` finds `backend/artisan`.
+
+`docker/` and `render.yaml` are never read - they describe the Render deployment.
+Pick PHP 8.4, the version this repo is developed and tested on, and the region
+nearest the users: **the database has to be created in that same region**, so the
+two choices are made together.
+
+### 2. Build and deploy commands
+
+**Settings → Deployments**, build commands:
+
+```sh
+composer install --no-dev --optimize-autoloader
+npm ci --audit false
+npm run build
+php artisan optimize
+```
+
+The npm lines are not decoration: `public/build` is gitignored, so a build without
+`vite build` serves the API and an HTML page whose JavaScript 404s - the login form
+looks broken long before the build does. `php artisan optimize` is a build step on
+purpose, so the cached config and routes are baked into the deployment instead of
+being rebuilt on arrival.
+
+Deploy command, run just before the new deployment takes over:
+
+```sh
+php artisan migrate --force
+```
+
+That command is the whole of `docker/php/entrypoint.sh` as far as Cloud is
+concerned. The entrypoint also waits for MySQL, chowns a SQLite file, seeds an
+empty database and caches config - none of which applies here: there is no SQLite,
+no shared disk, and the cache was built a minute earlier. `php artisan storage:link`
+stays out of it as well: uploads go to Cloudinary, and Cloud's own docs advise
+against `storage:link` in a deploy command.
+
+### 3. The database
+
+On the environment canvas, **Add database → Laravel MySQL**: cluster name,
+instance size, storage (5 GB is the floor) and the region from §1, then the
+database *inside* that cluster - `production` here. An environment attaches to a
+database, not to a cluster, and the one attached becomes `DB_DATABASE`.
+
+Attaching injects the connection details - `DB_HOST`, `DB_PORT`, `DB_DATABASE`,
+`DB_USERNAME`, `DB_PASSWORD` and the rest - into the environment, and the
+deployment has to be redeployed before it reads them. **Leave them out of the
+variables typed by hand.** If they are set there anyway, keep `DB_URL` empty:
+`config/database.php` passes `env('DB_URL')` as `'url'` on every connection, and a
+URL *replaces* host, port, database, user and password in one go - so a stale
+`DB_URL` beside fresh `DB_*` values connects to yesterday's database without
+complaining.
+
+SQLite is not an option on Cloud: the filesystem is reset on every deploy, and the
+file - schema and all - goes with it.
+
+### 4. Environment variables
+
+The values are the ones in the Render table above, minus what the platform
+supplies:
+
+| Key | Value | Notes |
+|---|---|---|
+| `APP_NAME` | `DormPay` | |
+| `APP_ENV` | `production` | **not** `local` |
+| `APP_DEBUG` | `false` | |
+| `APP_KEY` | *secret* | `php artisan key:generate --show` prints one; the local key works too |
+| `APP_URL` | `https://<cloud-domain>` | what the app builds links and image URLs with |
+| `LOG_CHANNEL` | `stderr` | Cloud collects stdout/stderr into **Logs**; a file in the container is invisible |
+| `LOG_LEVEL` | `warning` | `debug` while something is being diagnosed |
+| `SESSION_DRIVER` | `database` | not `file`: the disk is per-replica and reset on deploy |
+| `CACHE_STORE` | `database` | same reason |
+| `QUEUE_CONNECTION` | `database` | jobs wait in the table until a worker exists |
+| `BROADCAST_CONNECTION` | `log` | |
+| `FILESYSTEM_DISK` | `local` | uploads still leave for Cloudinary |
+| `CLOUDINARY_CLOUD_NAME` | *secret* | photos, documents, voice notes |
+| `CLOUDINARY_API_KEY` | *secret* | |
+| `CLOUDINARY_API_SECRET` | *secret* | |
+| `CLOUDINARY_FOLDER` | `dormpay` | |
+| `GOOGLE_CLIENT_ID` | *secret* | |
+| `GOOGLE_CLIENT_SECRET` | *secret* | |
+| `GOOGLE_REDIRECT_URI` | `https://<cloud-domain>/api/auth/google/callback` | must also be listed in the OAuth client |
+| `GOOGLE_FRONTEND_URL` | `https://<cloud-domain>` | |
+| `BAKONG_API_URL` | `https://api-bakong.nbc.gov.kh` | |
+| `BAKONG_TOKEN` | *secret* | lasts 90 days; `php artisan bakong:renew-token` |
+| `BAKONG_ACCOUNT_ID` | *secret* | |
+| `BAKONG_ACCOUNT_NAME` | the account holder | |
+| `BAKONG_MERCHANT_CITY` | `Phnom Penh` | |
+
+Two rows from the Render table are deliberately absent. `SEED_DEMO` and
+`RUN_MIGRATIONS` are read by `docker/php/entrypoint.sh`, which Cloud never runs, so
+setting them here changes nothing - the demo-data question is answered by the
+seeder in §5 instead. The `DB_*` values are absent for the reason in §3.
+
+The secrets belong in organization **Secrets**, linked into the environment rather
+than typed into it: stored once, rotated once, and shared with staging or a
+preview without copying the value around. A changed variable also needs a
+**redeploy** - `production` means the config is cached during the build, so a
+restart alone keeps the old value.
+
+### 5. The first deploy, and the only account
+
+The first deployment builds and then migrates: a schema with no rows in it, which
+is a sign-in page nobody can get past. The account is therefore created once, from
+the **Commands** tab:
+
+```sh
+php artisan db:seed --class='Database\Seeders\SuperAdminOnlySeeder' --force
+```
+
+```text
+One super admin account is in place, no other data.
+Super admin login: superadmin@dormpay.com / password
+```
+
+Or, if the database should be emptied first - the same command the local reset
+uses, and the reason it exists:
+
+```sh
+php artisan dormpay:reset-data --force --super-admin-only
+```
+
+Both leave `settings` (the billing defaults a dorm without settings cannot price a
+room with) and one `super_admin`. Neither leaves an office admin, a dorm or a
+student. **Bare `php artisan db:seed` is the other seeder**: `DatabaseSeeder`, the
+demo - 1 dorm, 20 rooms, 40 beds, 14 students, ~84 bills - and
+`migrate:fresh --seed` drops the tables first, on a database that outlives the
+deployment. Without `--super-admin-only`, `dormpay:reset-data` keeps the
+`super_admin` **and** `admin` accounts instead, the 2-account reset described in
+the command's own help.
+
+Then, in the same tab:
+
+```sh
+php artisan migrate:status
+php artisan db:show
+```
+
+and from the browser, the three things a deploy can still get wrong:
+
+- `https://<cloud-domain>/up` answers 200 with Laravel's "Application up" page -
+  the route `bootstrap/app.php` registers as `health: '/up'`;
+- the sign-in page renders and `superadmin@dormpay.com` / `password` signs in -
+  change that password before the address is handed to anybody;
+- a photo upload lands on Cloudinary, not on the disk the next deploy will reset.
+
+### 6. Preview environments
+
+**Settings → Preview environments → New automation** builds a throwaway
+environment per pull request, on its own `*.laravel.cloud` domain, which Cloud
+posts as a comment on the pull request and destroys when it is merged or closed.
+The Starter plan includes one automation, so the first one is the only one.
+
+Two of its settings decide whether a preview can damage production data:
+
+**Variables are not inherited.** Each automation carries its own complete set,
+prefilled with a freshly generated `APP_KEY`; production's values - the Cloudinary
+keys, the Bakong token, the Google client, the MySQL password - do not reach it.
+That is deliberate. The catch is that a preview without `CLOUDINARY_*` keeps its
+uploads on the ephemeral disk, and one without the Google pair answers
+`redirect_uri_mismatch`: link the secrets it genuinely needs into the automation,
+and give it its own URL in `GOOGLE_REDIRECT_URI`.
+
+**Replication decides what it is attached to.** The automation's **Replication**
+settings offer a new, isolated database - the default, and it scales to zero, so a
+preview nobody opens costs nothing - or the existing one. Sharing production's
+database hands the preview's own deploy command (`php artisan migrate --force`)
+the production schema, and the **Commands** tab the production rows: a preview of a
+reset would empty the real dorm. The object storage and cache defaults are safe to
+leave alone. **Password protection** (Growth and up) puts HTTP basic auth in front
+of every preview, which the links in the pull request deserve.
+
+### 7. Connecting from your own machine
+
+The app does not need this - it reaches MySQL over the private network - but a
+local `php artisan migrate` or a database client does. Each database has two
+addresses:
+
+| | |
+|---|---|
+| private | whatever Cloud injects as `DB_HOST` - Laravel Cloud only |
+| public | `db-<id>.<region>.public.db.laravel.cloud:3306` - reachable from a laptop |
+
+The public one answers only while public access is on, and only for the addresses
+in its allowlist. Both live on the database's own page, which is the authority if
+these notes drift. `backend/.env` then holds:
+
+```ini
+DB_CONNECTION=mysql
+DB_HOST=db-<id>.<region>.public.db.laravel.cloud
+DB_PORT=3306
+DB_DATABASE=production
+DB_USERNAME=...
+DB_PASSWORD=...
+DB_URL=
+```
+
+`DB_URL=` is the line that saves an afternoon (see §3), and the file is
+gitignored - `backend/.env.backup` keeps the previous local block beside it. With
+those credentials in place:
+
+```powershell
+cd backend
+php artisan config:clear
+php artisan migrate --force
+php artisan dormpay:reset-data --force --super-admin-only
+```
+
+None of that is required to get the app running, and it is worth saying plainly:
+the same commands sit in the environment's **Commands** tab, where the connection
+is private and no allowlist applies. This section is for the work that is easier
+from a laptop - a migration checked twice, a client open beside the code - not for
+the deploy itself.
+
+**`[1045] Access denied` from here is the allowlist, not the password.** The
+message names the address the server actually saw -
+`'vf3lqlkjfqalwo0b'@'2406:da18:d24:8900:...'` - and that is the egress address of
+the network the laptop sits behind, not the laptop itself. It is IPv6, and a
+connection that leaves over IPv6 is invisible to an IPv4-only allowlist. Worse, it
+moves: the next attempt says `...:8901:...`, the one after it `...:8902:...`, so a
+single entry is stale by the time it is saved and the same login succeeds and fails
+without anything changing. An entry has to cover the range - `2406:da18:d24::/48`
+for the examples above - or public access has to stay open for the session. Cloud's
+ProxySQL answers before MySQL does, so this `1045` appears for a wrong password
+*and* for an unlisted address: if the password came from the dashboard and the
+error stays, it is the list.
+
+TLS is not the problem either. Unlike Aiven, Laravel Cloud's endpoint needs no
+`MYSQL_ATTR_SSL_CA`; a CA bundle pinned to a provider's own certificate is what
+turns a working connection into an SSL failure.
+
+### 8. What Laravel Cloud means in practice
+
+| | |
+|---|---|
+| **Every deploy resets the disk** | `storage/logs`, `storage/app` and anything else written at run time is gone; Cloudinary is what makes uploads survive |
+| **No shell** | `php artisan ...` is the **Commands** tab - non-interactive, 30-minute cap - or the deploy command |
+| **Logs are in the dashboard** | **Logs** and **Requests** on the environment, with `LOG_CHANNEL=stderr`; `storage/logs/laravel.log` is never where to look |
+| **The database outlives the deployment** | a `Flex` database that scales to zero wakes in a few hundred milliseconds, and the rows are still there |
+| **Config is cached** | the cache is built during the build, so a changed variable needs a redeploy, not a restart |
+| **Domains** | the `*.laravel.cloud` domain works from the first deploy; a custom domain is **Domains** in the environment plus DNS at the registrar, and Cloud issues the certificate |
+
 
 ## 🔑 Demo accounts (seeded)
 
@@ -593,6 +866,12 @@ being rebuilt by the next deploy - see "What the Free plan means in practice".
 | 👨‍🎓 Student | `dara@dormpay.com` | `password` |
 
 The seeder creates: 1 dorm, 1 building, 4 floors (Boys X2, Girls X2), 20 rooms, 40 beds, 14 students, 2 leaders, ~84 monthly bills, payments, maintenance requests, announcements, notifications, settings and demo documents.
+
+That is `DatabaseSeeder`. The two reset seeders are not the demo: `AdminOnlySeeder`
+writes the settings and one office admin, while `SuperAdminOnlySeeder` writes the
+settings and `superadmin@dormpay.com` / `password` alone - what
+`dormpay:reset-data --super-admin-only` restores, and what a database that must
+start with no dorm data is seeded with (see "Deploying to Laravel Cloud", §5).
 
 ## 🗺️ API structure
 
