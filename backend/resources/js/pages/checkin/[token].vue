@@ -1,5 +1,8 @@
 <template>
-    <div class="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4">
+    <!-- min-h-dvh for the same reason as the scanner: `screen` is the height the
+         page would have with the address bar hidden, and the check-in button is
+         the last thing on it. -->
+    <div class="flex min-h-dvh flex-col items-center justify-center bg-slate-50 p-4 dark:bg-slate-950">
         <div class="w-full max-w-md">
             <!-- Header Brand -->
             <div class="mb-6 text-center">

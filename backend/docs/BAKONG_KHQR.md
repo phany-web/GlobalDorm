@@ -60,7 +60,7 @@ sequenceDiagram
     B-->>A: {shortLink}
     A-->>S: {qr, md5, deeplink, amount, expires_at}
 
-    loop every 1 s: the sheet presses its own "Check now" button
+    loop every 5 s (1.5 s first, backing off to 30 s): the sheet presses its own "Check now" button
         S->>A: POST /api/bakong/check {md5, bill_id, amount}
         A->>B: POST /v1/check_transaction_by_md5
         B-->>A: responseCode 0 + transaction, or 1 = not found yet
@@ -68,7 +68,7 @@ sequenceDiagram
             A->>A: PaymentRecorder::record() — booked exactly once
             A-->>S: {paid: true, payment: {...}}
         else not yet
-            A-->>S: {paid: false, response_code: 1}
+            A-->>S: {paid: false, response_code: 1} (or limited: true - see §5.4)
         end
     end
 
@@ -421,6 +421,24 @@ Not paid yet — the answer the sheet ignores and simply polls again:
 }
 ```
 
+**The day's 100 calls are gone.** The public API refuses *every* call once that
+budget is spent, so "not paid" would be a lie: Bakong says so in its own words,
+`limited` is set, and the sheet stops asking instead of burning the rest of the
+day on answers that can never be `paid`.
+
+```json
+{
+  "paid": false,
+  "limited": true,
+  "response_code": 1,
+  "message": "Bakong has used up its daily limit of 100 checks. The transfer is not lost: show the receipt from your banking app to the office, or check again tomorrow."
+}
+```
+
+`limited` comes from `BakongService::isRateLimited()`, which reads Bakong's
+`responseMessage` - never the `responseCode`, because `1` means both "not found
+yet" and "limit reached".
+
 Paid — the first time this is returned the money is booked:
 
 ```json
@@ -442,6 +460,7 @@ Three short-cuts worth knowing:
 | This reference already booked on this bill | `paid: true, created: false` + the existing payment |
 | Bill already fully settled | `paid: true, created: false` + the last payment |
 | Reference already used on **another** bill | `paid: false, duplicate: true` |
+| Bakong's daily 100-call budget is used up | `paid: false, limited: true` + the message above - nothing is booked, nothing is lost |
 
 Status codes: `401` no token, `403` not your bill, `404` unknown bill, `422` no
 `md5`/`hash` at all, `503` Bakong not configured. `paid: false` with `200` is not
@@ -628,7 +647,7 @@ const answer = await api.post('/bakong/khqr', {
 
 qr.value = answer;                                            // payload + md5
 qrImage.value = await QRCode.toDataURL(answer.qr, { width: 640, margin: 1 });
-startPolling();                                               // self-click: first press in 500 ms, then every 1000 ms
+startPolling();                                               // self-click: first press in 1.5 s, then every 5 s (30 s once the payer is idle)
 ```
 
 What can be on screen, top to bottom:
@@ -639,11 +658,11 @@ What can be on screen, top to bottom:
 | QR image (240 px, drawn from `qrImage`) | `qrImage` is set | the only thing the payer scans |
 | "Preparing the KHQR code…" | `building` | the `POST /khqr` is in flight |
 | "The KHQR code is not ready." + `qrError` + **Generate the code again** | neither of the above | explains a 503 / 422 / network failure and re-mints the code (`buildQr()`) |
-| **"Waiting for the transfer — auto-checking every 1s"** / **"Checking your payment…"** | `qr` is set and not `settled` | the moving part on the page: it mirrors `checking`, and flips to the spinner on every press |
+| **"Waiting for the transfer — auto-checking every 5s"** / **"Checking your payment…"** | `qr` is set and not `settled` | the moving part on the page: it mirrors `checking`, and flips to the spinner on every press |
 | `N checks · <Bakong's message>` | at least one check came back `paid: false` | proof the API *is* being asked: it prints Bakong's own words ("Transaction could not be found…", "already used for another bill") under the code |
-| `auto-check v3 · N beats` (very small, grey) | `qr` is set and not `settled` | proof of life: `N` climbs once a second **without anyone touching the screen**. Still `0` after two seconds → the heartbeat never armed, so look at the bundle/console rather than the payer's patience. The `v3` tag also says which version of the sheet the browser actually loaded |
+| `auto-check v3 · N beats` (very small, grey) | `qr` is set and not `settled` | proof of life: `N` climbs on every beat (5 s, backing off to 30 s) **without anyone touching the screen**. Still `0` after five seconds → the heartbeat never armed, so look at the bundle/console rather than the payer's patience. The `v3` tag also says which version of the sheet the browser actually loaded |
 | red line with `checkError` | the check itself failed (401/419, 5xx, API unreachable) | the reason, in one sentence, instead of a spinner that means nothing |
-| **Check now** | `qr` is set and not `settled` | the visual proof the page is asking; it is **pressed by the page itself once a second** (`autoClickNow()`), and a hand tap does exactly the same thing. Intentionally **not** `disabled` while a check is in flight — a stuck request could otherwise lock it forever |
+| **Check now** | `qr` is set and not `settled` | the visual proof the page is asking; it is **pressed by the page itself on every beat** (`autoClickNow()` — 5 s, backing off to 30 s), and a hand tap does exactly the same thing. Intentionally **not** `disabled` while a check is in flight — a stuck request could otherwise lock it forever |
 
 The amount card, in full:
 
@@ -669,7 +688,7 @@ The markup of the status block, in full:
     <p class="flex items-center justify-center gap-1.5 text-[11px] …">
         <LoaderCircle v-if="checking" class="h-3.5 w-3.5 animate-spin text-emerald-500" />
         <span v-else class="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-        <span>{{ checking ? 'Checking your payment…' : 'Waiting for the transfer — auto-checking every 1s' }}</span>
+        <span>{{ checking ? 'Checking your payment…' : `Waiting for the transfer — auto-checking ${pollLabel}` }}</span>
     </p>
 
     <!-- the check failed: 401 / 419 / 5xx / API down -->
@@ -692,8 +711,9 @@ The markup of the status block, in full:
 ```
 
 The button exists, but **nobody has to press it**: `buildQr()` calls `startPolling()`,
-which arms `setInterval(autoClickNow, 1000)` (plus one press at 500 ms), and
-`autoClickNow()` really clicks the rendered button — `checkBtn.click()` — so the
+which arms the heartbeat (`scheduleNextPoll()`: one press at 1.5 s, then every 5 s,
+backing off to 15 s after a minute and 30 s after three), and `autoClickNow()` really
+clicks the rendered button — `checkBtn.click()` — so the
 automatic press and a human tap take the identical path: `@click` → `checkNow()` →
 `POST /bakong/check`. It stops itself the moment `settled` is true (money in) or the
 step/QR goes away. The two lines above it exist for one reason: **a code that will
@@ -723,8 +743,10 @@ Nothing on this step writes anything by itself. The money is only recorded when
 #### 7.5 The polling timeline
 
 `startPolling()` starts **one heartbeat that presses the button**
-(`setInterval(autoClickNow, 1000)`) plus one early press at 500 ms. The interval is
-independent of the request the press fires: a slow, failing or never-answering
+(`scheduleNextPoll()`): one press at 1.5 s, then every 5 s — 15 s after a minute of
+"not found", 30 s after three, because each press spends one of Bakong's 100 daily
+calls. The timer is independent of the request the press fires: a slow, failing or
+never-answering
 `/bakong/check` cannot stop the next press. That is the whole point — an earlier
 version chained `setTimeout(pollLoop, 1500)` *after* `await checkQr()`, so one
 request that never settled ended the loop for good and the code sat on screen
@@ -733,22 +755,25 @@ until somebody clicked.
 | Moment | What happens |
 | --- | --- |
 | `t = 0` | `buildQr()` resolves, image drawn, `startPolling()` |
-| `t = 500 ms` | first `autoClickNow()` → `checkBtn.click()` → `checkNow()` — catches a student who pays instantly |
-| `t = 1.0 s`, `2.0 s`, `3.0 s` … | `autoClickNow()` again, every **1000 ms**, whatever the previous press did |
+| `t = 1.5 s` | first `autoClickNow()` → `checkBtn.click()` → `checkNow()` — catches a student who pays instantly |
+| `t = 1.5 s`, `6.5 s`, `11.5 s` … | `autoClickNow()` again, every **5 s** (15 s after a minute of "not found", 30 s after three), whatever the previous press did |
 | tab regains focus | `keepChecking()`: re-arms the heartbeat if the browser dropped it and presses once immediately (browsers throttle timers in background tabs) |
 | page restored from bfcache | `pageshow` (persisted) → `keepChecking()`, so a page that came back with dead timers clicks again |
 | a press answers `paid: false` | `checkAttempts++`, Bakong's `message` printed under the code, heartbeat keeps its rhythm |
 | a press fails (401/419, 5xx, API down) | `checkError` printed in red, `finally` clears `checking`, heartbeat keeps its rhythm |
-| a press never settles (**> 20 s**) | `checkNow()` drops it: `checking` back to idle, note "The last check timed out — asking again", the next second's press asks again |
-| a guard stops matching (student went back, chose cash, code replaced) | `autoClickNow()` **skips that beat only** — the interval stays armed, so returning to the code resumes the 1 s rhythm with nobody touching anything |
+| a press never settles (**> 20 s**) | `checkNow()` drops it: `checking` back to idle, note "The last check timed out — asking again", the next beat's press asks again |
+| a guard stops matching (student went back, chose cash, code replaced) | `autoClickNow()` **skips that beat only** — the interval stays armed, so returning to the code resumes the rhythm with nobody touching anything |
 | the timer is lost anyway (browser throttle, bfcache, a state reset) | the watchers on `[qr, settled]` and `[step, method]` call `startPolling()` again on the next state change, so the heartbeat heals itself |
 | `paid: true` | `finishBakong()` → `settled = true` → `stopPolling()` (so the self-click stops), the step turns green (**Payment received**), then **900 ms** later `step = 4` shows the receipt with its download buttons (§7.11) |
-| sheet closed / method changed / `resetQr()` | `stopPolling()` clears the interval and the 500 ms timer |
+| sheet closed / method changed / `resetQr()` | `stopPolling()` clears the heartbeat timer and the 1.5 s first-press timer |
 | component unmounted | `onBeforeUnmount()` stops the heartbeat and removes the `focus` / `pageshow` / `visibilitychange` listeners |
 
-Each press is one `POST /api/bakong/check`, which is one Bakong call. A sheet left
-open for the full 15-minute window therefore costs roughly 900 checks — cheap,
-but not free: the loop stops the moment the sheet closes or the code is replaced.
+Each press is one `POST /api/bakong/check`, which is one Bakong call — and the
+public API gives one app **100 calls a day**. That budget is why the rhythm (5 s,
+15 s, 30 s) exists: a once-a-second heartbeat spent the whole day's calls in under
+two minutes and then could not see a payment again until tomorrow (§9). A sheet
+open for a full 15 minutes now costs 30–60 calls, and the loop stops the moment
+the sheet closes, the code is replaced, or Bakong answers `limited: true`.
 
 The heartbeat is also **self-healing**, which is the fix for "it still only checks
 when I press the button": `autoClickNow()` no longer calls `stopPolling()` when a
@@ -756,10 +781,12 @@ guard does not match — a wrong step, cash selected or a replaced code only ski
 that single beat — `startPolling()` no longer tests `props.open` (closing the sheet
 already stops it through `close()`), and the watchers on `[qr, settled]` and
 `[step, method]` re-arm the interval after any state change. Only two things end the
-loop: money in (`settled`) and the sheet closing (`successClosing` / `close()`).
+loop: money in (`settled`), the sheet closing (`successClosing` / `close()`), and
+Bakong refusing the day's calls (`limited` — the heartbeat stays off until a new
+code is minted, because every further ask would be refused as well).
 Beats are countable at runtime: `__dormpayKhqr()` in the console returns
 `{ polling, ticks, attempts, lastSkip, note, error }`, and arming logs
-`[KHQR] auto-check armed - pressing "Check now" every 1s` — if `ticks` climbs while
+`[KHQR] auto-check armed - pressing "Check now" every 5s, backing off to 30s` — if `ticks` climbs while
 `attempts` does not, `lastSkip` names the guard that is holding the press back.
 
 **The other half of that bug was a dev-server flag, not a timer.** The heartbeat
@@ -824,7 +851,7 @@ buttons to keep the receipt as a file.
 
 | Guard | Where | Stops |
 | --- | --- | --- |
-| `successClosing` | component latch | the 1 s self-click and the tab-focus check both closing |
+| `successClosing` | component latch | the self-click and the tab-focus check both closing |
 | `checking` | `checkQr()` entry | overlapping checks while one is in flight |
 | `closeTimeout` | `close()` + `onBeforeUnmount()` | the delayed switch to the receipt firing after a manual dismissal |
 | `step === 3 && method === 'aba' && qr` | `autoClickNow()` | an ask after the student went back or chose cash — it **skips the beat and stays armed**, so the rhythm resumes on its own when the code is back |
@@ -843,11 +870,12 @@ buttons to keep the receipt as a file.
 | "The KHQR code is not ready." | `/khqr` 503 (not configured), 422 (amount > remaining), or network | **Generate the code again**, or go **Back** to lower the amount / choose Cash |
 | spinner stays on "verifying…" a second | normal — one Bakong round trip (~0.4–1 s) | nothing |
 | nothing happens after paying | Bakong has not indexed the transfer yet, or the money went to another account | wait a few seconds; the line under the code repeats Bakong's answer |
-| "it only checks if I press something" | impossible: the button presses itself every 1 s. If the press count under the code is frozen *and* the bundle still shows "I have paid", the browser is on an old build | hard-refresh (`Ctrl+F5`) |
+| "it only checks if I press something" | impossible: the button presses itself every 5 s (backing off to 30 s). If the press count under the code is frozen *and* the bundle still shows "I have paid", the browser is on an old build | hard-refresh (`Ctrl+F5`) |
 | QR no longer scans after 15 min | tag 99 expiry is inside the code | close and reopen the sheet → new code |
 | red line under the code (401/419/5xx) | session expired, or the API/DB is down | sign in again, or read `storage/logs/laravel.log`; the heartbeat keeps asking by itself |
 | `N checks · Transaction could not be found` | the check works, Bakong has not seen the money | confirm the payer used **this** code, for **this** amount |
 | `N checks · … already used for another bill` | `duplicate: true` — the same transfer was booked elsewhere | staff must reconcile manually |
+| red line: "Bakong has used up its daily limit of 100 checks…" | `limited: true` — every sheet shares one 100-call budget, and it is spent | nothing is lost: the office books it from the bank receipt, or the check works again tomorrow. Leave sheets closed when nobody is actually paying |
 
 Two known rough edges, worth fixing next time this area is touched:
 
@@ -869,13 +897,14 @@ downloaded (§7.11), and closing the sheet afterwards only emits `close`.
 #### 7.10 Nothing to confirm — the page only ever presses its own button
 
 There is **no confirmation button** on the KHQR step. The one button, **Check now**,
-is pressed by the page itself: `startPolling()` arms `setInterval(autoClickNow, 1000)`
-(first press at 500 ms) and `autoClickNow()` calls `checkBtn.click()`, plus one press
-from `keepChecking()` on tab focus / bfcache restore. Nothing disarms that heartbeat
-by accident: a guard mismatch skips one beat (the interval stays armed), and the
-`[qr, settled]` / `[step, method]` watchers call `startPolling()` again after any
-state change — the loop ends only when the money lands or the sheet closes. Every
-path sends the identical body:
+is pressed by the page itself: `startPolling()` arms a self-rescheduling timer
+(`scheduleNextPoll()` — first press at 1.5 s, then every 5 s, 15 s after a minute
+of "not found" and 30 s after three) and `autoClickNow()` calls `checkBtn.click()`,
+plus one press from `keepChecking()` on tab focus / bfcache restore. Nothing disarms
+that heartbeat by accident: a guard mismatch skips one beat (the timer stays armed),
+and the `[qr, settled]` / `[step, method]` watchers call `startPolling()` again after
+any state change — the loop ends only when the money lands, the sheet closes, or
+Bakong refuses the day's 100 calls. Every path sends the identical body:
 
 ```json
 { "md5": "a97f9e9b…", "bill_id": 54, "amount": 12.5, "currency": "USD", "exchange_rate": 4100 }
@@ -883,7 +912,7 @@ path sends the identical body:
 
 What that means in practice:
 
-* **The student does nothing after scanning.** Pay → the next self-press (≤1 s) sees
+* **The student does nothing after scanning.** Pay → the next self-press (≤5 s) sees
   `paid: true` → toast → the step turns green (**Payment received**) → 900 ms later
   the receipt is on screen, ready to download (§7.6, §7.11).
 * **Overlapping presses cannot double-book.** `checking` refuses a second request
@@ -893,7 +922,8 @@ What that means in practice:
   `PaymentRecorder::record()` inside `/bakong/check`, and its reference is a real
   transaction hash (or the code's md5).
 * **A failed check is never silent.** `paid: false` shows `N checks · <Bakong's
-  message>` under the code and the next press comes 1 s later; a check that
+  message>` under the code and the next press comes on the next beat (5 s — longer once
+  the code has been waiting); a check that
   cannot reach the API shows a red sentence (§7.8), because "nothing happens" used
   to be indistinguishable from "the request was never sent".
 
@@ -973,6 +1003,36 @@ reads the produced PDF byte by byte:
 6. `PaySheet.vue` offers the buttons, and a KHQR payment lands on the slip instead
    of closing the sheet.
 
+#### 7.12 The phone this screen is built for
+
+Almost every KHQR payment is scanned from a phone, and on a phone `AppModal` renders
+the sheet pinned to the bottom edge, full width, `max-h-[92dvh]`. Seven rules keep it
+usable there, each one written for a specific way it was broken:
+
+| Rule | Why |
+| --- | --- |
+| the panel is `max-h-[92dvh]`, never `92vh` | `vh` is the height the page *would* have with the address bar hidden, so a `vh` sheet puts its footer behind that bar |
+| the footer pads with `pb-[max(0.875rem,env(safe-area-inset-bottom))]` | `env(...)` on its own is `0` on a phone without a home bar, so it removed the padding instead of adding to it (the old `.safe-bottom` helper) |
+| header and body use `px-4` up to `sm` | 24px gutters on both sides cost 48px of a 320px screen |
+| the QR is `w-full max-w-60` | a fixed 240px code + 24px of card + 32px of body = 296px, and the smallest phones are 320px wide, so the code fitted its card only by accident |
+| footer actions are `w-full min-h-11` (44px), primary first (`order-first sm:order-none`) | a `btn-sm` is a miss under a thumb, and "Back" must not sit where the finger already is |
+| the receipt's four actions are `grid-cols-2` up to `sm` | four small buttons in a wrapping row become a staircase at 360px |
+| the handle at the top of the sheet closes it | it is phone-only, and it does what it looks like it does — nothing here drags |
+
+Checked, not eyeballed:
+
+```bash
+npm run check:mobile
+```
+
+`scripts/check-mobile.mjs` measures the class lists against a 320px phone and fails
+when the arithmetic stops fitting — the QR cap against the 264px that are really
+available, the 44px tap targets, the `dvh` height, the footer's `max()` padding, the
+`viewport-fit=cover` the safe-area insets depend on, and the primary-first order.
+It also refuses a `.safe-bottom`-style bare `env()` in that footer, which is how the
+padding disappeared in the first place.
+
+
 ---
 
 ## 8. Trying it locally
@@ -999,7 +1059,7 @@ php artisan bakong:renew-token
 2. **Billing → Pay** → amount → **Bakong KHQR** → **Next**.
 3. Scan the QR shown on the step with any bank app and transfer the exact amount,
    then put the phone down — there is nothing to tap. Leave the sheet open.
-4. Within ~1 s the sheet toasts "Payment Received!", the QR is replaced by the
+4. Within a beat (≤5 s) the sheet toasts "Payment Received!", the QR is replaced by the
    green **Payment received** panel, and ~0.9 s later the POS receipt appears;
    press **Download PDF** and open the file — the register behind the sheet already
    shows the new balance. On the server:
@@ -1074,7 +1134,7 @@ therefore impossible by design.
 | `cURL error 60: SSL certificate problem` | PHP on Windows without a CA store | put `cacert.pem` at `storage/app/cacert.pem` (or set `BAKONG_CA_BUNDLE`); **not** by disabling SSL |
 | `health.response_code: 1` every time | that is the expected answer for an unknown md5 | nothing to fix |
 | Bank app says the QR is invalid | payload edited, wrong account, CRC mismatch | `POST /api/bakong/decode`, compare `expected_crc` / `computed_crc` |
-| Student paid but the sheet never closes | one of four things: Bakong has not indexed the transfer, the money went to another account, the check never reached the API (DB/backend down, 401), or the browser is running an **old bundle** | look under the code first — the `N checks · …` line or the red line names the reason; then `[debug] Bakong check` in `laravel.log`; a hard refresh (`Ctrl+F5`) rules out the stale bundle |
+| Student paid but the sheet never closes | one of five things: **Bakong's daily 100-call budget is used up** (`limited: true` — the red line under the code names it), Bakong has not indexed the transfer, the money went to another account, the check never reached the API (DB/backend down, 401), or the browser is running an **old bundle** | read the line under the code first — it names the reason; then `[debug] Bakong check` / `Bakong daily request limit reached` in `laravel.log`; when it is the quota, book the transfer from the bank receipt at the office and leave sheets closed until tomorrow; a hard refresh (`Ctrl+F5`) rules out the stale bundle |
 | `duplicate: true` | that hash/md5 already paid another bill | reconcile by hand in the payments list |
 | Sheet closes on a new bill without a QR | bill already settled → step 4 shortcut | expected |
 | Two toasts on the bill detail page | sheet toast + `onPaid` toast | cosmetic, see §7.8 |
@@ -1097,6 +1157,7 @@ closed" can be read straight off the log:
 | What the last lines say | Meaning |
 | --- | --- |
 | `response_code: 1` again and again | the check works; Bakong has not seen that md5 paid — wrong code, wrong amount, or another account |
+| `message: Daily request limit of 100 exceeded…` (+ `[warning] Bakong daily request limit reached`) | the day's 100 Bakong calls are gone for the whole account: nothing can be confirmed until tomorrow, so book the transfer from the bank receipt |
 | `response_code: -1` / `message: cURL error …` | Bakong or the network is failing, not the payer |
 | nothing at all while the sheet spins | the request never reached the app: 401/419, DB down (5xx), or the SPA is a stale bundle |
 | `Bakong payment booked` | the money is in; 900 ms later the sheet shows the receipt |
@@ -1124,10 +1185,12 @@ closed" can be read straight off the log:
   outside `APP_ENV=local`.
 * **Codes expire in 15 minutes** (`BAKONG_QR_EXPIRE_MINUTES`), which bounds how
   long a screenshot of a code is useful.
-* **Polling load:** one Bakong call per open sheet per second (`POLL_MS` in
-  `PaySheet.vue`). For a busy counter (many sheets open at once) raise it to
-  2.5–3 s or move the self-click into a shared timer — the sheet already stops on
-  close, on method change, on payment and on unmount.
+* **Polling load:** one Bakong call per open sheet per beat (`POLL_MS` 5 s,
+  `POLL_SLOW_MS` 15 s, `POLL_IDLE_MS` 30 s in `PaySheet.vue`). The public API allows
+  **100 calls per day for the whole account**, counters included, so sheets share one
+  budget: keep one open only while somebody is actually paying, and treat
+  `limited: true` as "book it at the desk". The sheet already stops on close, on
+  method change, on payment, on the daily limit and on unmount.
 * **The sheet cannot write a payment by itself.** Every `aba` row comes from
   `/bakong/check` with a Bakong hash or md5 (§7.10); there is no client-generated
   reference any more. Rows whose `reference_number` starts with `ABA-` predate
@@ -1182,7 +1245,9 @@ curl -s -X POST http://127.0.0.1:8000/api/bakong/khqr \
     `valid: true`, `crc_valid: true`, `expected_crc == computed_crc == 903D`,
     bill number and amount read back correctly
   * without the `Authorization` header → `401`
-* Re-verified after the "it never closes" hardening (2026-10-26, local DB):
+* Re-verified after the "it never closes" hardening (2026-10-26, local DB) — **the
+  1 s cadence described below was replaced on 2026-10-27** by the 5 s → 15 s → 30 s
+  rhythm, see the last bullet in this list:
   * `BakongService::ping()` (throwaway probe, not kept in the repo) →
     `reachable: true, authenticated: true, latency_ms: 724`;
     `checkByMd5('000…0')` → `responseCode: 1` — an unpaid md5 is correctly "not
@@ -1226,6 +1291,23 @@ curl -s -X POST http://127.0.0.1:8000/api/bakong/khqr \
     mounted, goes silent only after `settled` / `successClosing`, and refuses any
     guard that depends on a build-time `import.meta` flag. Console handle:
     `__dormpayKhqr()`, on-screen counter: `auto-check v3 · N beats`.
+  * **The heartbeat was spending Bakong's whole day** (found 2026-10-27 from a real
+    "the money left my account but the KHQR never closed" report). Bakong's public
+    API answers `Daily request limit of 100 exceeded. Please try again tomorrow.`
+    once 100 check calls have been made — and a 1 s heartbeat reached that in **100
+    seconds**. After it, every answer, including the one for a transfer that really
+    had arrived, was a refusal: money in, code still on screen, nothing booked.
+    Proof in one line:
+    `php artisan tinker --execute="echo json_encode(App\Services\BakongService::ping());"`
+    → `response_code: 1`, that exact message (the ping itself costs a call). Fixed in
+    three places: `pollDelay()` in `PaySheet.vue` (5 s → 15 s after a minute → 30 s
+    after three), `BakongService::isRateLimited()` + `limited: true` on
+    `/bakong/check` (the message, never the code — `1` means both "not found" and
+    "limit"), and the sheet stopping its heartbeat with a line that tells the payer
+    to show the bank receipt at the office. `npm run check:khqr` is **25/25**,
+    including "the cadence cannot spend Bakong's 100-call day" and "stops asking when
+    the daily limit is gone"; `tests/Feature/BakongQuotaTest.php` pins the
+    not-found-vs-limit distinction.
   * **Dev-only second cause of the same report** (found by fetching the module the
     dev server actually serves): the heartbeat, the `focus` / `pageshow` /
     `visibilitychange` listeners and `window.print()` all sat behind
@@ -1240,3 +1322,19 @@ curl -s -X POST http://127.0.0.1:8000/api/bakong/khqr \
     transform. Verified against the running server: the served `PaySheet.vue`
     contains `typeof window`, `isClient` and `auto-check v3`, and the served
     `useTheme.js` no longer contains `import.meta.client`.
+  * **The sheet did not fit the phone it exists for** (found while re-reading the KHQR
+    step at 320px): the code was `h-60 w-60`, and 240px + `p-4` of card + `px-6` of body
+    is 296px on a 320px screen — the QR card was the widest thing in a full-width
+    sheet, so on the smallest phones it clipped or scrolled sideways. The footer used
+    `.safe-bottom`, which sets `padding-bottom: env(safe-area-inset-bottom)`: that is
+    `0` on every phone without a home bar, so it *removed* the `py-4` beside it. And the
+    sheet was `max-h-[92vh]`, which on a phone is the height the page would have if the
+    address bar were hidden, i.e. taller than the screen. Fixed in `AppModal.vue`
+    (`92dvh`, `px-4 sm:px-6`, `pb-[max(0.875rem,env(safe-area-inset-bottom))]`,
+    `overscroll-contain`, and a phone-only handle that closes the sheet) and in
+    `PaySheet.vue` (the QR is `w-full max-w-60`, footer actions are `w-full min-h-11`
+    with the primary drawn first, the four receipt actions are `grid-cols-2` up to
+    `sm`). `npm run check:mobile` — **14/14** — measures those class lists against a
+    320px phone, and was shown to fail when the QR cap was widened to `max-w-72`
+    (288px of the 264px available) before being reverted.
+

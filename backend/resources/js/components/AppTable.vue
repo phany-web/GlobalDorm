@@ -3,7 +3,7 @@
         <!-- 2026 Full Option Table Toolbar -->
         <div
             v-if="title || showSearch || $slots.filters || $slots.toolbar || exportable || densityToggle"
-            class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100/90 px-5 py-3.5 dark:border-white/[0.06] bg-slate-50/40 dark:bg-white/[0.015]"
+            class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100/90 px-4 py-3 sm:px-5 sm:py-3.5 dark:border-white/[0.06] bg-slate-50/40 dark:bg-white/[0.015]"
         >
             <!-- Left: Title, Counter & Filters -->
             <div class="flex flex-wrap items-center gap-3 mr-auto min-w-0">
@@ -79,7 +79,7 @@
         >
             <div
                 v-if="selectable && selectedKeys.length > 0"
-                class="flex flex-wrap items-center justify-between gap-3 bg-brand-50/90 dark:bg-brand-950/40 border-b border-brand-200/80 dark:border-brand-500/20 px-5 py-2.5 text-xs text-brand-900 dark:text-brand-200"
+                class="flex flex-wrap items-center justify-between gap-3 bg-brand-50/90 dark:bg-brand-950/40 border-b border-brand-200/80 dark:border-brand-500/20 px-4 py-2.5 sm:px-5 text-xs text-brand-900 dark:text-brand-200"
             >
                 <div class="flex items-center gap-2">
                     <span class="font-bold tabular-nums">{{ selectedKeys.length }}</span>

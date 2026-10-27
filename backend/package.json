@@ -11,7 +11,8 @@
         "check:receipt": "node scripts/check-receipt-download.mjs",
         "check:register": "node scripts/check-register.mjs",
         "check:routes": "node scripts/check-routes.mjs",
-        "check:webp": "node scripts/check-webp.mjs"
+        "check:webp": "node scripts/check-webp.mjs",
+        "check:mobile": "node scripts/check-mobile.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

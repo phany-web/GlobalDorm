@@ -169,7 +169,7 @@
             </div>
 
             <!-- Stats bar (staff) -->
-            <div v-if="auth.isStaff && detailMeeting.stats" class="grid grid-cols-4 gap-2">
+            <div v-if="auth.isStaff && detailMeeting.stats" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <div v-for="(v, k) in detailMeeting.stats" :key="k" class="rounded-xl bg-slate-50 p-2 text-center dark:bg-white/5">
                     <p class="text-lg font-bold text-slate-800 dark:text-white">{{ v }}</p>
                     <p class="text-[10px] text-slate-400 capitalize">{{ k }}</p>
@@ -225,7 +225,9 @@
                         </button>
                     </div>
                 </div>
-                <div class="card card-sheen overflow-hidden border border-slate-200/80 dark:border-white/10 shadow-sm">
+                <!-- Five columns at 320px: the card scrolls sideways rather than
+                     the page, and every name keeps its line. -->
+                <div class="card card-sheen overflow-x-auto border border-slate-200/80 dark:border-white/10 shadow-sm">
                     <table class="table table-compact">
                         <thead>
                             <tr>

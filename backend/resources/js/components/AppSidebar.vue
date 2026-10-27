@@ -31,7 +31,7 @@
     >
         <aside
             v-if="sidebarOpen"
-            class="fixed inset-y-0 left-0 z-50 flex w-[17rem] flex-col bg-ink-900 lg:hidden print:hidden"
+            class="fixed inset-y-0 left-0 z-50 flex w-[17rem] max-w-[85vw] flex-col overscroll-contain bg-ink-900 lg:hidden print:hidden"
             aria-label="Sections"
         >
             <AppSidebarNav force-expanded @navigate="closeSidebar" />
@@ -48,10 +48,22 @@
 |
 | The desktop sidebar can be collapsed to icon-only width (4.5rem) via the
 | toggle button at the bottom of AppSidebarNav.
+|
+| The drawer stops at 85vw rather than a flat 17rem: on a 320px phone a 272px
+| panel would leave a 48px strip of backdrop to tap, which is a miss waiting to
+| happen, and on a 360px one the tap target for "outside" is the only way back.
 */
 const { sidebarOpen, sidebarCollapsed, closeSidebar } = useLayout();
 
 // Leaving the dashboard (or opening another page) puts the drawer away.
 const route = useRoute();
 watch(() => route.fullPath, closeSidebar);
+
+/** Escape closes it, the same as the command palette. */
+function onKeydown(event) {
+    if (event.key === 'Escape' && sidebarOpen.value) closeSidebar();
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 </script>

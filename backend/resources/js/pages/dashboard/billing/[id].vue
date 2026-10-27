@@ -245,16 +245,20 @@
                         </div>
                     </div>
 
-                    <!-- Itemized Charges & Discounts Table -->
-                    <div class="overflow-hidden rounded-2xl border border-slate-200/90 dark:border-white/10">
+                    <!-- Itemized Charges & Discounts Table. On a phone the two
+                         middle columns step aside: rate and discount are both
+                         in the totals card underneath, and leaving them in
+                         squeezes the four lines of a Khmer description into
+                         one word per line. -->
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200/90 dark:border-white/10">
                         <table class="w-full text-left text-xs">
                             <thead class="border-b border-slate-200/80 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
                                 <tr>
-                                    <th class="py-3.5 pl-4 sm:pl-6 w-12 text-slate-400">#</th>
+                                    <th class="w-8 py-3.5 pl-3 text-slate-400 sm:w-12 sm:pl-6">#</th>
                                     <th class="py-3.5 px-3">Charge / Description (ការពិពណ៌នា)</th>
-                                    <th class="py-3.5 px-3 text-right">Standard Rate</th>
-                                    <th class="py-3.5 px-3 text-right">Discount (បញ្ចុះតម្លៃ)</th>
-                                    <th class="py-3.5 pr-4 sm:pr-6 text-right">Net Amount (ត្រូវបង់)</th>
+                                    <th class="hidden py-3.5 px-3 text-right sm:table-cell">Standard Rate</th>
+                                    <th class="hidden py-3.5 px-3 text-right sm:table-cell">Discount (បញ្ចុះតម្លៃ)</th>
+                                    <th class="py-3.5 pr-3 text-right sm:pr-6">Net Amount (ត្រូវបង់)</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-white/5">
@@ -263,7 +267,7 @@
                                     :key="row.key"
                                     class="transition-colors hover:bg-slate-50/50 dark:hover:bg-white/[0.02]"
                                 >
-                                    <td class="py-3.5 pl-4 sm:pl-6 font-mono text-slate-400">{{ idx + 1 }}</td>
+                                    <td class="py-3.5 pl-3 font-mono text-slate-400 sm:pl-6">{{ idx + 1 }}</td>
                                     <td class="py-3.5 px-3 font-semibold text-slate-800 dark:text-slate-200">
                                         <div class="flex items-center gap-2">
                                             <span>{{ row.label }}</span>
@@ -272,16 +276,16 @@
                                             </span>
                                         </div>
                                     </td>
-                                    <td class="py-3.5 px-3 text-right font-medium text-slate-600 tabular-nums dark:text-slate-300">
+                                    <td class="hidden py-3.5 px-3 text-right font-medium text-slate-600 tabular-nums sm:table-cell dark:text-slate-300">
                                         {{ money(row.amount) }}
                                     </td>
-                                    <td class="py-3.5 px-3 text-right tabular-nums">
+                                    <td class="hidden py-3.5 px-3 text-right tabular-nums sm:table-cell">
                                         <span v-if="row.off > 0" class="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
                                             − {{ money(row.off) }}
                                         </span>
                                         <span v-else class="text-slate-300 dark:text-slate-600">—</span>
                                     </td>
-                                    <td class="py-3.5 pr-4 sm:pr-6 text-right font-extrabold text-slate-900 tabular-nums dark:text-white">
+                                    <td class="py-3.5 pr-3 text-right font-extrabold text-slate-900 tabular-nums sm:pr-6 dark:text-white">
                                         {{ money(row.net) }}
                                     </td>
                                 </tr>
@@ -437,7 +441,7 @@
                 </div>
 
                 <!-- Invoice Card Footer with Print Date (Visible on print & screen) -->
-                <div class="flex flex-wrap items-center justify-between border-t border-slate-100 bg-slate-50/70 px-6 py-4 text-[11px] text-slate-400 dark:border-white/5 dark:bg-white/[0.01] sm:px-10">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-4 text-[11px] text-slate-400 sm:px-10 dark:border-white/5 dark:bg-white/[0.01]">
                     <p>Thank you for staying with Global Student Centre.</p>
                     <p class="font-mono">Printed on {{ formatDate(new Date()) }} · Global Student Centre Housing</p>
                 </div>

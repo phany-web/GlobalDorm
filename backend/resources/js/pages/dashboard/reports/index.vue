@@ -420,7 +420,7 @@
             <div class="card card-body flex flex-wrap items-center justify-between gap-4">
                 <div class="flex flex-wrap items-center gap-3 min-w-0 flex-1">
                     <!-- Search Input -->
-                    <div class="relative min-w-[240px] flex-1 max-w-sm">
+                    <div class="relative w-full min-w-0 flex-1 max-w-sm sm:min-w-[240px]">
                         <Search class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                         <input
                             v-model="paymentSearch"
@@ -562,7 +562,7 @@
             <div class="card card-body flex flex-wrap items-center justify-between gap-4">
                 <div class="flex flex-wrap items-center gap-3 min-w-0 flex-1">
                     <!-- Search Input -->
-                    <div class="relative min-w-[240px] flex-1 max-w-sm">
+                    <div class="relative w-full min-w-0 flex-1 max-w-sm sm:min-w-[240px]">
                         <Search class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                         <input
                             v-model="billSearch"
@@ -813,20 +813,20 @@
                 </p>
 
                 <!-- Gender Breakdown Cards -->
-                <div class="grid grid-cols-3 gap-3 pt-2">
-                    <div class="rounded-xl border border-slate-200/80 p-3 text-center dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02]">
+                <div class="grid grid-cols-3 gap-2 pt-2 sm:gap-3">
+                    <div class="rounded-xl border border-slate-200/80 p-2 text-center sm:p-3 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02]">
                         <p class="text-[10px] font-bold uppercase text-slate-400">Male</p>
                         <p class="text-lg font-black text-slate-900 dark:text-white tabular-nums">
                             {{ number(demographics.gender_distribution?.male ?? demographics.gender_distribution?.Male ?? 0) }}
                         </p>
                     </div>
-                    <div class="rounded-xl border border-slate-200/80 p-3 text-center dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02]">
+                    <div class="rounded-xl border border-slate-200/80 p-2 text-center sm:p-3 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02]">
                         <p class="text-[10px] font-bold uppercase text-slate-400">Female</p>
                         <p class="text-lg font-black text-slate-900 dark:text-white tabular-nums">
                             {{ number(demographics.gender_distribution?.female ?? demographics.gender_distribution?.Female ?? 0) }}
                         </p>
                     </div>
-                    <div class="rounded-xl border border-slate-200/80 p-3 text-center dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02]">
+                    <div class="rounded-xl border border-slate-200/80 p-2 text-center sm:p-3 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02]">
                         <p class="text-[10px] font-bold uppercase text-slate-400">Total Active</p>
                         <p class="text-lg font-black text-brand-600 dark:text-brand-400 tabular-nums">
                             {{ number(demographics.active_students ?? demographics.total_students ?? 0) }}
@@ -872,20 +872,20 @@
                 </p>
 
                 <!-- Maintenance Cards -->
-                <div class="grid grid-cols-3 gap-3 pt-2">
-                    <div class="rounded-xl border border-amber-200/80 p-3 text-center bg-amber-50/40 dark:border-amber-500/20 dark:bg-amber-500/10">
+                <div class="grid grid-cols-3 gap-2 pt-2 sm:gap-3">
+                    <div class="rounded-xl border border-amber-200/80 p-2 text-center sm:p-3 bg-amber-50/40 dark:border-amber-500/20 dark:bg-amber-500/10">
                         <p class="text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400">Pending</p>
                         <p class="text-lg font-black text-amber-700 dark:text-amber-300 tabular-nums">
                             {{ number(maintenanceStats.submitted ?? maintenanceStats.pending ?? 0) }}
                         </p>
                     </div>
-                    <div class="rounded-xl border border-sky-200/80 p-3 text-center bg-sky-50/40 dark:border-sky-500/20 dark:bg-sky-500/10">
+                    <div class="rounded-xl border border-sky-200/80 p-2 text-center sm:p-3 bg-sky-50/40 dark:border-sky-500/20 dark:bg-sky-500/10">
                         <p class="text-[10px] font-bold uppercase text-sky-600 dark:text-sky-400">In Progress</p>
                         <p class="text-lg font-black text-sky-700 dark:text-sky-300 tabular-nums">
                             {{ number(maintenanceStats.in_progress ?? 0) }}
                         </p>
                     </div>
-                    <div class="rounded-xl border border-emerald-200/80 p-3 text-center bg-emerald-50/40 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                    <div class="rounded-xl border border-emerald-200/80 p-2 text-center sm:p-3 bg-emerald-50/40 dark:border-emerald-500/20 dark:bg-emerald-500/10">
                         <p class="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400">Resolved</p>
                         <p class="text-lg font-black text-emerald-700 dark:text-emerald-300 tabular-nums">
                             {{ number(maintenanceStats.resolved ?? maintenanceStats.completed ?? 0) }}

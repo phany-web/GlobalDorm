@@ -1493,4 +1493,4 @@ See [`scripts/README.md`](scripts/README.md) for every option.
 
 | Document | What it covers |
 | --- | --- |
-| [`backend/docs/BAKONG_KHQR.md`](backend/docs/BAKONG_KHQR.md) | Bakong KHQR end to end: the NBC Open API calls we make, the EMVCo payload with every tag, the five `/api/bakong/*` endpoints (request/response/errors), what gets written when a payment is booked, and the payment sheet flow step by step |
+| [`backend/docs/BAKONG_KHQR.md`](backend/docs/BAKONG_KHQR.md) | Bakong KHQR end to end: the NBC Open API calls we make, the EMVCo payload with every tag, the five `/api/bakong/*` endpoints (request/response/errors), what gets written when a payment is booked, the payment sheet flow step by step, and the rules that keep that sheet usable on a 320px phone |

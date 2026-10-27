@@ -1,5 +1,8 @@
 <template>
-    <div class="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4">
+    <!-- min-h-dvh, not min-h-screen: on a phone the address bar is part of the
+         screen, and `screen` is the height the page would have without it, so
+         the card's last button would sit behind the browser chrome. -->
+    <div class="flex min-h-dvh flex-col items-center justify-center bg-slate-50 p-4 dark:bg-slate-950">
         <div class="w-full max-w-md">
             <!-- Brand -->
             <div class="mb-6 text-center">

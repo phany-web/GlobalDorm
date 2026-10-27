@@ -24,19 +24,19 @@
 
             <div class="mt-2.5 flex items-center justify-between gap-3">
 
-                <div class="flex items-center gap-2">
+                <div class="flex min-w-0 items-center gap-2">
 
-                    <span class="flex h-5 w-5 items-center justify-center rounded-full bg-brand-100 text-[10px] font-bold text-brand-700 dark:bg-brand-500/20 dark:text-brand-300">
+                    <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-100 text-[10px] font-bold text-brand-700 dark:bg-brand-500/20 dark:text-brand-300">
 
                         {{ step }}
 
                     </span>
 
-                    <p class="text-sm font-bold text-slate-800 dark:text-slate-100">{{ stepLabels[step - 1] }}</p>
+                    <p class="min-w-0 truncate text-sm font-bold text-slate-800 dark:text-slate-100">{{ stepLabels[step - 1] }}</p>
 
                 </div>
 
-                <p class="text-xs font-semibold text-slate-400">Step {{ step }} of 3</p>
+                <p class="shrink-0 text-xs font-semibold whitespace-nowrap text-slate-400">Step {{ step }} of 3</p>
 
             </div>
 
@@ -48,7 +48,7 @@
 
             <!-- Balance Card -->
 
-            <div class="card card-sheen relative overflow-hidden rounded-2xl border-0 bg-gradient-to-br from-brand-600 via-brand-700 to-violet-800 p-5 text-white shadow-xl">
+            <div class="card card-sheen relative overflow-hidden rounded-2xl border-0 bg-gradient-to-br from-brand-600 via-brand-700 to-violet-800 p-4 text-white shadow-xl sm:p-5">
 
                 <div class="pointer-events-none absolute -right-6 -top-6 h-28 w-28 rounded-full bg-white/20 blur-xl" />
 
@@ -102,7 +102,7 @@
 
                             type="button"
 
-                            class="rounded-lg px-3 py-1 text-xs font-bold transition-all"
+                            class="min-h-8 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all"
 
                             :class="
 
@@ -388,7 +388,7 @@
 
             <!-- Payment Summary Preview -->
 
-            <div class="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 text-xs dark:border-white/5 dark:bg-white/5">
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 text-xs dark:border-white/5 dark:bg-white/5">
 
                 <span class="font-medium text-slate-500 dark:text-slate-400">Payment Amount:</span>
 
@@ -434,13 +434,13 @@
 
             </div>
 
-            <!-- Paid: say so for a beat, then the sheet closes itself -->
+            <!-- Paid: say so for a beat, then hand over to the receipt -->
 
             <div
 
                 v-if="settled"
 
-                class="flex flex-col items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center dark:border-emerald-500/20 dark:bg-emerald-500/10"
+                class="flex flex-col items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center sm:p-8 dark:border-emerald-500/20 dark:bg-emerald-500/10"
 
             >
 
@@ -454,9 +454,17 @@
 
             <!-- The code the payer scans (nothing else is shown) -->
 
-            <div v-else-if="qrImage" class="flex justify-center rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-white/10 dark:bg-slate-900/60">
+            <!-- The code fills the width it is given, never more: a fixed 240px
+                 code plus the padding around it needs 320px, which is wider than
+                 the smallest phones in portrait - so the sheet used to scroll
+                 sideways on exactly the device this screen exists for. -->
+            <div v-else-if="qrImage" class="flex justify-center rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 dark:border-white/10 dark:bg-slate-900/60">
 
-                <img :src="qrImage" alt="Bakong KHQR" class="h-60 w-60 rounded-xl bg-white object-contain" />
+                <img
+                    :src="qrImage"
+                    alt="Bakong KHQR"
+                    class="h-auto w-full max-w-60 rounded-xl bg-white object-contain sm:h-60 sm:w-60"
+                />
 
             </div>
 
@@ -488,9 +496,9 @@
 
             <!-- Nobody has to press anything: as soon as the code exists the sheet
 
-                 presses its own "Check now" button - first press in 500 ms, then
+                 presses its own "Check now" button - first press in 1.5 s, then
 
-                 once every 1 s - and closes itself when it is paid. The lines below
+                 every 5 s (backing off to 30 s) until it is paid. The lines below
 
                  carry the answer of the last check, so "the code never closes"
 
@@ -504,7 +512,7 @@
 
                     <span v-else class="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
 
-                    <span>{{ checking ? 'Checking your payment…' : 'Waiting for the transfer — auto-checking every 1s' }}</span>
+                    <span>{{ checking ? 'Checking your payment…' : `Waiting for the transfer — auto-checking ${pollLabel}` }}</span>
 
                 </p>
 
@@ -535,7 +543,7 @@
                 </p>
 
                 <!-- Proof of life while a payer waits: this number climbs once a
-                     second with nobody touching the screen. If it stays at 0 the
+                     beat with nobody touching the screen. If it stays at 0 the
                      heartbeat never armed, so a stale bundle or a dev-server
                      flag is the thing to check - not the payer's patience. -->
 
@@ -545,9 +553,9 @@
 
                 </p>
 
-                <!-- The button presses itself once a second (`autoClickNow()`);
-
-                     it stays clickable on purpose so a hand tap can never lock it. -->
+                <!-- The button presses itself every beat (`autoClickNow()`);
+                     it stays clickable on purpose so a hand tap can never lock it,
+                     and stays a full tap target for the same reason. -->
 
                 <div class="flex justify-center">
 
@@ -557,7 +565,7 @@
 
                         type="button"
 
-                        class="btn btn-ghost btn-sm gap-1.5 text-[11px]"
+                        class="btn btn-ghost btn-sm min-h-9 gap-1.5 px-3 text-[11px]"
 
                         :aria-busy="checking"
 
@@ -685,15 +693,15 @@
 
             <div class="flex items-center justify-between rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
 
-                <div class="flex items-center gap-2.5">
+                <div class="flex min-w-0 items-center gap-2.5">
 
-                    <span class="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white shadow-xs">
+                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-xs">
 
                         <Check class="h-4 w-4 stroke-[3]" />
 
                     </span>
 
-                    <div>
+                    <div class="min-w-0">
 
                         <p class="text-xs font-bold leading-tight">Payment Verified & Settled!</p>
 
@@ -703,7 +711,7 @@
 
                 </div>
 
-                <span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                <span class="shrink-0 rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
 
                     INSTANT
 
@@ -721,7 +729,7 @@
 
                     id="printable-pos-receipt"
 
-                    class="relative overflow-hidden rounded-t-3xl border border-b-0 border-slate-200/90 bg-white px-5 pt-6 pb-5 font-sans text-slate-800 shadow-xl dark:border-white/10 dark:bg-slate-900 dark:text-slate-100 sm:px-7 sm:pt-7 sm:pb-6"
+                    class="relative overflow-hidden rounded-t-3xl border border-b-0 border-slate-200/90 bg-white px-4 pt-5 pb-4 font-sans text-slate-800 shadow-xl dark:border-white/10 dark:bg-slate-900 dark:text-slate-100 sm:px-6 sm:pt-6 sm:pb-5"
 
                 >
 
@@ -1149,13 +1157,15 @@
 
             <!-- Receipt Actions -->
 
-            <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
+            <!-- Two up on a phone - four buttons in a wrapping row turn into a
+                 ragged staircase at 360px - one row from sm up. -->
+            <div class="grid grid-cols-2 gap-2 pt-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center">
 
                 <button
 
                     type="button"
 
-                    class="btn btn-primary btn-sm"
+                    class="btn btn-primary btn-sm w-full min-h-10 sm:w-auto"
 
                     :disabled="Boolean(downloading)"
 
@@ -1175,7 +1185,7 @@
 
                     type="button"
 
-                    class="btn btn-secondary btn-sm"
+                    class="btn btn-secondary btn-sm w-full min-h-10 sm:w-auto"
 
                     :disabled="Boolean(downloading)"
 
@@ -1191,7 +1201,7 @@
 
                 </button>
 
-                <button type="button" class="btn btn-secondary btn-sm" @click="printReceipt">
+                <button type="button" class="btn btn-secondary btn-sm w-full min-h-10 sm:w-auto" @click="printReceipt">
 
                     <Printer class="h-4 w-4" />
 
@@ -1199,7 +1209,7 @@
 
                 </button>
 
-                <button type="button" class="btn btn-secondary btn-sm" @click="copyReceiptNumber">
+                <button type="button" class="btn btn-secondary btn-sm w-full min-h-10 sm:w-auto" @click="copyReceiptNumber">
 
                     <Copy class="h-4 w-4" />
 
@@ -1213,7 +1223,7 @@
 
                     :to="`/dashboard/billing/${bill.id}`"
 
-                    class="btn btn-ghost btn-sm text-brand-600 dark:text-brand-400"
+                    class="btn btn-ghost btn-sm col-span-2 w-full min-h-10 text-brand-600 sm:w-auto dark:text-brand-400"
 
                     @click="close"
 
@@ -1233,13 +1243,18 @@
 
         <template #footer>
 
+            <!-- Phone: one column, primary action on top, every button a 44px
+                 tap target. From sm up: the row on the right it always was.
+                 `order-first` flips only the drawing, so the DOM order a
+                 keyboard follows is unchanged. -->
+
             <!-- Step 1: Amount -->
 
             <template v-if="step === 1">
 
-                <button type="button" class="btn btn-secondary" @click="close">Cancel</button>
+                <button type="button" class="btn btn-secondary w-full min-h-11 sm:w-auto" @click="close">Cancel</button>
 
-                <button type="button" class="btn btn-primary" :disabled="!amount || !!amountError" @click="nextFromAmount">
+                <button type="button" class="btn btn-primary order-first w-full min-h-11 sm:order-none sm:w-auto" :disabled="!amount || !!amountError" @click="nextFromAmount">
 
                     <span>Next: Payment Method</span>
 
@@ -1253,7 +1268,7 @@
 
             <template v-else-if="step === 2">
 
-                <button type="button" class="btn btn-secondary" @click="step = 1">
+                <button type="button" class="btn btn-secondary w-full min-h-11 sm:w-auto" @click="step = 1">
 
                     <ArrowLeft class="h-4 w-4" />
 
@@ -1261,7 +1276,7 @@
 
                 </button>
 
-                <button type="button" class="btn btn-primary" @click="nextFromMethod">
+                <button type="button" class="btn btn-primary order-first w-full min-h-11 sm:order-none sm:w-auto" @click="nextFromMethod">
 
                     <span>{{ method === 'aba' ? 'Next: Show KHQR' : 'Next: Review & Confirm' }}</span>
 
@@ -1275,7 +1290,7 @@
 
             <template v-else-if="step === 3">
 
-                <button type="button" class="btn btn-secondary" :disabled="paying" @click="step = 2; stopPolling()">
+                <button type="button" class="btn btn-secondary w-full min-h-11 sm:w-auto" :disabled="paying" @click="step = 2; stopPolling()">
 
                     <ArrowLeft class="h-4 w-4" />
 
@@ -1291,7 +1306,7 @@
 
                     type="button"
 
-                    class="btn btn-primary"
+                    class="btn btn-primary order-first w-full min-h-11 sm:order-none sm:w-auto"
 
                     :disabled="paying"
 
@@ -1311,7 +1326,7 @@
 
             <!-- Step 4: Done -->
 
-            <button v-else type="button" class="btn btn-primary w-full" @click="close">Done</button>
+            <button v-else type="button" class="btn btn-primary w-full min-h-11 sm:w-auto" @click="close">Done</button>
 
         </template>
 
@@ -1463,6 +1478,9 @@ const checkNote = ref('');
 
 const checkError = ref('');
 
+/** "every 5s" / "every 30s": the rhythm the heartbeat is using right now. */
+const pollLabel = computed(() => `every ${Math.round(pollDelay() / 1000)}s`);
+
 /** Start of the check in flight, so a hung request cannot freeze detection. */
 
 let checkStartedAt = 0;
@@ -1484,6 +1502,15 @@ let closeTimeout = null;
 /** Set once the money has landed: the KHQR is closed and nothing may re-open it. */
 
 let successClosing = false;
+
+/**
+ * Bakong's 100 calls for today are gone.
+ *
+ * Every further ask is refused too, so the heartbeat stays off until a new code
+ * is built; a hand press still goes out, which is how the payer can try again
+ * once the quota resets tomorrow.
+ */
+let quotaStopped = false;
 
 /** Beat counter + reason the last beat did nothing, for `__dormpayKhqr()`. */
 
@@ -1818,6 +1845,8 @@ async function buildQr() {
 
     successClosing = false;
 
+    quotaStopped = false;
+
     settled.value = false;
 
     checkAttempts.value = 0;
@@ -1865,6 +1894,8 @@ async function buildQr() {
 function resetQr() {
 
     stopPolling();
+
+    quotaStopped = false;
 
     settled.value = false;
 
@@ -1954,11 +1985,31 @@ function finishBakong(payment) {
 
 const CHECK_STALE_MS = 20000;
 
-/** Self-click rhythm: first press fast, then once every POLL_MS until it is paid. */
+/** Self-click rhythm: first press fast, then one press every pollDelay() until it is paid. */
 
-const FIRST_TICK_MS = 500;
+const FIRST_TICK_MS = 1500;
 
-const POLL_MS = 1000; // Check once per second; adjust if the API has a rate limit
+/*
+ * Bakong's public API hands one app **100 calls a day** - past that it answers
+ * "Daily request limit of 100 exceeded. Please try again tomorrow." for every
+ * call, including the one for a transfer that really did arrive. Pressing once a
+ * second spent that budget in under two minutes, so a paid code could never be
+ * seen again until tomorrow: that is the "the money left my account but the KHQR
+ * never closed" report.
+ *
+ * So the heartbeat starts at 5 s and backs off. A payment made in the first
+ * minute costs about ten calls; a code nobody pays drops to one call every 30 s
+ * instead of starving the whole day.
+ */
+const POLL_MS = 5000;
+
+const POLL_SLOW_MS = 15000;
+
+const POLL_IDLE_MS = 30000;
+
+const POLL_SLOW_AFTER = 12; // ≈ 1 minute of "not found yet"
+
+const POLL_IDLE_AFTER = 30; // ≈ 3 minutes: a trickle from here on
 
 /**
 
@@ -1968,29 +2019,29 @@ const POLL_MS = 1000; // Check once per second; adjust if the API has a rate lim
 
  *
 
- * `setInterval` fires no matter what the previous request did, so a slow or
+ * The timer re-arms itself whether or not the previous request answered, so a
 
- * never-answering `/bakong/check` can no longer stop the loop - that used to be
+ * slow or never-answering `/bakong/check` can never stop the loop - that used to be
 
- * the reason a paid KHQR sat on screen until somebody nudged it. Ticks are cheap
+ * the reason a paid KHQR sat on screen until somebody nudged it. Ticks are not
 
- * and the endpoint is idempotent (§6), so an occasional extra ask is harmless;
+ * free though: every press spends one of Bakong's 100 daily calls, so the rhythm
 
- * a missed ask is not.
+ * (`pollDelay`) is chosen to be affordable - a missed ask is the worse trade.
 
  */
 
 function startPolling() {
 
     // One heartbeat at a time: a watcher re-arming us must never stack timers.
-    if (pollingActive && pollTimer) return;
+    if (pollingActive && (firstTickTimer || pollTimer)) return;
 
     stopPolling();
 
     // Only a live code is worth asking about. "props.open" is deliberately not
     // tested here: closing the sheet already tears the heartbeat down through
     // close(), while a momentary prop hiccup used to silence the loop for good.
-    if (!isClient || successClosing || !qr.value) return;
+    if (!isClient || successClosing || quotaStopped || !qr.value) return;
 
     pollingActive = true;
 
@@ -2001,12 +2052,56 @@ function startPolling() {
 
         autoClickNow();
 
+        scheduleNextPoll();
+
     }, FIRST_TICK_MS);
 
-    pollTimer = setInterval(autoClickNow, POLL_MS);
-
     // One line per code so the console proves the heartbeat really is armed.
-    console.info('[KHQR] auto-check armed - pressing "Check now" every 1s');
+    console.info('[KHQR] auto-check armed - pressing "Check now" every ' + POLL_MS / 1000 + 's, backing off to ' + POLL_IDLE_MS / 1000 + 's');
+}
+
+/**
+ * How long to wait before the next automatic press.
+ *
+ * Every answer that is not "paid" costs one of Bakong's 100 daily calls, so the
+ * rhythm is earned: 5 s while the payer is most likely to be mid-transfer, 15 s
+ * after a minute of silence, 30 s after three.
+ */
+function pollDelay() {
+
+    if (checkAttempts.value >= POLL_IDLE_AFTER) return POLL_IDLE_MS;
+
+    if (checkAttempts.value >= POLL_SLOW_AFTER) return POLL_SLOW_MS;
+
+    return POLL_MS;
+
+}
+
+/**
+ * Arms the next automatic press - one timer at a time.
+ *
+ * The next beat is scheduled here, by the timer itself, never awaited by the
+ * request it fired: a slow or never-answering `/bakong/check` therefore cannot
+ * stack timers, and it cannot silence the loop either.
+ */
+function scheduleNextPoll() {
+
+    if (!pollingActive) return;
+
+    if (pollTimer) clearTimeout(pollTimer);
+
+    pollTimer = setTimeout(() => {
+
+        pollTimer = null;
+
+        if (!pollingActive) return;
+
+        autoClickNow();
+
+        scheduleNextPoll();
+
+    }, pollDelay());
+
 }
 
 function stopPolling() {
@@ -2023,7 +2118,7 @@ function stopPolling() {
 
     if (pollTimer) {
 
-        clearInterval(pollTimer);
+        clearTimeout(pollTimer);
 
         pollTimer = null;
 
@@ -2059,6 +2154,17 @@ function autoClickNow() {
         if (successClosing || settled.value) {
 
             lastSkip = 'paid';
+
+            stopPolling();
+
+            return;
+
+        }
+
+        // Bakong refused the day's calls: asking again would only be refused too.
+        if (quotaStopped) {
+
+            lastSkip = 'daily check limit reached';
 
             stopPolling();
 
@@ -2220,6 +2326,24 @@ async function checkQr(extraParams = {}) {
 
         }
 
+        // Bakong's 100 calls for today are gone: no further ask can succeed, so
+        // stop asking and say what the payer can do instead of spinning forever.
+        if (answer?.limited) {
+
+            quotaStopped = true;
+
+            stopPolling();
+
+            checkAttempts.value += 1;
+
+            checkNote.value = '';
+
+            checkError.value = answer?.message || 'Bakong has used up its daily limit of 100 checks.';
+
+            return false;
+
+        }
+
         // "Not yet": remember what Bakong said, and keep asking.
 
         checkAttempts.value += 1;
@@ -2278,7 +2402,7 @@ async function checkQr(extraParams = {}) {
 
 function keepChecking() {
 
-    if (successClosing || settled.value || step.value !== 3 || method.value !== 'aba' || !qr.value) return;
+    if (successClosing || quotaStopped || settled.value || step.value !== 3 || method.value !== 'aba' || !qr.value) return;
 
     if (!pollingActive) startPolling();
 
@@ -2612,6 +2736,10 @@ if (isClient) {
         hasQr: Boolean(qr.value),
         settled: settled.value,
         polling: pollingActive,
+
+        every: `${Math.round(pollDelay() / 1000)}s`,
+
+        limited: quotaStopped,
         ticks: heartbeatTicks.value,
         attempts: checkAttempts.value,
         lastSkip,

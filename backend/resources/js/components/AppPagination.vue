@@ -1,7 +1,7 @@
 <template>
     <div
         v-if="total > 0"
-        class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100/90 px-5 py-3.5 dark:border-white/[0.06] bg-slate-50/50 dark:bg-white/[0.015]"
+        class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100/90 px-4 py-3 sm:px-5 sm:py-3.5 dark:border-white/[0.06] bg-slate-50/50 dark:bg-white/[0.015]"
     >
         <!-- Left: Per page selector -->
         <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">

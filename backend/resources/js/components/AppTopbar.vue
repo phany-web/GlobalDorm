@@ -51,9 +51,12 @@
                 <Search class="h-4.5 w-4.5" />
             </button>
 
-            <AppCurrencyToggle />
+            <!-- The currency and the theme live in the user menu on a phone: at
+                 320px this row is already carrying the menu, the title, search,
+                 the bell and the avatar, and six icons do not fit. -->
+            <AppCurrencyToggle class="hidden md:inline-flex" />
 
-            <AppThemeToggle />
+            <AppThemeToggle class="hidden md:inline-flex" />
 
             <!-- The bell, with its number -->
             <NuxtLink

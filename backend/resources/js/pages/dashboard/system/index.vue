@@ -234,7 +234,7 @@
             <!-- Filters Bar -->
             <div class="card mb-5 p-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex min-w-[260px] flex-1 items-center gap-2">
+                    <div class="flex w-full min-w-0 flex-1 items-center gap-2 sm:min-w-[260px]">
                         <div class="relative w-full max-w-md">
                             <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                             <input

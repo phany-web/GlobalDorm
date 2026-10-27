@@ -45,6 +45,17 @@
                     {{ item.label }}
                 </NuxtLink>
 
+                <!-- The two switches the top bar cannot afford on a phone. -->
+                <div
+                    class="flex items-center justify-between gap-2 border-t border-slate-100 px-2 pt-2 mt-1.5 md:hidden dark:border-white/5"
+                >
+                    <span class="text-[11px] font-semibold text-slate-400">Display</span>
+                    <div class="flex items-center gap-1">
+                        <AppCurrencyToggle />
+                        <AppThemeToggle />
+                    </div>
+                </div>
+
                 <button
                     type="button"
                     class="nav-link w-full text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"

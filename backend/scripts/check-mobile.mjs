@@ -1,0 +1,335 @@
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
+
+const results = [];
+const check = (name, ok, extra = '') => {
+    results.push({ name, ok });
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  -> ' + extra : ''}`);
+};
+
+const modal = read('resources/js/components/AppModal.vue');
+const sheet = read('resources/js/components/PaySheet.vue');
+const blade = read('resources/views/app.blade.php');
+
+/*
+| The narrowest phone the sheet has to survive: 320 CSS px (iPhone SE, the small
+| Galaxy A models). Every number below is measured against it, so "it fits on my
+| phone" is arithmetic instead of an opinion.
+*/
+const PHONE_W = 320;
+const BODY_PADDING = 16 * 2; // px-4 on the modal body at phone width
+const QR_CARD_PADDING = 12 * 2; // p-3 on the card the code sits in
+const AVAILABLE = PHONE_W - BODY_PADDING - QR_CARD_PADDING; // 264px
+const TAP_TARGET = 44; // min-h-11
+
+// 1. Without this, every env(safe-area-inset-*) in the app resolves to 0.
+check(
+    'the viewport opts into the notch',
+    /viewport-fit=cover/.test(blade),
+    'without it the home-bar padding computes to 0 on every iPhone',
+);
+
+// 2. `vh` is the height the page would have if the address bar were hidden, so a
+// sheet sized in vh puts its last row behind that bar.
+check(
+    'the sheet measures the visible screen, not the whole one',
+    /max-h-\[92dvh\]/.test(modal) && !/max-h-\[92vh\]/.test(modal),
+    '92dvh, not 92vh: the phone browser bar is not part of the screen',
+);
+
+// 3. A bare `padding-bottom: env(safe-area-inset-bottom)` is 0 on a phone with no
+// home bar, so a helper built on it silently cancelled the padding beside it - the
+// footer states its own max() instead.
+const footerTag = (/<footer\b[\s\S]*?>/.exec(modal) || [''])[0];
+check(
+    'the footer clears the home bar without collapsing where there is none',
+    /pb-\[max\(0\.875rem,env\(safe-area-inset-bottom\)\)\]/.test(footerTag) && !/\bsafe-bottom\b/.test(footerTag),
+    'max(14px, inset) keeps 14px of padding on the phones without a notch',
+);
+
+
+// 4. Room, and no scroll chaining: a sheet that scrolls the page behind it feels
+// broken on touch, where the finger cannot tell the two apart.
+check(
+    'the body gives the 16px back that px-6 took on a phone',
+    /px-4 py-4 sm:px-6 sm:py-5/.test(modal),
+    'px-4 at phone width',
+);
+check(
+    'scrolling inside the sheet never scrolls the page behind it',
+    /min-h-0 flex-1 overflow-y-auto overscroll-contain/.test(modal),
+    'min-h-0 lets the flex body shrink, overscroll-contain stops the chain',
+);
+const widths = (/const widths = \{[\s\S]*?\};/.exec(modal) || [''])[0];
+check(
+    'the panel is full width on a phone',
+    [...widths.matchAll(/:\s*'([^']+)'/g)].every((match) => match[1].startsWith('sm:')),
+    'every max-width starts at sm:',
+);
+check(
+    'and it looks like a sheet, with a handle that really dismisses it',
+    /class="group flex w-full shrink-0 justify-center[^"]*sm:hidden"/.test(modal) &&
+        (modal.match(/@click="emit\('close'\)"/g) || []).length >= 2,
+    'a handle that does nothing when tapped is worse than none',
+);
+
+// 5. The QR used to be `h-60 w-60` - 240px plus 24px of card plus 32px of body is
+// 296px of a 320px screen, so on the smallest phones in portrait the code was
+// wider than the card it had to fit in.
+const qrImage = (/<img\s[\s\S]*?alt="Bakong KHQR"[\s\S]*?\/>/.exec(sheet) || [''])[0];
+const qrClass = (/class="([^"]*)"/.exec(qrImage) || [, ''])[1];
+const cap = /max-w-(\d+)/.exec(qrClass);
+const capPx = cap ? Number(cap[1]) * 4 : NaN;
+
+check('the QR code is laid out as a percentage of its card', /\bw-full\b/.test(qrClass) && !!cap, qrClass);
+check(
+    'and it cannot be wider than the narrowest phone allows',
+    capPx <= AVAILABLE,
+    `${capPx}px cap of ${AVAILABLE}px available at ${PHONE_W}px`,
+);
+check('while a wide screen still gets the full code', /\bsm:h-60\b/.test(qrClass) && /\bsm:w-60\b/.test(qrClass));
+
+// 6. Footer actions: thumb-sized, one per row, primary on top.
+const FOOTER_OPEN = '<template #footer>';
+const footerSlot = sheet.slice(
+    sheet.indexOf(FOOTER_OPEN) + FOOTER_OPEN.length,
+    sheet.indexOf('</AppModal>'),
+);
+const footerButtons = [...footerSlot.matchAll(/<button\b[\s\S]*?>/g)];
+const thin = footerButtons.filter(({ 0: tag }) => !/\bw-full\b/.test(tag) || !/\bmin-h-11\b/.test(tag));
+
+check(
+    `every footer action is a full-width ${TAP_TARGET}px tap target on a phone`,
+    footerButtons.length > 0 && thin.length === 0,
+    thin.length ? `${thin.length} of ${footerButtons.length} too thin` : `${footerButtons.length} buttons`,
+);
+
+// Where a step has more than one action, the primary has to be drawn first or the
+// thumb reaches for "Back" while the finger is covering "Next". A step with a
+// single action (the receipt's "Done") needs no ordering.
+const steps = new Map();
+let depth = 0;
+let stepId = 0;
+
+for (const token of footerSlot.split(/(<\/template>|<template\b[\s\S]*?>)/)) {
+    if (/^<template\b/.test(token)) {
+        depth += 1;
+        if (depth === 1) stepId += 1;
+        continue;
+    }
+
+    if (token === '</template>') {
+        depth -= 1;
+        continue;
+    }
+
+    const key = depth > 0 ? stepId : 'outside';
+    for (const tag of token.match(/<button\b[\s\S]*?>/g) ?? []) {
+        steps.set(key, [...(steps.get(key) ?? []), tag]);
+    }
+}
+
+const misordered = [...steps.values()]
+    .filter((tags) => tags.length > 1)
+    .flatMap((tags) => tags.filter((tag) => /btn btn-primary\b/.test(tag) && !/\border-first\b/.test(tag)));
+
+check(
+    'and in a step with a choice, the primary is drawn first',
+    misordered.length === 0,
+    misordered.length ? misordered.join(' | ') : `${steps.size} steps, ${footerButtons.length} actions`,
+);
+
+// 7. Four small buttons in a wrapping row become a staircase at 360px.
+check(
+    'the four receipt actions sit two-up on a phone',
+    /class="grid grid-cols-2 gap-2 pt-2 sm:flex/.test(sheet),
+    'grid-cols-2, one row from sm up',
+);
+
+// 8. Nothing in these two files may be sized in vh, or the browser bar is back.
+check('nothing is measured in vh where the browser bar is in the way', !/\[\d+vh\]/.test(modal + sheet));
+
+// ---------------------------------------------------------------------------
+// 9. Beyond the sheet: the same arithmetic, run over every screen in the app.
+// ---------------------------------------------------------------------------
+const vueFiles = (function walk(directory) {
+    return fs.readdirSync(path.join(root, directory), { withFileTypes: true }).flatMap((entry) => {
+        const relative = `${directory}/${entry.name}`;
+        if (entry.isDirectory()) return walk(relative);
+        return entry.name.endsWith('.vue') ? [relative] : [];
+    });
+})('resources/js');
+
+const lineAt = (source, index) => source.slice(0, index).split('\n').length;
+
+/** Comments talk about markup; only the markup itself is under test. */
+const markup = (source) => source.replace(/<!--[\s\S]*?-->/g, (comment) => comment.replace(/[^\n]/g, ' '));
+
+const screens = vueFiles.map((file) => ({ file, source: read(file) }));
+
+// 9a. `h-screen` and `100vh` are the height the page would have with the
+// address bar hidden. A screen centred in them pushes its last row behind the
+// browser chrome - the same bug 92dvh fixes in the sheet, one level up.
+const viewportUsers = screens.flatMap(({ file, source }) =>
+    [...markup(source).matchAll(/\b(?:min-h-screen|h-screen|w-screen)\b|\[\d+vh\]/g)].map(
+        (match) => `${file}:${lineAt(source, match.index)} ${match[0]}`,
+    ),
+);
+
+check(
+    'no screen is measured in `screen` or in vh',
+    viewportUsers.length === 0,
+    viewportUsers.join(', ') || `${screens.length} screens, all in dvh`,
+);
+
+// 9b. A table is the one thing that cannot shrink: its header cells are nowrap
+// and its columns have a minimum. Somewhere above it there has to be a box that
+// scrolls sideways, or the whole page does - and a page that scrolls sideways
+// takes every full-bleed header with it.
+const VOID = new Set(
+    'area base br col embed hr img input link meta param source track wbr path circle rect line polyline polygon ellipse use stop'.split(' '),
+);
+const unscrollable = [];
+
+for (const { file, source } of screens) {
+    const open = [];
+
+    for (const tag of markup(source).matchAll(/<(\/?)([a-zA-Z][\w.-]*)((?:"[^"]*"|'[^']*'|[^>"'])*?)(\/?)>/g)) {
+        const [, closing, name, attrs, selfClosing] = tag;
+        const element = name.toLowerCase();
+
+        if (closing) {
+            const index = open.map((entry) => entry.element).lastIndexOf(element);
+            if (index !== -1) open.length = index;
+            continue;
+        }
+
+        if (element === 'table' && !open.some((entry) => /overflow-x-(auto|scroll)/.test(entry.attrs))) {
+            unscrollable.push(`${file}:${lineAt(source, tag.index)}`);
+        }
+
+        if (VOID.has(element) || selfClosing) continue;
+        open.push({ element, attrs });
+    }
+}
+
+check(
+    'every table can move sideways without moving the page',
+    unscrollable.length === 0,
+    unscrollable.join(', ') || 'each one sits in an overflow-x-auto box',
+);
+
+// 9c. Four tiles across 320px is 72px each before padding. Two-up is the widest
+// a phone can read; the third and fourth columns come back at sm:.
+const crammed = screens.flatMap(({ file, source }) =>
+    [...markup(source).matchAll(/class="([^"]*)"/g)].flatMap((match) =>
+        match[1]
+            .split(/\s+/)
+            .filter((token) => /^grid-cols-(?:[4-9]|\d{2,})$/.test(token))
+            .map((token) => `${file}:${lineAt(source, match.index)} ${token}`),
+    ),
+);
+
+check(
+    'no screen asks for four columns at once on a phone',
+    crammed.length === 0,
+    crammed.join(', ') || 'two columns is the phone maximum',
+);
+
+// 9d. A box that will not go below 288px cannot fit the 256px inside a card at
+// 320px, so it forces the page sideways exactly like an unscrollable table.
+const tooWide = screens.flatMap(({ file, source }) =>
+    [...markup(source).matchAll(/\b(?:min-)?w-\[(\d+)px\]/g)]
+        .filter((match) => Number(match[1]) >= 288)
+        .map((match) => `${file}:${lineAt(source, match.index)} ${match[0]}`),
+);
+
+check(
+    'nothing is pinned wider than the narrowest phone',
+    tooWide.length === 0,
+    tooWide.join(', ') || '288px, the 320px screen less its gutters',
+);
+
+// 9e. The shared phone rules. Every page inherits these instead of repeating
+// `max-sm:` in a hundred class lists, so they have to keep saying this.
+const css = read('resources/css/app.css');
+const phoneBlock = (/\/\* phone:start \*\/([\s\S]*?)\/\* phone:end \*\//.exec(css) || [, ''])[1];
+
+check('the shared phone rules are still in app.css', phoneBlock.length > 0, 'the phone:start / phone:end block');
+check(
+    'a card gives back the 24px of padding it takes on a phone',
+    /\.card-body\s*\{\s*padding:\s*1rem;/.test(phoneBlock) &&
+        /\.card-header,\s*\.card-footer\s*\{\s*padding-inline:\s*1rem;/.test(phoneBlock),
+    'p-6 becomes p-4 below 640px',
+);
+check(
+    'and a table cell keeps 12px, not 20px',
+    /\.table thead th,\s*\.table tbody td\s*\{\s*padding-inline:\s*0\.75rem;/.test(phoneBlock),
+    '12px of cell padding buys back a column',
+);
+check(
+    'a small button and a nav row are thumb-sized',
+    /\.btn-sm\s*\{[^}]*min-height:\s*2\.25rem;/.test(phoneBlock) &&
+        /\.nav-link\s*\{[^}]*min-height:\s*2\.75rem;/.test(phoneBlock),
+    '36px for a button, 44px for a row',
+);
+
+// 9f. iOS zooms the page in on any field under 16px and never zooms back out,
+// so the one form on the site with a 14px input magnifies the whole page the
+// moment it is tapped. The rule lives outside @layer to beat text-sm/text-xs.
+check(
+    'a field is 16px on a phone, so iOS cannot zoom the page in',
+    /input:not\(\[type='checkbox'\]\)[\s\S]{0,400}?font-size:\s*16px;/.test(css),
+    'Safari zooms any field under 16px and does not zoom back out',
+);
+
+// 9g. The top bar at 320px is already carrying the menu, the title, search, the
+// bell and the avatar. The currency and theme switches step into the user menu
+// below md - and they have to land somewhere, because a switch that only exists
+// on a desktop is a switch that is gone on the phone.
+const topbar = read('resources/js/components/AppTopbar.vue');
+const menu = read('resources/js/components/AppUserMenu.vue');
+
+check(
+    'the top bar drops the two switches on a phone',
+    /<AppCurrencyToggle class="hidden md:inline-flex" \/>/.test(topbar) &&
+        /<AppThemeToggle class="hidden md:inline-flex" \/>/.test(topbar),
+    'six icons and a title do not fit in 320px',
+);
+check(
+    'and the user menu picks them up',
+    /<AppCurrencyToggle \/>/.test(menu) && /<AppThemeToggle \/>/.test(menu) && /md:hidden/.test(menu),
+    'hidden below md, back from md up',
+);
+
+// 9h. The drawer covers the page, so the tap that dismisses it has to have
+// somewhere to land: 85vw leaves 15% of the screen as backdrop. Escape is for
+// the tablets with a keyboard.
+const sidebar = read('resources/js/components/AppSidebar.vue');
+
+check(
+    'the drawer keeps a strip of backdrop to tap',
+    /max-w-\[85vw\]/.test(sidebar) && /overscroll-contain/.test(sidebar),
+    'a 272px drawer on a 320px phone leaves 48px, and a swipe does not drag the page',
+);
+check('and Escape closes it', /addEventListener\('keydown'/.test(sidebar), 'the phone has no Escape key, the tablet does');
+
+// 9i. The furniture around every table uses the same 16px gutter as the cards
+// it sits between.
+const furniture = [read('resources/js/components/AppTable.vue'), read('resources/js/components/AppPagination.vue')];
+check(
+    'the table toolbar and the pager use the phone gutter',
+    furniture.every((source) => source.includes('px-4 py-3 sm:px-5 sm:py-3.5')),
+    'px-4 on a phone, px-5 from sm up',
+);
+
+const failed = results.filter((entry) => !entry.ok);
+
+console.log(`\n${results.length - failed.length}/${results.length} passed`);
+
+if (failed.length) process.exit(1);

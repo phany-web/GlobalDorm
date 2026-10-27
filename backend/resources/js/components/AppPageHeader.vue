@@ -1,16 +1,16 @@
 <template>
-    <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header class="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4">
         <div class="min-w-0">
             <p v-if="eyebrow" class="text-[11px] font-semibold tracking-wider text-brand-600 uppercase dark:text-brand-300">
                 {{ eyebrow }}
             </p>
-            <h1 class="mt-1 truncate text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            <h1 class="mt-1 truncate text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
                 {{ title }}
             </h1>
             <p v-if="subtitle" class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ subtitle }}</p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 print:hidden">
+        <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto print:hidden">
             <slot name="actions" />
             <AppCurrencyToggle v-if="currency" />
             <button v-if="refresh" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="emit('refresh')">
