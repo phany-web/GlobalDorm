@@ -246,7 +246,7 @@
 </template>
 
 <script setup>
-import { MENUS, ACCOUNT_MENU, ROLES } from '~/utils/constants';
+import { MENUS, ACCOUNT_MENU, ROLES, ADMIN_BASE, adminPath } from '~/utils/constants';
 import { icon } from '~/utils/icons';
 import { useAuthStore } from '~/stores/auth';
 import { useNotificationsStore } from '~/stores/notifications';
@@ -314,8 +314,16 @@ const accountItems = computed(() =>
     ),
 );
 
+/**
+ * Is this menu item the page we are on?
+ *
+ * The menus say `/dashboard/students`; the bar in the address says
+ * `/x7k2mq9/students` (utils/constants.js), so both sides are put in the same
+ * terms before they are compared.
+ */
 function isActive(to) {
     const route = useRoute();
-    return to === '/dashboard' ? route.path === to : route.path.startsWith(to);
+    const target = adminPath(to);
+    return target === ADMIN_BASE ? route.path === target : route.path.startsWith(target);
 }
 </script>

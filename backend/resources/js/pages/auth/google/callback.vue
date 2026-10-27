@@ -56,7 +56,7 @@
 
 <script setup>
 import { CircleAlert, Hourglass, Loader2, LogIn } from '@lucide/vue';
-import { STORAGE } from '~/utils/constants';
+import { STORAGE, ADMIN_BASE, adminPath, isAdminPath } from '~/utils/constants';
 
 /*
 |--------------------------------------------------------------------------
@@ -85,10 +85,15 @@ const error = ref('');
 const pending = ref(false);
 const email = ref('');
 
-/** Only paths inside the dashboard are honoured, so ?next= cannot be abused. */
+/**
+ * Only paths inside the dashboard are honoured, so ?next= cannot be abused.
+ *
+ * The dashboard lives under its own segment rather than at /dashboard
+ * (utils/constants.js), and the query may still carry the old spelling.
+ */
 function safeNext(value) {
     const path = String(value || '');
-    return path.startsWith('/dashboard') ? path : '/dashboard';
+    return isAdminPath(path) || path.startsWith('/dashboard') ? adminPath(path) : ADMIN_BASE;
 }
 
 onMounted(async () => {

@@ -1,7 +1,17 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '~/stores/auth';
-import { STORAGE } from '~/utils/constants';
+import { ADMIN_BASE, DASHBOARD_ROOT, STORAGE, adminPath } from '~/utils/constants';
 
+/*
+|--------------------------------------------------------------------------
+| The route table
+|--------------------------------------------------------------------------
+| The dashboard's twenty pages are written as `/dashboard/...`, which is what
+| the menus, the breadcrumbs and the page titles speak, and `adminPath()` gives
+| each one the address it is really served from - a random segment instead of
+| the word "dashboard" (see utils/constants.js). Nothing else in the tree has
+| to know: NuxtLink and navigateTo translate on the way out.
+*/
 const routes = [
     {
         path: '/',
@@ -30,121 +40,121 @@ const routes = [
         meta: { layout: 'auth', title: 'Signing in' },
     },
     {
-        path: '/dashboard',
+        path: adminPath('/dashboard'),
         name: 'dashboard',
         component: () => import('~/pages/dashboard/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Overview' },
     },
     {
-        path: '/dashboard/students',
+        path: adminPath('/dashboard/students'),
         name: 'dashboard-students',
         component: () => import('~/pages/dashboard/students/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Students' },
     },
     {
-        path: '/dashboard/approvals',
+        path: adminPath('/dashboard/approvals'),
         name: 'dashboard-approvals',
         component: () => import('~/pages/dashboard/approvals/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Approvals' },
     },
     {
-        path: '/dashboard/rooms',
+        path: adminPath('/dashboard/rooms'),
         name: 'dashboard-rooms',
         component: () => import('~/pages/dashboard/rooms/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Occupancy' },
     },
     {
-        path: '/dashboard/billing',
+        path: adminPath('/dashboard/billing'),
         name: 'dashboard-billing',
         component: () => import('~/pages/dashboard/billing/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Billing' },
     },
     {
-        path: '/dashboard/billing/create',
+        path: adminPath('/dashboard/billing/create'),
         name: 'dashboard-billing-create',
         component: () => import('~/pages/dashboard/billing/create.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Create invoices' },
     },
     {
-        path: '/dashboard/billing/:id',
+        path: adminPath('/dashboard/billing/:id'),
         name: 'dashboard-billing-show',
         component: () => import('~/pages/dashboard/billing/[id].vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Invoice' },
     },
     {
-        path: '/dashboard/payments',
+        path: adminPath('/dashboard/payments'),
         name: 'dashboard-payments',
         component: () => import('~/pages/dashboard/payments/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Payments' },
     },
     {
-        path: '/dashboard/payments/:id',
+        path: adminPath('/dashboard/payments/:id'),
         name: 'dashboard-payments-show',
         component: () => import('~/pages/dashboard/payments/[id].vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Receipt' },
     },
     {
-        path: '/dashboard/maintenance',
+        path: adminPath('/dashboard/maintenance'),
         name: 'dashboard-maintenance',
         component: () => import('~/pages/dashboard/maintenance/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Maintenance' },
     },
     {
-        path: '/dashboard/announcements',
+        path: adminPath('/dashboard/announcements'),
         name: 'dashboard-announcements',
         component: () => import('~/pages/dashboard/announcements/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Announcements' },
     },
     {
-        path: '/dashboard/documents',
+        path: adminPath('/dashboard/documents'),
         name: 'dashboard-documents',
         component: () => import('~/pages/dashboard/documents/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Documents' },
     },
     {
-        path: '/dashboard/notifications',
+        path: adminPath('/dashboard/notifications'),
         name: 'dashboard-notifications',
         component: () => import('~/pages/dashboard/notifications/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Notifications' },
     },
     {
-        path: '/dashboard/profile',
+        path: adminPath('/dashboard/profile'),
         name: 'dashboard-profile',
         component: () => import('~/pages/dashboard/profile/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Profile' },
     },
     {
-        path: '/dashboard/settings',
+        path: adminPath('/dashboard/settings'),
         name: 'dashboard-settings',
         component: () => import('~/pages/dashboard/settings/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Settings' },
     },
     {
-        path: '/dashboard/chat',
+        path: adminPath('/dashboard/chat'),
         name: 'dashboard-chat',
         component: () => import('~/pages/dashboard/chat/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Chat' },
     },
     {
-        path: '/dashboard/meetings',
+        path: adminPath('/dashboard/meetings'),
         name: 'dashboard-meetings',
         component: () => import('~/pages/dashboard/meetings/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Meetings' },
     },
     {
-        path: '/dashboard/leaders',
+        path: adminPath('/dashboard/leaders'),
         name: 'dashboard-leaders',
         component: () => import('~/pages/dashboard/leaders/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Leaders' },
     },
     {
-        path: '/dashboard/system',
+        path: adminPath('/dashboard/system'),
         name: 'dashboard-system',
         component: () => import('~/pages/dashboard/system/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'System & Users' },
     },
     {
-        path: '/dashboard/reports',
+        path: adminPath('/dashboard/reports'),
         name: 'dashboard-reports',
         component: () => import('~/pages/dashboard/reports/index.vue'),
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Reports & Analytics' },
@@ -162,8 +172,15 @@ const routes = [
         meta: { layout: 'default', middleware: 'auth', title: 'Scan Attendee' },
     },
     {
+        /*
+         * Nothing else is a page. A `/dashboard/...` address still resolves -
+         * an old link, a bookmark, a redirect written before the move - and
+         * lands on the page it meant; anything else goes home instead of
+         * guessing at a dashboard address.
+         */
         path: '/:pathMatch(.*)*',
-        redirect: '/dashboard',
+        redirect: (to) =>
+            to.path === DASHBOARD_ROOT || to.path.startsWith(`${DASHBOARD_ROOT}/`) ? adminPath(to.path) : '/',
     },
 ];
 
@@ -207,7 +224,7 @@ router.beforeEach(async (to) => {
                 if (!auth.user) {
                     await auth.fetchMe();
                 }
-                return '/dashboard';
+                return ADMIN_BASE;
             } catch (error) {
                 // Token is stale or invalid; clear it so user sees login page
                 auth.clear();

@@ -1,5 +1,6 @@
 import { ref, reactive, computed, watch, watchEffect, onMounted, onUnmounted, nextTick, toRef, toRefs } from 'vue';
 import { ofetch } from 'ofetch';
+import { adminPath } from '~/utils/constants';
 
 export const $fetch = ofetch;
 
@@ -58,10 +59,28 @@ export function setCompatRouter(r) {
     _router = r;
 }
 
+/*
+ * Where a navigation really goes.
+ *
+ * `navigateTo('/dashboard/billing')` is what the pages say; the dashboard
+ * answers on its own random segment (see utils/constants.js), so the address is
+ * translated here - the one place every programmatic navigation passes through.
+ */
+function resolveTarget(to) {
+    if (typeof to === 'string') return adminPath(to);
+    if (to && typeof to === 'object' && typeof to.path === 'string') {
+        return { ...to, path: adminPath(to.path) };
+    }
+
+    return to;
+}
+
 export function navigateTo(to) {
-    if (_router) return _router.push(to);
+    const target = resolveTarget(to);
+
+    if (_router) return _router.push(target);
     if (typeof window !== 'undefined') {
-        window.location.href = typeof to === 'string' ? to : (to.path || '/');
+        window.location.href = typeof target === 'string' ? target : (target.path || '/');
     }
 }
 

@@ -135,7 +135,7 @@
 
 <script setup>
 import { CircleAlert, Eye, EyeOff, Loader2, Lock, LogIn, Mail, ShieldAlert } from '@lucide/vue';
-import { STORAGE } from '~/utils/constants';
+import { STORAGE, ADMIN_BASE, isAdminPath } from '~/utils/constants';
 
 /*
 |--------------------------------------------------------------------------
@@ -171,17 +171,26 @@ const canSubmit = computed(() => Boolean(form.email.trim()) && Boolean(form.pass
 const route = useRoute();
 
 /** Where to land once the token is in hand. */
-const next = ref('/dashboard');
+const next = ref(ADMIN_BASE);
 
 onMounted(() => {
     try {
         const queryRedir = route.query?.redirect;
-        if (queryRedir && typeof queryRedir === 'string' && (queryRedir.startsWith('/') || queryRedir.startsWith('/dashboard'))) {
+        if (queryRedir && typeof queryRedir === 'string' && queryRedir.startsWith('/')) {
             next.value = queryRedir;
             return;
         }
         const saved = sessionStorage.getItem(STORAGE.redirect);
-        if (saved && (saved.startsWith('/dashboard') || saved.startsWith('/scan/') || saved.startsWith('/checkin/'))) {
+        // The dashboard answers on its own segment (utils/constants.js), so a
+        // remembered address is checked against that - and against the old
+        // `/dashboard/...` spelling a session may still be holding.
+        if (
+            saved &&
+            (isAdminPath(saved) ||
+                saved.startsWith('/dashboard') ||
+                saved.startsWith('/scan/') ||
+                saved.startsWith('/checkin/'))
+        ) {
             next.value = saved;
         }
     } catch (e) {
@@ -207,7 +216,7 @@ async function submit() {
         const user = await auth.login(form.email.trim(), form.password);
         toast.success(`Welcome back, ${user.name || 'there'}`);
         forgetRedirect();
-        await navigateTo(next.value || '/dashboard');
+        await navigateTo(next.value || ADMIN_BASE);
     } catch (e) {
         const resData = e?.data ?? e?.response?._data ?? null;
         if (resData?.code === 'account_suspended' || resData?.suspended) {

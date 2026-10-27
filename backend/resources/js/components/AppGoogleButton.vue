@@ -15,6 +15,7 @@
 <script setup>
 import { ref } from 'vue';
 import { Loader2 } from '@lucide/vue';
+import { ADMIN_BASE } from '~/utils/constants';
 
 /*
 | "Continue with Google".
@@ -29,8 +30,12 @@ import { Loader2 } from '@lucide/vue';
 */
 const props = defineProps({
     label: { type: String, default: 'Continue with Google' },
-    /** Where to land after signing in ('/dashboard' unless a page says otherwise). */
-    next: { type: String, default: '/dashboard' },
+    /**
+     * Where to land after signing in. The dashboard's own address unless a page
+     * says otherwise - it is handed to the API and comes back on the callback
+     * (see pages/auth/google/callback.vue), which checks it is a dashboard path.
+     */
+    next: { type: String, default: ADMIN_BASE },
 });
 
 const { baseURL } = useApi();
@@ -58,7 +63,7 @@ onMounted(async () => {
 function start() {
     busy.value = true;
 
-    const root = String(props.next || '/dashboard');
+    const root = String(props.next || ADMIN_BASE);
     const url = `${baseURL}/auth/google/redirect?intent=login&next=${encodeURIComponent(root)}`;
 
     // A full navigation: the API answers with a 302 to Google.

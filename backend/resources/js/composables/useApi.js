@@ -1,4 +1,4 @@
-import { STORAGE } from '~/utils/constants';
+import { STORAGE, isAdminPath } from '~/utils/constants';
 import { useAuthStore } from '~/stores/auth';
 
 /*
@@ -181,7 +181,7 @@ export function useApi() {
 
         if (typeof window !== 'undefined') {
             const path = window.location.pathname;
-            if (path.startsWith('/dashboard')) {
+            if (isAdminPath(path)) {
                 try {
                     sessionStorage.setItem(STORAGE.redirect, path + window.location.search);
                 } catch (e) {

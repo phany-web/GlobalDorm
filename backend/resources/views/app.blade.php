@@ -21,6 +21,19 @@
         })();
     </script>
 
+    {{--
+        Where the dashboard lives, before any script needs it.
+
+        The admin pages are mounted under a random segment instead of /dashboard
+        (config/app.php, "The dashboard's address"); the router and every link
+        read it from here, so a deploy can move the whole dashboard without
+        rebuilding the assets. Sent as JSON so a quote in ADMIN_PATH cannot
+        break out of the string.
+    --}}
+    <script>
+        window.__GSCDORM__ = { adminPath: @json(config('app.admin_path')) };
+    </script>
+
     {{-- Fonts --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

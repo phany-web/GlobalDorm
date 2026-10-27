@@ -7,6 +7,63 @@
 | once here and looks the same on every page.
 */
 
+/*
+|--------------------------------------------------------------------------
+| Where the dashboard lives
+|--------------------------------------------------------------------------
+| The admin side is not mounted at /dashboard. Laravel hands the browser one
+| random-looking segment (config/app.php, ADMIN_PATH) and every page hangs off
+| it: https://gscdorm.com/x7k2mq9/students.
+|
+| The pages still write `/dashboard/students` - it is what the route table and
+| the menus read like - and `adminPath()` turns that into the address that is
+| really used, once, before anything is rendered (see nuxt-compat.js, where
+| NuxtLink does it for links, and useNuxtCompat.js, where navigateTo does it
+| for code). A link, a redirect or a bookmark therefore never shows the word
+| "dashboard", and changing ADMIN_PATH moves the whole dashboard at once.
+*/
+
+/** Used when the page was not rendered by Blade (a unit test, a stray build). */
+const FALLBACK_ADMIN_PATH = 'x7k2mq9';
+
+function readAdminPath() {
+    const injected = typeof window !== 'undefined' ? window.__GSCDORM__?.adminPath : '';
+    const value = String(injected || import.meta.env.VITE_ADMIN_PATH || FALLBACK_ADMIN_PATH);
+
+    return value.replace(/^\/+|\/+$/g, '') || FALLBACK_ADMIN_PATH;
+}
+
+/** The one segment the dashboard answers on, without slashes. */
+export const ADMIN_SEGMENT = readAdminPath();
+
+/** The same segment with its leading slash: what URLs actually start with. */
+export const ADMIN_BASE = `/${ADMIN_SEGMENT}`;
+
+/** What the route table and the menus call the dashboard. */
+export const DASHBOARD_ROOT = '/dashboard';
+
+/**
+ * '/dashboard/billing/12' -> '/x7k2mq9/billing/12'
+ *
+ * Anything that is not a dashboard path is handed back untouched, so the same
+ * helper can sit in front of every link (`/login`, `/scan/:token`, a URL that
+ * is already the real one).
+ */
+export function adminPath(to) {
+    if (typeof to !== 'string') return to;
+    if (to === DASHBOARD_ROOT) return ADMIN_BASE;
+    if (to.startsWith(`${DASHBOARD_ROOT}/`)) return ADMIN_BASE + to.slice(DASHBOARD_ROOT.length);
+
+    return to;
+}
+
+/** True for the dashboard's own address, and for everything under it. */
+export function isAdminPath(path) {
+    const value = String(path || '');
+
+    return value === ADMIN_BASE || value.startsWith(`${ADMIN_BASE}/`);
+}
+
 export const ROLES = {
     SUPER_ADMIN: 'super_admin',
     ADMIN: 'admin',

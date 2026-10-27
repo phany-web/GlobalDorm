@@ -50,6 +50,10 @@ x-app-environment: &app-environment
   DB_PASSWORD: dormpay
   # How the app addresses itself - keep in step with the published port.
   APP_URL: ${APP_URL:-http://localhost:8000}
+  # Where the dashboard answers (config/app.php): /x7k2mq9/students instead of
+  # /dashboard/students, and /dashboard itself is a 404. Random on purpose -
+  # change it here or in backend/.env, then re-run config:cache if it is cached.
+  ADMIN_PATH: ${ADMIN_PATH:-x7k2mq9}
   APP_ENV: ${APP_ENV:-local}
   APP_DEBUG: ${APP_DEBUG:-true}
   # Read by docker/php/entrypoint.sh - all three can be overridden from the .env

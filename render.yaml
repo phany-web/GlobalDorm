@@ -86,6 +86,14 @@ services:
       # just no longer the address to hand out (README, "A domain of your own").
       - key: APP_URL
         value: https://gscdorm.com
+      # The dashboard's address: everything past the sign-in page is served from
+      # this one segment instead of /dashboard (config/app.php), so
+      # https://gscdorm.com/x7k2mq9/students is a page and /dashboard is a 404.
+      # A random string is the point; change it and every dashboard link moves
+      # with it, no rebuild needed. Keep it in step with backend/.env, or the
+      # links you copy locally will not open here.
+      - key: ADMIN_PATH
+        value: x7k2mq9
       # Keep the key from backend/.env: changing it logs everybody out and
       # invalidates everything encrypted with the old one.
       - key: APP_KEY

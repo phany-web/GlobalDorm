@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -42,4 +43,27 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        /*
+         * Too many sign-in attempts (AppServiceProvider::defineRateLimits).
+         *
+         * The default body is the bare "Too Many Attempts."; this one says the
+         * same thing in the language the sign-in page is written in, and carries
+         * the number of seconds so a client could count down. Retry-After itself
+         * stays in the header where HTTP clients look for it.
+         */
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
+                return null;
+            }
+
+            $retryAfter = (int) ($e->getHeaders()['Retry-After'] ?? 60);
+
+            return response()->json([
+                'message' => "ព្យាយាមច្រើនដងពេក។ សូមរង់ចាំ {$retryAfter} វិនាទី ហើយព្យាយាមម្ដងទៀត។ "
+                    ."(Too many attempts. Please wait {$retryAfter} seconds and try again.)",
+                'code' => 'too_many_attempts',
+                'retry_after' => $retryAfter,
+            ], 429, $e->getHeaders());
+        });
     })->create();

@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { ROLES, STORAGE } from '~/utils/constants';
+import { ROLES, STORAGE, ADMIN_BASE } from '~/utils/constants';
 import { forgetApiAnswers } from '~/composables/useApi';
 
 /*
@@ -77,7 +77,7 @@ export const useAuthStore = defineStore('auth', {
         leaderFloors: (state) => state.user?.floors ?? [],
         displayName: (state) => state.user?.name ?? '',
         /** The whole dashboard is one page tree; the role decides what is in it. */
-        homeRoute: () => '/dashboard',
+        homeRoute: () => ADMIN_BASE,
     },
 
     actions: {

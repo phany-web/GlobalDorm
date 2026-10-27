@@ -56,6 +56,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | The dashboard's address
+    |--------------------------------------------------------------------------
+    |
+    | The admin side of the app is not mounted at /dashboard. Everything past
+    | the sign-in page hangs off this one random-looking segment instead:
+    |
+    |     https://gscdorm.com/x7k2mq9/students
+    |
+    | So a stranger who guesses /dashboard finds nothing to sign in to, and the
+    | pages themselves never spell out where they are. The value travels to the
+    | browser in resources/views/app.blade.php (window.__GSCDORM__.adminPath)
+    | and every link is built from it - see resources/js/utils/constants.js.
+    |
+    | Changing it changes every dashboard address at once, which is exactly
+    | what it is for. Keep it short, lowercase and free of slashes; it is one
+    | path segment, not a path. "dashboard" is a valid value and turns the
+    | hiding off.
+    |
+    */
+
+    'admin_path' => trim((string) env('ADMIN_PATH', 'x7k2mq9'), '/') ?: 'x7k2mq9',
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

@@ -1008,6 +1008,68 @@ curl -H "Authorization: Bearer $TOKEN" \
 
   That restores the missing `ON DELETE CASCADE` constraints. **Note:** it drops all data.
 
+## 🕵️ The dashboard's address, and the sign-in limit
+
+Two small things the URL bar and the sign-in form now do.
+
+### The dashboard is not at `/dashboard`
+
+Everything past the sign-in page is served from one random segment, set by
+`ADMIN_PATH` (`backend/.env`, `render.yaml`, read into `config('app.admin_path')`):
+
+| What you type | What happens |
+| --- | --- |
+| `https://gscdorm.com/dashboard` | **404** (`routes/web.php`), so guessing buys nothing |
+| `https://gscdorm.com/x7k2mq9` | the office overview |
+| `https://gscdorm.com/x7k2mq9/students` | Students |
+| `https://gscdorm.com/x7k2mq9/billing/12` | invoice `12` - a refresh works, the shell is served for it |
+
+The pages themselves still *read* like Nuxt - a link is written
+`to="/dashboard/students"` - and the address is translated once, on the way out,
+so no page has to know where it really lives:
+
+- `backend/resources/js/utils/constants.js` - `ADMIN_BASE`, `adminPath()`,
+  `isAdminPath()`; the segment arrives from `app.blade.php` as
+  `window.__GSCDORM__.adminPath`, so **moving the dashboard is an env change,
+  not a rebuild** (run `php artisan config:clear` if the server caches its
+  config).
+- `backend/resources/js/nuxt-compat.js` - `NuxtLink` translates `to`.
+- `backend/resources/js/composables/useNuxtCompat.js` - `navigateTo()` translates too.
+- `backend/resources/js/router/index.js` - the route table is built with
+  `adminPath()`; an unknown address goes home, and a legacy `/dashboard/...`
+  address (written before the move) is pointed at the page it meant.
+
+Change `ADMIN_PATH` and every dashboard link moves with it. Keep it one segment,
+no slashes, and keep `backend/.env` and the server in step. A value of
+`dashboard` turns the hiding off. This is **obscurity, not security** - the door
+is still `auth:sanctum` plus roles; the random segment only keeps the door from
+being found.
+
+### Signing in and out is rate limited
+
+`AppServiceProvider::defineRateLimits()` defines the limits, `routes/api.php`
+attaches them with `throttle:login` / `throttle:logout`:
+
+| Endpoint | Limit |
+| --- | --- |
+| `POST /api/login` | **5 per minute** for one email + IP, and **20 per minute** for one IP whatever email it names |
+| `POST /api/logout` | **10 per minute** per account |
+
+The sixth wrong password in a minute answers `429`:
+
+```json
+{
+  "message": "ព្យាយាមច្រើនដងពេក។ សូមរង់ចាំ 42 វិនាទី ហើយព្យាយាមម្ដងទៀត។ (Too many attempts. Please wait 42 seconds and try again.)",
+  "code": "too_many_attempts",
+  "retry_after": 42
+}
+```
+
+with the same number in the `Retry-After` header. The sign-in page shows that
+message as it is (`apiErrorMessage`), and the count clears with the minute - no
+account is locked. Two tests in `tests/Feature/AuthThrottleTest.php` hold this
+to its word.
+
 ## 🔐 Sign in / sign up with Google
 
 Students can create an account (and sign in) with a Google account. No extra
