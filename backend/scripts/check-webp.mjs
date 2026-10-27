@@ -8,7 +8,7 @@
  * PHP around it: the image has to be built with libwebp, or GD cannot write the
  * format and the app quietly keeps the original file instead.
  *
- *   1. the Docker image installs libwebp and builds GD with WebP support
+ *   1. the Docker image installs libwebp, builds GD with WebP support, and has exif
  *   2. every upload still goes through MediaStorage - no controller writes a file itself
  *   3. MediaStorage converts in one place and lets go of the temp copy
  *   4. what is recorded is what was stored, not what the browser reported
@@ -37,6 +37,15 @@ check(
     'and GD is built with WebP support',
     /docker-php-ext-configure gd[^;]*--with-webp/.test(dockerfile),
     'needs: docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp',
+);
+
+// A JPEG records "this was taken sideways" in a tag a viewer applies; a WebP
+// has no such tag, so the pixels have to be turned before they are encoded.
+const EXTENSIONS = (/docker-php-ext-install[^;]*;/.exec(dockerfile) || [''])[0];
+check(
+    'and exif is there to say which way up a photo was',
+    /\bexif\b/.test(EXTENSIONS),
+    'without it a portrait photo is stored on its side',
 );
 
 // 2. One door for uploads: a controller that stores a file itself would skip
@@ -98,11 +107,16 @@ try {
         $result = App\\Services\\WebpImage::convert($source, 'image/jpeg', 'check.jpg');
 
         if ($result === null) {
-            echo json_encode(['webp' => function_exists('imagewebp'), 'converted' => false]);
+            echo json_encode([
+                'webp' => function_exists('imagewebp'),
+                'exif' => function_exists('exif_read_data'),
+                'converted' => false,
+            ]);
         } else {
             $size = getimagesize($result['path']);
             echo json_encode([
                 'webp' => function_exists('imagewebp'),
+                'exif' => function_exists('exif_read_data'),
                 'converted' => true,
                 'format' => $size[2] === IMAGETYPE_WEBP ? 'webp' : image_type_to_extension($size[2]),
                 'width' => $size[0],
@@ -121,6 +135,11 @@ try {
 }
 
 check('this PHP can write WebP', live.webp === true, live.error || 'imagewebp() is available');
+check(
+    'this PHP can read the note that says which way up a photo was',
+    live.exif === true,
+    live.error || 'exif_read_data() is available (php.ini: extension=exif)',
+);
 check(
     'a JPEG really comes out as a WebP of the same picture',
     live.converted === true && live.format === 'webp' && live.width === 900 && live.height === 600,

@@ -64,6 +64,9 @@ FROM php:8.4-fpm AS runtime
 #   gd          PhpSpreadsheet, image handling - and the WebP encoder every
 #               uploaded photo is rewritten with (App\Services\WebpImage), so
 #               libwebp-dev and --with-webp below are not optional extras
+#   exif        a photo taken sideways on a phone sits upright: WebP has no
+#               orientation tag for a viewer to honour, so it has to be applied
+#               before encoding, and reading the tag is this extension's job
 #   zip         PhpSpreadsheet, Composer packages
 #   opcache     speed
 #   pdo_sqlite  "php artisan test" runs against an in-memory database
@@ -90,6 +93,7 @@ RUN set -eux; \
     docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
     docker-php-ext-install -j"$(nproc)" \
         bcmath \
+        exif \
         gd \
         intl \
         mbstring \
