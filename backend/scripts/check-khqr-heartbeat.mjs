@@ -1,22 +1,30 @@
 /**
  * Checks the KHQR auto-check heartbeat before anything ships.
  *
- * The bug this exists for: the pay sheet has to press its own **Check now**
- * button once a second until the money lands, and a UAT report said it only
- * ever checked when a human pressed the button. Two things had silenced it:
- * `autoClickNow()` called `stopPolling()` whenever a guard did not match, and
- * the heartbeat was armed behind `if (!import.meta.client)` - a flag the **dev
- * server never replaces** (only `vite build` does), so `npm run dev` skipped
- * every browser branch while a hand click kept working.
+ * Two bugs this exists for:
  *
- * So the real functions are lifted straight out of `PaySheet.vue` (no copies,
- * so this cannot drift) onto a virtual clock, and the promises the sheet makes
- * to the payer are asserted:
+ *   1. The pay sheet has to press its own **Check now** button until the money
+ *      lands, and a UAT report said it only ever checked when a human pressed
+ *      the button: `autoClickNow()` called `stopPolling()` whenever a guard did
+ *      not match, and the heartbeat was armed behind `if (!import.meta.client)`
+ *      - a flag the **dev server never replaces**.
+ *   2. It pressed **once a second**, and Bakong's public API hands one app
+ *      **100 calls a day**. Two minutes on one open sheet spent the whole day's
+ *      budget, after which every answer - including the one for a transfer that
+ *      really did arrive - was "Daily request limit of 100 exceeded": the money
+ *      left the payer's account, the KHQR never closed, and nothing could be
+ *      booked until tomorrow.
  *
- *   1. it presses "Check now" once a second with nobody touching anything
+ * So the real functions are lifted straight out of `PaySheet.vue` (no copies, so
+ * this cannot drift) onto a virtual clock, with the cadence read from the SFC,
+ * and the promises the sheet makes to the payer are asserted:
+ *
+ *   1. it presses "Check now" with nobody touching anything, then backs off
  *   2. a guard mismatch skips a beat - it never disarms the loop
- *   3. it stops only when the money is in (or the sheet is closing)
- *   4. nothing in it depends on a build-time `import.meta` flag
+ *   3. it stops only when the money is in, the sheet is closing, or Bakong's
+ *      daily quota is gone
+ *   4. the cadence is slow enough not to burn the 100-call day
+ *   5. nothing in it depends on a build-time `import.meta` flag
  *
  * Run with: npm run check:khqr
  */
@@ -34,26 +42,39 @@ if (from < 0 || to < 0 || to < from) throw new Error('could not locate the polli
 // `window`, which is exactly what a browser has.
 const source = sfc.slice(from, to);
 
+// The cadence is read from the component, never retyped here: a 1 s in the SFC
+// must fail this check, not be papered over by a stale copy.
+const NAMES = ['FIRST_TICK_MS', 'POLL_MS', 'POLL_SLOW_MS', 'POLL_IDLE_MS', 'POLL_SLOW_AFTER', 'POLL_IDLE_AFTER'];
+const numbers = {};
+for (const name of NAMES) {
+    const match = new RegExp(`const ${name} = (\\d+)`).exec(sfc);
+    if (!match) throw new Error(`could not read ${name} from PaySheet.vue`);
+    numbers[name] = Number(match[1]);
+}
+const consts = NAMES.map((name) => `const ${name} = ${numbers[name]};`).join('\n');
+
 const harness = `
 let pollTimer = null;
 let firstTickTimer = null;
 let pollingActive = false;
 let successClosing = false;
+let quotaStopped = false;
 const heartbeatTicks = { value: 0 };
 let lastSkip = '';
-const FIRST_TICK_MS = 500;
-const POLL_MS = 1000;
+${consts}
 const isClient = true;
 ${source}
 return {
     arm: startPolling,
     stop: stopPolling,
     beat: autoClickNow,
+    delay: pollDelay,
     get polling() { return pollingActive; },
     get ticks() { return heartbeatTicks.value; },
     get skip() { return lastSkip; },
-    get hasTimer() { return pollTimer !== null; },
+    get hasTimer() { return pollTimer !== null || firstTickTimer !== null; },
     set closing(v) { successClosing = v; },
+    set limited(v) { quotaStopped = v; },
 };
 `;
 
@@ -62,6 +83,7 @@ const settled = { value: false };
 const step = { value: 3 };
 const method = { value: 'aba' };
 const checking = { value: false };
+const checkAttempts = { value: 0 };
 let clicks = 0;
 let direct = 0;
 const checkBtn = { value: { click: () => { clicks += 1; } } };
@@ -93,10 +115,10 @@ function advance(ms) {
 }
 
 const api = new Function(
-    'qr', 'settled', 'step', 'method', 'checking', 'checkBtn', 'checkNow',
+    'qr', 'settled', 'step', 'method', 'checking', 'checkAttempts', 'checkBtn', 'checkNow',
     'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'console',
     harness,
-)(qr, settled, step, method, checking, checkBtn, checkNow,
+)(qr, settled, step, method, checking, checkAttempts, checkBtn, checkNow,
     clock.setTimeout, clock.clearTimeout, clock.setInterval, clock.clearInterval,
     { info: () => {}, warn: () => {}, debug: () => {} });
 
@@ -105,7 +127,6 @@ const check = (name, ok, extra = '') => {
     results.push({ name, ok });
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  -> ' + extra : ''}`);
 };
-
 // 0. The guards must ask the browser, never Vite's `define`: the dev server hands
 //    `import.meta.client` through as `undefined`, which is how this loop went
 //    silent in `npm run dev` while the built bundle worked. Comments are allowed
@@ -117,55 +138,102 @@ const code = sfc
 check('no guard trusts a build-time import.meta flag', !/import\.meta\.(client|server)/.test(code));
 check('the polling block needs no bundler substitution', !source.includes('import.meta'));
 
-// 1. Armed on a live code: presses fast first, then every second.
+// 0b. The cadence must stay inside Bakong's budget: 100 calls a day, so a press
+//     every second is the outage, not a feature.
+check(
+    "the cadence cannot spend Bakong's 100-call day",
+    numbers.POLL_MS >= 3000 && numbers.POLL_SLOW_MS >= numbers.POLL_MS && numbers.POLL_IDLE_MS >= numbers.POLL_SLOW_MS,
+    `first=${numbers.FIRST_TICK_MS}ms fast=${numbers.POLL_MS}ms slow=${numbers.POLL_SLOW_MS}ms idle=${numbers.POLL_IDLE_MS}ms`,
+);
+
+// 0c. The answer that says the quota is gone must stop the loop, not feed it.
+check('the sheet recognises a quota answer', /if \(answer\?\.limited\)/.test(sfc) && /quotaStopped = true;/.test(sfc));
+
+// 1. Armed on a live code: one press after FIRST_TICK_MS, then one per POLL_MS.
 api.arm();
 const armedAt = api.hasTimer;
-advance(3000);
+advance(numbers.FIRST_TICK_MS + 100);
 check('arms a heartbeat for a live code', armedAt && api.polling);
-check('presses once per second (500ms + 1s cadence)', clicks === 4, `clicks=${clicks} in 3s`);
-check('counts its own beats', api.ticks >= 4, `ticks=${api.ticks}`);
+check('presses once as soon as the code appears', clicks === 1, `clicks=${clicks}`);
+advance(numbers.POLL_MS);
+check('then follows the poll cadence', clicks === 2, `clicks=${clicks}`);
+check('counts its own beats', api.ticks === clicks, `ticks=${api.ticks}`);
 
 // 2. A guard mismatch (wrong step for a moment) only skips a beat.
 const before = clicks;
 step.value = 2;
-advance(1500);
+advance(numbers.POLL_MS);
 check('skips the beat while the code is off screen', clicks === before, `clicks=${clicks}`);
 check('heartbeat survives the mismatch', api.polling && api.hasTimer, `lastSkip=${api.skip}`);
 step.value = 3;
-advance(2000);
+advance(numbers.POLL_MS);
 check('resumes pressing on its own when the code is back', clicks > before, `clicks=${clicks}`);
 
 // 3. An in-flight request skips, but never disarms.
 const beforeFlight = clicks;
 checking.value = true;
-advance(2000);
+advance(numbers.POLL_MS);
 check('does not overlap a pending request', clicks === beforeFlight, `lastSkip=${api.skip}`);
 check('stays armed while a request hangs', api.polling && api.hasTimer);
 checking.value = false;
-advance(1000);
+advance(numbers.POLL_MS);
 check('presses again once the request clears', clicks > beforeFlight, `clicks=${clicks}`);
 
 // 4. No button on screen yet: it falls back to asking directly.
 checkBtn.value = null;
-advance(1000);
+advance(numbers.POLL_MS);
 check('falls back to checkNow() without the button', direct === 1, `direct=${direct}`);
 checkBtn.value = { click: () => { clicks += 1; } };
 
-// 5. Money in: the only thing that stops it.
+// 5. Backoff: a code nobody pays must not keep asking at the fast rate.
+api.stop();
+checkAttempts.value = numbers.POLL_SLOW_AFTER;
+check('a slow code is asked less often', api.delay() === numbers.POLL_SLOW_MS, `${api.delay()}ms`);
+const slowStart = clicks;
+api.arm();
+advance(numbers.FIRST_TICK_MS + 100);
+advance(numbers.POLL_SLOW_MS - 1000);
+check('still checks on the slow rhythm', clicks === slowStart + 1, `clicks=${clicks - slowStart}`);
+
+checkAttempts.value = numbers.POLL_IDLE_AFTER;
+api.stop();
+check('a forgotten code idles', api.delay() === numbers.POLL_IDLE_MS, `${api.delay()}ms`);
+const idleStart = clicks;
+api.arm();
+advance(numbers.FIRST_TICK_MS + 100);
+const afterFirst = clicks;
+advance(numbers.POLL_IDLE_MS - 1000);
+check('never presses early on the idle rhythm', clicks === afterFirst, `clicks=${clicks - idleStart}`);
+checkAttempts.value = 0;
+
+// 6. Money in: the only thing that stops it.
 settled.value = true;
-advance(2000);
+advance(numbers.POLL_IDLE_MS + 1000);
 check('stops for good once the payment lands', !api.polling && !api.hasTimer, `lastSkip=${api.skip}`);
 const afterPaid = clicks;
-advance(5000);
+advance(numbers.POLL_IDLE_MS * 2);
 check('stays silent after the payment', clicks === afterPaid, `clicks=${clicks}`);
 
-// 6. Success-close latch is equally terminal.
+// 7. Quota gone: stop at once, and never re-arm on a watcher's behalf.
 settled.value = false;
+checkAttempts.value = 0;
+api.arm();
+const beforeQuota = clicks;
+api.limited = true;
+advance(numbers.FIRST_TICK_MS + 100);
+check('stops asking when the daily limit is gone', !api.polling && !api.hasTimer, `lastSkip=${api.skip}`);
+check('books nothing by pressing after the limit', clicks === beforeQuota, `clicks=${clicks - beforeQuota}`);
+api.arm();
+check('a watcher cannot re-arm past the limit', !api.polling && !api.hasTimer);
+
+// 8. Success-close latch is equally terminal.
+api.limited = false;
 api.closing = true;
 api.arm();
-advance(2000);
+advance(numbers.POLL_MS);
 check('stops when the sheet is closing', !api.polling && !api.hasTimer);
 
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);
 if (failed.length) process.exit(1);
+

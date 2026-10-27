@@ -229,13 +229,25 @@ class BakongController extends Controller
             'response_code' => $response['responseCode'] ?? -1,
             'message' => $response['responseMessage'] ?? null,
             'paid' => BakongService::isPaid($response),
+            'limited' => BakongService::isRateLimited($response),
         ]);
 
         if (! BakongService::isPaid($response)) {
+            $limited = BakongService::isRateLimited($response);
+
+            // The day's 100 calls are gone: every further ask is refused too, so
+            // the sheet stops asking and says what the payer can do instead.
+            if ($limited) {
+                Log::warning('Bakong daily request limit reached', ['bill' => $bill->bill_number]);
+            }
+
             return response()->json([
                 'paid' => false,
+                'limited' => $limited,
                 'response_code' => $response['responseCode'] ?? -1,
-                'message' => $response['responseMessage'] ?? 'Transaction could not be found yet.',
+                'message' => $limited
+                    ? 'Bakong has used up its daily limit of 100 checks. The transfer is not lost: show the receipt from your banking app to the office, or check again tomorrow.'
+                    : ($response['responseMessage'] ?? 'Transaction could not be found yet.'),
             ]);
         }
 

@@ -74,7 +74,7 @@ class BakongService
             // Subtag 01: Merchant ID
             // Subtag 02: Acquiring bank (optional)
             $accountPayload = self::tag('00', $accountId)
-                . self::tag('01', (string) $merchantId);
+                .self::tag('01', (string) $merchantId);
 
             if ($acquiringBank) {
                 $accountPayload .= self::tag('02', (string) $acquiringBank);
@@ -148,7 +148,7 @@ class BakongService
         // Tag 63: CRC16-CCITT Checksum over the entire payload including "6304"
         $payload .= '6304';
         $crc = self::crc16($payload);
-        $qr = $payload . $crc;
+        $qr = $payload.$crc;
 
         return [
             'qr' => $qr,
@@ -433,6 +433,29 @@ class BakongService
     public static function isPaid(array $response): bool
     {
         return ($response['responseCode'] ?? -1) === 0 && ! empty($response['data']);
+    }
+
+    /**
+     * Did Bakong refuse the call because the day's request budget is gone?
+     *
+     * The public API answers `responseCode: 1` for **both** "this transaction is
+     * not known yet" *and* "Daily request limit of 100 exceeded. Please try again
+     * tomorrow.", so the code alone cannot tell them apart - only the message
+     * can. The difference decides what the payer is told: "not found" means keep
+     * asking, "limit" means every further ask is refused as well and the receipt
+     * in their bank app has to be confirmed by the office instead.
+     */
+    public static function isRateLimited(array $response): bool
+    {
+        if (self::isPaid($response)) {
+            return false;
+        }
+
+        $message = strtolower((string) ($response['responseMessage'] ?? ''));
+
+        return str_contains($message, 'daily request limit')
+            || str_contains($message, 'request limit')
+            || str_contains($message, 'too many requests');
     }
 
     /**
