@@ -61,7 +61,9 @@ FROM php:8.4-fpm AS runtime
 #   mbstring    Laravel itself, and the Khmer text all over the UI
 #   bcmath      money
 #   intl        dates and numbers, PhpSpreadsheet
-#   gd          PhpSpreadsheet, image handling
+#   gd          PhpSpreadsheet, image handling - and the WebP encoder every
+#               uploaded photo is rewritten with (App\Services\WebpImage), so
+#               libwebp-dev and --with-webp below are not optional extras
 #   zip         PhpSpreadsheet, Composer packages
 #   opcache     speed
 #   pdo_sqlite  "php artisan test" runs against an in-memory database
@@ -82,9 +84,10 @@ RUN set -eux; \
         libonig-dev \
         libpng-dev \
         libsqlite3-dev \
+        libwebp-dev \
         libzip-dev \
         unzip; \
-    docker-php-ext-configure gd --with-freetype --with-jpeg; \
+    docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
     docker-php-ext-install -j"$(nproc)" \
         bcmath \
         gd \

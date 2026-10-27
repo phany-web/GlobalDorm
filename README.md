@@ -493,7 +493,10 @@ service above it. Add the service inside the existing list, and give it the same
   page - the health check.
 - The sign-in page loads and a login works (seeded accounts are in
   "Demo accounts" below).
-- A photo upload ends up on Cloudinary rather than in the container.
+- A photo upload ends up on Cloudinary rather than in the container, and its
+  address ends in `.webp`: every photo is re-encoded on the way in, whichever
+  page it came from (`App\Services\WebpImage`). If it is still a `.jpg`, the
+  PHP image is missing `libwebp` - see the `gd` block in `docker/Dockerfile`.
 - Google sign-in: add the Render callback URI to the OAuth client, otherwise
   Google answers `redirect_uri_mismatch`.
 - Bakong: the QR is generated against `BAKONG_TOKEN`; an expired one shows up as
@@ -765,7 +768,10 @@ and from the browser, the three things a deploy can still get wrong:
   the route `bootstrap/app.php` registers as `health: '/up'`;
 - the sign-in page renders and `superadmin@dormpay.com` / `password` signs in -
   change that password before the address is handed to anybody;
-- a photo upload lands on Cloudinary, not on the disk the next deploy will reset.
+- a photo upload lands on Cloudinary, not on the disk the next deploy will reset -
+  and it lands as a `.webp`. If the address still ends in `.jpg`, that host's PHP
+  has no WebP encoder and `App\Services\WebpImage` kept the original; run
+  `npm run check:webp` (in `backend/`) to see the same answer before deploying.
 
 ### 6. Preview environments
 

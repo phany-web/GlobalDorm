@@ -232,9 +232,13 @@ class ChatController extends Controller
         ];
 
         if ($file) {
-            $data['attachment_path'] = MediaStorage::put($file, 'chat');
-            $data['attachment_mime'] = $file->getMimeType();
-            $data['attachment_size'] = $file->getSize();
+            // A picture is stored as WebP, so take the type and size from what
+            // was actually stored rather than what the browser reported.
+            $stored = MediaStorage::store($file, 'chat');
+
+            $data['attachment_path'] = $stored->url;
+            $data['attachment_mime'] = $stored->mime;
+            $data['attachment_size'] = $stored->bytes;
             $data['attachment_duration'] = $request->type === 'voice' ? (int) $request->duration : null;
         }
 

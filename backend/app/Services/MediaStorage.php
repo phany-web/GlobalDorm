@@ -6,6 +6,7 @@ use Cloudinary\Uploader;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * The one place that knows how to store and remove uploaded media.
@@ -14,6 +15,9 @@ use Illuminate\Support\Facades\Storage;
  * otherwise it falls back to the local "public" disk so the app still works
  * out of the box. Values are stored as a full URL for Cloudinary and as a
  * "/storage/..." URL locally, and old rows of both shapes keep working.
+ *
+ * Every photo passes through WebpImage on the way in, so what is stored is
+ * WebP whatever the phone sent; a PDF or a voice note is stored untouched.
  */
 class MediaStorage
 {
@@ -38,19 +42,67 @@ class MediaStorage
      | Uploading
      |--------------------------------------------------------------------- */
 
-    /** Store an uploaded file and return the value to save on the model. */
+    /**
+     * Store an uploaded file and return the value to save on the model.
+     */
     public static function put(UploadedFile $file, string $folder): string
     {
-        if (self::configured()) {
-            return self::toCloudinary(
-                $file->getRealPath(),
-                $file->getClientOriginalName(),
-                (string) $file->getMimeType(),
-                $folder,
-            );
-        }
+        return self::store($file, $folder)->url;
+    }
 
-        return Storage::disk('public')->url($file->store($folder, 'public'));
+    /**
+     * Store an uploaded file and say what it actually became.
+     *
+     * A photo is re-encoded as WebP first (see WebpImage), so the type, name and
+     * size the browser reported are not the ones that end up stored - a 4 MB
+     * phone photo of an identity card lands as a few hundred kilobytes. Call
+     * this instead of put() when that difference has to be recorded.
+     */
+    public static function store(UploadedFile $file, string $folder): StoredMedia
+    {
+        $webp = WebpImage::convert($file->getRealPath(), $file->getMimeType(), $file->getClientOriginalName());
+
+        try {
+            // The converted photo when there is one, otherwise exactly what was
+            // uploaded: a PDF, a voice note, an animated GIF.
+            $source = $webp['path'] ?? (string) $file->getRealPath();
+            $name = $webp['name'] ?? $file->getClientOriginalName();
+            $mime = $webp['mime'] ?? (string) $file->getMimeType();
+            $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION)) ?: 'bin';
+
+            if (self::configured()) {
+                $uploaded = self::toCloudinary($source, $name, $mime, $folder);
+
+                return new StoredMedia(
+                    $uploaded['url'],
+                    $mime,
+                    $extension,
+                    $uploaded['bytes'] > 0 ? $uploaded['bytes'] : (int) $file->getSize(),
+                );
+            }
+
+            $relative = trim($folder, '/').'/'.Str::random(40).'.'.$extension;
+            $stream = fopen($source, 'rb');
+
+            try {
+                Storage::disk('public')->put($relative, $stream);
+            } finally {
+                if (is_resource($stream)) {
+                    fclose($stream);          // Windows will not delete an open file
+                }
+            }
+
+            return new StoredMedia(
+                Storage::disk('public')->url($relative),
+                $mime,
+                $extension,
+                (int) filesize($source),
+            );
+        } finally {
+            if ($webp) {
+                @unlink($webp['path']);       // the temp copy has done its job
+            }
+        }
     }
 
     /** Store a file that is already sitting on the local public disk. */
@@ -61,11 +113,29 @@ class MediaStorage
         }
 
         $absolute = Storage::disk('public')->path($relativePath);
+        $mime = (string) @mime_content_type($absolute);
+        $webp = WebpImage::convert($absolute, $mime, basename($relativePath));
 
-        return self::toCloudinary($absolute, basename($relativePath), (string) @mime_content_type($absolute), $folder);
+        try {
+            $uploaded = self::toCloudinary(
+                $webp['path'] ?? $absolute,
+                $webp['name'] ?? basename($relativePath),
+                $webp['mime'] ?? $mime,
+                $folder,
+            );
+
+            return $uploaded['url'];
+        } finally {
+            if ($webp) {
+                @unlink($webp['path']);
+            }
+        }
     }
 
-    private static function toCloudinary(string $absolutePath, ?string $originalName, string $mime, string $folder): string
+    /**
+     * @return array{url: string, bytes: int}
+     */
+    private static function toCloudinary(string $absolutePath, ?string $originalName, string $mime, string $folder): array
     {
         self::boot();
 
@@ -82,7 +152,10 @@ class MediaStorage
             throw new \RuntimeException('Cloudinary did not return a URL for '.$originalName);
         }
 
-        return $result['secure_url'];
+        return [
+            'url' => $result['secure_url'],
+            'bytes' => (int) ($result['bytes'] ?? 0),
+        ];
     }
 
     /* ---------------------------------------------------------------------

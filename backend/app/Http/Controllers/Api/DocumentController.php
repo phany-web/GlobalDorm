@@ -35,12 +35,14 @@ class DocumentController extends Controller
             'description' => 'nullable|string',
         ]);
 
-        $path = MediaStorage::put($request->file('file'), 'documents');
+        // A photo document is stored as WebP, so the recorded type has to be
+        // the one the file ended up with - it is what the download is named.
+        $stored = MediaStorage::store($request->file('file'), 'documents');
 
         $document = Document::create([
             'title' => $request->title,
-            'file_path' => $path,
-            'file_type' => $request->file('file')->getClientOriginalExtension(),
+            'file_path' => $stored->url,
+            'file_type' => $stored->extension,
             'category' => $request->category ?? 'important',
             'student_id' => $request->student_id,
             'uploaded_by' => $request->user()->id,

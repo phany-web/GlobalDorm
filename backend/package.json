@@ -10,7 +10,8 @@
         "check:api": "node scripts/check-api-cache.mjs",
         "check:receipt": "node scripts/check-receipt-download.mjs",
         "check:register": "node scripts/check-register.mjs",
-        "check:routes": "node scripts/check-routes.mjs"
+        "check:routes": "node scripts/check-routes.mjs",
+        "check:webp": "node scripts/check-webp.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",
