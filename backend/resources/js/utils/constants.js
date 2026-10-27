@@ -1,4 +1,4 @@
-import { buildRouteCodes } from '~/utils/route-codes';
+import { DASHBOARD_PAGES, buildRouteCodes } from '~/utils/route-codes';
 
 /*
 |--------------------------------------------------------------------------
@@ -11,22 +11,26 @@ import { buildRouteCodes } from '~/utils/route-codes';
 
 /*
 |--------------------------------------------------------------------------
-| Where the dashboard lives
+| Where the app lives
 |--------------------------------------------------------------------------
-| The admin side is not mounted at /dashboard. Laravel hands the browser one
+| Nothing is mounted where you would look for it. Laravel hands the browser one
 | random-looking segment (config/app.php, ADMIN_PATH) and every page hangs off
 | it - and the page's own word is scrambled too (utils/route-codes.js):
 |
 |   https://gscdorm.com/x7k2mq9/1whbbf8          Students
 |   https://gscdorm.com/x7k2mq9/0noosku/12       invoice 12
+|   https://gscdorm.com/x7k2mq9/<login>          the sign-in page
+|   https://gscdorm.com/x7k2mq9/<checkin>/abc    a meeting QR code
 |
-| The pages still write `/dashboard/students` - it is what the route table and
-| the menus read like - and `adminPath()` turns that into the address that is
-| really used, once, before anything is rendered (see nuxt-compat.js, where
-| NuxtLink does it for links, and useNuxtCompat.js, where navigateTo does it
-| for code). A link, a redirect or a bookmark therefore never shows the word
-| "dashboard" or the word "students", and changing ADMIN_PATH moves the whole
-| dashboard to new addresses at once.
+| The pages still write `/dashboard/students` or `/login` - that is what the
+| route table and the menus read like - and `adminPath()` turns that into the
+| address that is really used, once, before anything is rendered (see
+| nuxt-compat.js, where NuxtLink does it for links, and useNuxtCompat.js, where
+| navigateTo does it for code). The PHP side builds the same addresses from the
+| same sum (app/Support/RouteCodes.php), because the QR codes and the Google
+| landing are made there. A link, a redirect or a bookmark therefore never
+| shows a word that says what the page is, and changing ADMIN_PATH moves the
+| whole app to new addresses at once.
 */
 
 /** Used when the page was not rendered by Blade (a unit test, a stray build). */
@@ -58,12 +62,15 @@ const PAGE_CODES = buildRouteCodes(ADMIN_SEGMENT);
 /**
  * '/dashboard/billing/12' -> '/x7k2mq9/0noosku/12'
  * '/dashboard/billing/12?pay=1' -> '/x7k2mq9/0noosku/12?pay=1'
+ * '/login' -> '/x7k2mq9/<seven characters>'
+ * '/checkin/:token' -> '/x7k2mq9/<seven characters>/:token'
  *
- * Anything that is not a dashboard path is handed back untouched, so the same
- * helper can sit in front of every link (`/login`, `/scan/:token`, a URL that
- * is already the real one). A segment the dashboard does not know - `:id` in
- * the route table, an invoice number in a link - is left as it is, so only the
- * page's own word is scrambled.
+ * Every page of the app is answered under the one segment, so the way in is as
+ * hard to guess as the pages behind it. A path whose first word is not a page
+ * (`/api/...`, a file, a URL that is already the real one) is handed back
+ * untouched, which is what lets this one helper sit in front of every link. A
+ * segment that is not a word - `:id` in the route table, an invoice number, a
+ * check-in token - is left as it is, so only the page's own word is scrambled.
  */
 export function adminPath(to) {
     if (typeof to !== 'string') return to;
@@ -73,54 +80,90 @@ export function adminPath(to) {
     const path = cut === -1 ? to : to.slice(0, cut);
     const tail = cut === -1 ? '' : to.slice(cut);
 
-    if (path === DASHBOARD_ROOT) return ADMIN_BASE + tail;
-    if (!path.startsWith(`${DASHBOARD_ROOT}/`)) return to;
+    // A URL, an anchor, or the root: none of them is a page we hide.
+    if (!path.startsWith('/') || path === '/') return to;
 
-    const hidden = path
-        .slice(DASHBOARD_ROOT.length)
-        .split('/')
-        .map((segment) => PAGE_CODES.get(segment) || segment)
-        .join('/');
+    const clean = path.replace(/\/+$/, '') || '/';
 
-    return ADMIN_BASE + hidden + tail;
+    if (clean === DASHBOARD_ROOT) return ADMIN_BASE + tail;
+
+    // `/dashboard/students` hides `students`; `/login` hides `login`.
+    const rest = clean.startsWith(`${DASHBOARD_ROOT}/`)
+        ? clean.slice(DASHBOARD_ROOT.length + 1)
+        : clean.slice(1);
+
+    const segments = rest.split('/');
+
+    // The dashboard's own pages are known by their map; a page in front of it
+    // is only a page if the map says so - `/api/bills` must not be touched.
+    if (!clean.startsWith(`${DASHBOARD_ROOT}/`) && !PAGE_CODES.has(segments[0])) return to;
+
+    const hidden = segments.map((segment) => PAGE_CODES.get(segment) || segment).join('/');
+
+    return `${ADMIN_BASE}/${hidden}${tail}`;
+}
+
+/**
+ * True for an address the app answers on: the dashboard's, a page in front of
+ * it, or the check-in / scan page a QR code points at.
+ */
+export function isAppPath(path) {
+    const value = String(path || '');
+
+    if (value !== ADMIN_BASE && !value.startsWith(`${ADMIN_BASE}/`)) return false;
+
+    const rest = value.slice(ADMIN_BASE.length).replace(/^\//, '');
+
+    return !rest || WORDS_BY_CODE.has(rest.split('/')[0]);
 }
 
 /** True for the dashboard's own address, and for everything under it. */
 export function isAdminPath(path) {
     const value = String(path || '');
 
-    return value === ADMIN_BASE || value.startsWith(`${ADMIN_BASE}/`);
+    if (!isAppPath(value)) return false;
+
+    const rest = value.slice(ADMIN_BASE.length).replace(/^\//, '');
+
+    return !rest || DASHBOARD_WORDS.has(WORDS_BY_CODE.get(rest.split('/')[0]));
 }
 
 /** The word behind each set of characters: `Map { '1whbbf8' => 'students', ... }`. */
 const WORDS_BY_CODE = new Map([...PAGE_CODES].map(([word, code]) => [code, word]));
+
+/** Which of those words hang off /dashboard; the rest are pages in front of it. */
+const DASHBOARD_WORDS = new Set(DASHBOARD_PAGES);
 
 /**
  * The address read back in the words the app writes: the reverse of adminPath().
  *
  *   '/x7k2mq9/0noosku/12' -> '/dashboard/billing/12'
  *   '/x7k2mq9'            -> '/dashboard'
+ *   '/x7k2mq9/<login>'    -> '/login'
  *
- * Anything that is not a dashboard path is handed back untouched. The menus
- * are what need it: an item asks "is this the page in the address bar?", and
+ * Anything the app does not answer on is handed back untouched. The menus are
+ * what need it: an item asks "is this the page in the address bar?", and
  * `/dashboard/...` is the only spelling the app speaks - so the address is read
  * back into it first, and no component has to know the characters a page hides
  * behind (`billing/create` hides behind two sets of them).
  */
-export function dashboardPath(path) {
+export function appPath(path) {
     const value = String(path || '');
 
-    if (!isAdminPath(value)) return value;
+    if (!isAppPath(value)) return value;
 
     const rest = value.slice(ADMIN_BASE.length).replace(/^\//, '');
 
     if (!rest) return DASHBOARD_ROOT;
 
-    // Every segment, because a page under another hides two sets of characters:
-    // /x7k2mq9/0noosku/1e6z9yi is /dashboard/billing/create.
     const words = rest.split('/').map((segment) => WORDS_BY_CODE.get(segment) || segment);
 
-    return [DASHBOARD_ROOT, ...words].join('/');
+    return DASHBOARD_WORDS.has(words[0]) ? [DASHBOARD_ROOT, ...words].join('/') : `/${words.join('/')}`;
+}
+
+/** appPath(), for the dashboard's own pages - what the menus compare against. */
+export function dashboardPath(path) {
+    return appPath(path);
 }
 
 /**

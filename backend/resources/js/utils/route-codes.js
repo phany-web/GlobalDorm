@@ -14,6 +14,11 @@
 |   /dashboard/billing/12    ->  /x7k2mq9/0noosku/12
 |
 | The characters are the FNV-1a sum of `ADMIN_PATH : word`, written in base 36.
+| That covers every page, not only the dashboard's: the sign-in page, the
+| register page, the Google landing and the two addresses a phone opens from a
+| QR code answer under the same segment (APP_PAGES below), so nothing in the
+| address bar - or in a bookmark, a screenshot, a shared screen - spells out
+| what a page does, or where the way in is.
 | Three things follow from that, and all three are on purpose:
 |
 |   - the address bar, a bookmark and a copy-pasted link never spell out what
@@ -41,7 +46,7 @@
  * `:id` and `:token` style parameters are not words: they are left alone, so
  * an address keeps its invoice number.
  */
-export const ADMIN_PAGES = [
+export const DASHBOARD_PAGES = [
     'students',
     'approvals',
     'rooms',
@@ -60,6 +65,17 @@ export const ADMIN_PAGES = [
     'system',
     'reports',
 ];
+
+/**
+ * The rest of the app: the pages in front of the dashboard and the two a phone
+ * opens from a QR code. They answer on the same segment as the dashboard
+ * (utils/constants.js), so a stranger who lands on the site learns neither the
+ * sign-in address nor the check-in one.
+ */
+export const APP_PAGES = ['login', 'register', 'auth', 'google', 'callback', 'checkin', 'scan'];
+
+/** Every word the app hides: one address segment each. */
+export const PAGE_WORDS = [...DASHBOARD_PAGES, ...APP_PAGES];
 
 /** How many characters stand in for a word - seven, always. */
 export const CODE_LENGTH = 7;
@@ -97,7 +113,7 @@ export function scramble(word, salt, attempt = 0) {
  * Built once, when the app boots, from the same salt every time - which is
  * what makes an address outlive a reload and a deploy.
  */
-export function buildRouteCodes(salt, words = ADMIN_PAGES) {
+export function buildRouteCodes(salt, words = PAGE_WORDS) {
     const codes = new Map();
     const taken = new Set();
 

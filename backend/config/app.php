@@ -56,23 +56,31 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | The dashboard's address
+    | Where the app lives
     |--------------------------------------------------------------------------
     |
-    | The admin side of the app is not mounted at /dashboard. Everything past
-    | the sign-in page hangs off this one random-looking segment instead:
+    | No page is mounted where its name says. Every one - the sign-in page, the
+    | register page, the page Google hands the browser back to, the check-in and
+    | scan pages a QR code opens, and everything in the dashboard - hangs off
+    | this one random-looking segment, on seven characters of its own:
     |
-    |     https://gscdorm.com/x7k2mq9/students
+    |     https://gscdorm.com/x7k2mq9/1whbbf8          Students
+    |     https://gscdorm.com/x7k2mq9/136x4bp          the sign-in page
+    |     https://gscdorm.com/x7k2mq9/0gvbn8d/<token>  a meeting's check-in page
     |
-    | So a stranger who guesses /dashboard finds nothing to sign in to, and the
-    | pages themselves never spell out where they are. The value travels to the
-    | browser in resources/views/app.blade.php (window.__GSCDORM__.adminPath)
-    | and every link is built from it - see resources/js/utils/constants.js.
+    | So a stranger who guesses /login or /dashboard finds nothing at all, and a
+    | link - a screenshot, a shared screen, a QR code somebody photographs -
+    | never spells out what it opens. The value travels to the browser in
+    | resources/views/app.blade.php (window.__GSCDORM__.adminPath) and every link
+    | is built from it - see resources/js/utils/constants.js. The server builds
+    | the QR codes and the Google landing with it too, through
+    | app/Support/RouteCodes.php, which is the same sum in PHP.
     |
-    | Changing it changes every dashboard address at once, which is exactly
-    | what it is for. Keep it short, lowercase and free of slashes; it is one
-    | path segment, not a path. "dashboard" is a valid value and turns the
-    | hiding off.
+    | Changing it changes every address at once, which is exactly what it is
+    | for - including QR codes already printed, so rotate it between meeting
+    | seasons and reprint the cards. Keep it short, lowercase and free of
+    | slashes; it is one path segment, not a path. "dashboard" is a valid value
+    | and turns the hiding off.
     |
     */
 

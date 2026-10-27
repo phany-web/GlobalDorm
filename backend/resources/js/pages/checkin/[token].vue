@@ -128,7 +128,7 @@ async function checkIn() {
 
     if (!auth.user) {
         // Redirect to login, then come back here
-        router.push({ path: '/login', query: { redirect: route.fullPath } });
+        router.push({ path: adminPath('/login'), query: { redirect: route.fullPath } });
         return;
     }
 

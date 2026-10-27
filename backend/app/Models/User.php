@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\RouteCodes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -184,11 +185,13 @@ class User extends Authenticatable
     /**
      * The URL the QR code carries. Encoding a URL rather than the bare code
      * means a phone's own camera app can open it too, which matters because
-     * browsers refuse camera access on anything but a secure origin.
+     * browsers refuse camera access on anything but a secure origin - and the
+     * URL is the scrambled one, because that is where the page answers
+     * (app/Support/RouteCodes.php).
      */
     public function checkInUrl(?string $token = null): string
     {
-        return url('/scan/'.($token ?: $this->checkInToken()));
+        return url(RouteCodes::path('/scan/'.($token ?: $this->checkInToken())));
     }
 
     /**

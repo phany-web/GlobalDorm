@@ -56,7 +56,7 @@
 
 <script setup>
 import { CircleAlert, Hourglass, Loader2, LogIn } from '@lucide/vue';
-import { STORAGE, ADMIN_BASE, adminPath, isAdminPath } from '~/utils/constants';
+import { STORAGE, ADMIN_BASE, adminPath, isAppPath } from '~/utils/constants';
 
 /*
 |--------------------------------------------------------------------------
@@ -86,14 +86,18 @@ const pending = ref(false);
 const email = ref('');
 
 /**
- * Only paths inside the dashboard are honoured, so ?next= cannot be abused.
- *
- * The dashboard lives under its own segment rather than at /dashboard
- * (utils/constants.js), and the query may still carry the old spelling.
+ * Only addresses this app answers on are honoured, so ?next= cannot be abused:
+ * the scrambled ones (isAppPath), and the spellings a session started before a
+ * rename may still be holding. `//evil.example` and every other string falls
+ * back to the dashboard.
  */
 function safeNext(value) {
     const path = String(value || '');
-    return isAdminPath(path) || path.startsWith('/dashboard') ? adminPath(path) : ADMIN_BASE;
+
+    if (isAppPath(path) || path.startsWith('/dashboard')) return adminPath(path);
+    if (/^\/(checkin|scan)\//.test(path)) return adminPath(path);
+
+    return ADMIN_BASE;
 }
 
 onMounted(async () => {

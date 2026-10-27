@@ -1,12 +1,14 @@
 /**
- * Checks the dashboard's addresses before anything ships.
+ * Checks the app's addresses before anything ships.
  *
- * The bug this exists for: a page is added, the router and the sidebar both say
+ * The bug this exists for: a page is added, the router says
  * `/dashboard/inspections`, and nobody notices that `inspections` was never
- * added to `ADMIN_PAGES` - so that one page keeps its name in the address bar
+ * added to `PAGE_WORDS` - so that one page keeps its name in the address bar
  * while every other one is scrambled, and its own link 404s, because the route
  * table only registers the scrambled address. A silent miss in one word costs
- * exactly the thing these addresses are for.
+ * exactly the thing these addresses are for - and the same miss in PHP is
+ * worse, because a QR code minted with '/checkin/...' points at a 404 that
+ * nobody sees until a student is standing at a meeting.
  *
  * So this runs the real map - not a copy - and reads the tree as text:
  *
@@ -16,17 +18,24 @@
  *      reload and a deploy), and a new `ADMIN_PATH` moves every page at once
  *   3. every `/dashboard/...` address written anywhere in the tree is a word
  *      the map knows - a link to a word it does not know would go home
- *   4. the route table registers the scrambled addresses, two pages never
- *      share one, and an unknown address goes home instead of being pointed at
- *      a page (the guess this is all for) - held by asking vue-router itself
- *   5. no link reaches the router untranslated: `RouterLink to="/dashboard"`
- *      and `router.push('/dashboard')` skip `adminPath()` and would 404, and
- *      the two shims every page does rely on still translate
+ *   4. the route table registers the scrambled addresses - the dashboard's
+ *      pages, the sign-in page, the register page, the Google landing and the
+ *      two a QR code opens - two pages never share one, and an unknown address
+ *      goes home instead of being pointed at a page (the guess this is all for)
+ *   5. no link reaches the router untranslated: `RouterLink to="/login"` and
+ *      `router.push('/dashboard')` skip `adminPath()` and would 404, and the
+ *      two shims every page does rely on still translate
+ *   6. the browser's map and the server's map are the same map - this runs
+ *      `php` and compares all of them - and the QR codes and the Google
+ *      landing are built through it, not written by hand
+ *   7. the readable spellings are answered with a 404 at the web server, so
+ *      `/login` and `/checkin/<token>` stay as lost as `/dashboard/students`
  *
  * Run with: npm run check:routes
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createRouter, createMemoryHistory } from 'vue-router';
 
@@ -41,7 +50,7 @@ const root = new URL('../', import.meta.url);
 const read = (file) => fs.readFileSync(new URL(file, root), 'utf8');
 const jsRoot = fileURLToPath(new URL('../resources/js/', import.meta.url));
 
-const { ADMIN_PAGES, CODE_LENGTH, buildRouteCodes, scramble } = await import(
+const { PAGE_WORDS, DASHBOARD_PAGES, CODE_LENGTH, buildRouteCodes, scramble } = await import(
     new URL('../resources/js/utils/route-codes.js', import.meta.url)
 );
 
@@ -53,7 +62,7 @@ const FALLBACK_SALT = 'x7k2mq9';
 const codes = buildRouteCodes(FALLBACK_SALT);
 const spelled = [...codes.values()];
 
-check('every page has a word', codes.size === ADMIN_PAGES.length);
+check('every page has a word', codes.size === PAGE_WORDS.length);
 check(
     `every word becomes ${CODE_LENGTH} characters and nothing else`,
     spelled.every((code) => new RegExp(`^[0-9a-z]{${CODE_LENGTH}}$`).test(code)),
@@ -62,11 +71,11 @@ check(
 check('no two pages share characters', new Set(spelled).size === spelled.length);
 check(
     'no address spells the word it hides',
-    ADMIN_PAGES.every((word) => !codes.get(word).includes(word)),
+    PAGE_WORDS.every((word) => !codes.get(word).includes(word)),
 );
 check(
     'a word is not its own address',
-    ADMIN_PAGES.every((word) => codes.get(word) !== word),
+    PAGE_WORDS.every((word) => codes.get(word) !== word),
 );
 
 /* ----------------------------------- 2. the same map, and a new one per move */
@@ -75,7 +84,7 @@ const again = buildRouteCodes(FALLBACK_SALT);
 
 check(
     'the same deployment answers on the same addresses',
-    ADMIN_PAGES.every((word) => again.get(word) === codes.get(word)),
+    PAGE_WORDS.every((word) => again.get(word) === codes.get(word)),
     'a bookmark survives a reload and a deploy',
 );
 check(
@@ -87,12 +96,12 @@ const moved = buildRouteCodes('n3wpa7h');
 
 check(
     'a new ADMIN_PATH moves every page',
-    ADMIN_PAGES.every((word) => moved.get(word) !== codes.get(word)),
+    PAGE_WORDS.every((word) => moved.get(word) !== codes.get(word)),
     `${codes.get('students')} -> ${moved.get('students')}`,
 );
 check(
     'a different ADMIN_PATH cannot land on another page',
-    new Set([...spelled, ...moved.values()]).size === ADMIN_PAGES.length * 2,
+    new Set([...spelled, ...moved.values()]).size === PAGE_WORDS.length * 2,
 );
 
 /* --------------------------------- 3. every address written is a word it knows */
@@ -128,7 +137,7 @@ for (const file of sources(jsRoot)) {
 
         seen += 1;
 
-        if (NOT_PAGES.has(word) || ADMIN_PAGES.includes(word)) continue;
+        if (NOT_PAGES.has(word) || PAGE_WORDS.includes(word)) continue;
 
         unknown.push(`${path.relative(jsRoot, file).replace(/\\/g, '/')}: ${match[1]}`);
     }
@@ -143,36 +152,82 @@ check(
 /* ------------------------------------------------ 4. what the router registers */
 
 const routerSource = read('resources/js/router/index.js');
-const routes = [...routerSource.matchAll(/path: adminPath\('(\/dashboard[^']*)'\)/g)].map((match) => match[1]);
+const routes = [...routerSource.matchAll(/path: adminPath\('([^']*)'\)/g)].map((match) => match[1]);
 
-/** `students` from `/dashboard/students/12`; a parameter is not a word. */
-const routeWords = [...new Set(routes.flatMap((route) => route.split('/').slice(2)))].filter(
-    (word) => word && !word.startsWith(':'),
-);
+/**
+ * The words a page hides, whatever its address is: `/dashboard/students/12`
+ * hides `students`, `/auth/google/callback` hides three of them, `/checkin/:token`
+ * hides one and keeps its token. A parameter is not a word.
+ */
+const wordsIn = (route) =>
+    route
+        .replace(/^\/dashboard\b/, '')
+        .split('/')
+        .filter((segment) => segment && !segment.startsWith(':'));
+
+const routeWords = [...new Set(routes.flatMap(wordsIn))];
 
 check(
     'the route table asks adminPath() for its addresses',
-    routes.length > ADMIN_PAGES.length,
+    routes.length > PAGE_WORDS.length,
     `${routes.length} routes`,
 );
-check('no route is registered under a readable word', !/path: '\/dashboard/.test(routerSource));
+check(
+    'no route is registered under a readable address',
+    [...routerSource.matchAll(/path: '([^']*)'/g)]
+        .map((match) => match[1])
+        .every((address) => address === '/' || address.startsWith('/:pathMatch')),
+    routes.join(', '),
+);
 check(
     'the route table and the map know the same words',
-    routeWords.length === ADMIN_PAGES.length && routeWords.every((word) => ADMIN_PAGES.includes(word)),
+    routeWords.length === PAGE_WORDS.length && routeWords.every((word) => PAGE_WORDS.includes(word)),
     [
-        ...routeWords.filter((word) => !ADMIN_PAGES.includes(word)).map((word) => `unhidden: ${word}`),
-        ...ADMIN_PAGES.filter((word) => !routeWords.includes(word)).map((word) => `no route: ${word}`),
+        ...routeWords.filter((word) => !PAGE_WORDS.includes(word)).map((word) => `unhidden: ${word}`),
+        ...PAGE_WORDS.filter((word) => !routeWords.includes(word)).map((word) => `no route: ${word}`),
     ].join(', ') || `${routeWords.length} words`,
 );
-
-const registered = routes.map((route) =>
-    // The translation the app itself does: whole words only, a parameter kept.
-    route
-        .replace(/^\/dashboard\/?/, '')
-        .split('/')
-        .map((segment) => codes.get(segment) || segment)
-        .join('/'),
+check(
+    'the dashboard words hang off /dashboard, the rest hang off the root',
+    DASHBOARD_PAGES.every((word) =>
+        routes.some((route) => route.startsWith('/dashboard') && wordsIn(route).includes(word)),
+    ) &&
+        PAGE_WORDS.filter((word) => !DASHBOARD_PAGES.includes(word)).every((word) =>
+            routes.some((route) => !route.startsWith('/dashboard') && wordsIn(route).includes(word)),
+        ),
+    `${DASHBOARD_PAGES.length} dashboard words, ${PAGE_WORDS.length - DASHBOARD_PAGES.length} in front`,
 );
+
+/*
+ * The translation the app itself does, written out once more (constants.js
+ * cannot be imported here: it asks import.meta.env and a `~` alias). It is the
+ * same rule - the dashboard's own pages hang off /dashboard, everything else
+ * hangs off the root - and section 6 proves the server agrees with it.
+ */
+function addressFor(target) {
+    const cut = target.search(/[?#]/);
+    const route = cut === -1 ? target : target.slice(0, cut);
+    const tail = cut === -1 ? '' : target.slice(cut);
+
+    if (!route.startsWith('/') || route === '/') return target;
+
+    const clean = route.replace(/\/+$/, '') || '/';
+
+    if (clean === '/dashboard') return `/${FALLBACK_SALT}${tail}`;
+
+    const underDashboard = clean.startsWith('/dashboard/');
+    const rest = underDashboard ? clean.slice('/dashboard/'.length) : clean.slice(1);
+    const segments = rest.split('/');
+
+    // `/api/bills` is not a page, whatever the map says about `api`.
+    if (!underDashboard && !codes.has(segments[0])) return target;
+
+    return `/${FALLBACK_SALT}/${segments
+        .map((segment) => codes.get(segment) || segment)
+        .join('/')}${tail}`;
+}
+
+const registered = routes.map((route) => addressFor(route));
 
 check(
     'two pages never share an address',
@@ -181,8 +236,8 @@ check(
 );
 check(
     'no registered address still spells a word',
-    registered.every((address) => !address.split('/').some((segment) => ADMIN_PAGES.includes(segment))),
-    `including the nested one: /dashboard/billing/create -> /${[
+    registered.every((address) => !address.split('/').some((segment) => PAGE_WORDS.includes(segment))),
+    `including the nested one: /dashboard/billing/create -> /x7k2mq9/${[
         codes.get('billing'),
         codes.get('create'),
     ].join('/')}`,
@@ -195,18 +250,10 @@ check(
 /*
  * The checks above read the table as text. This one asks vue-router to resolve
  * an address, because the question that matters is not what the file says but
- * what the router answers: `/x7k2mq9/1whbbf8` is Students, and
- * `/x7k2mq9/students` - the guess this is all for - is nothing.
+ * what the router answers: `/x7k2mq9/1whbbf8` is Students, `/x7k2mq9/<login>`
+ * is the sign-in page, and `/x7k2mq9/students` - the guess this is all for -
+ * plus `/login` itself, are nothing.
  */
-const addressFor = (target) =>
-    target === '/dashboard'
-        ? `/${FALLBACK_SALT}`
-        : `/${FALLBACK_SALT}/${target
-              .slice('/dashboard/'.length)
-              .split('/')
-              .map((segment) => codes.get(segment) || segment)
-              .join('/')}`;
-
 const tableStart = routerSource.indexOf('const routes = [');
 const tableSource = routerSource
     .slice(tableStart, routerSource.indexOf('\n];', tableStart) + 3)
@@ -227,6 +274,17 @@ check(
     `${table.length} routes resolved`,
 );
 check(
+    'the pages in front of the dashboard answer on the same segment',
+    nameAt(`/${FALLBACK_SALT}/${codes.get('login')}`) === 'login' &&
+        nameAt(`/${FALLBACK_SALT}/${codes.get('register')}`) === 'register' &&
+        nameAt(
+            `/${FALLBACK_SALT}/${codes.get('auth')}/${codes.get('google')}/${codes.get('callback')}`,
+        ) === 'google-callback' &&
+        nameAt(`/${FALLBACK_SALT}/${codes.get('checkin')}/chk_abc`) === 'meeting-checkin' &&
+        nameAt(`/${FALLBACK_SALT}/${codes.get('scan')}/abc`) === 'meeting-scan',
+    `/${FALLBACK_SALT}/${codes.get('login')}, /${FALLBACK_SALT}/${codes.get('checkin')}/chk_abc`,
+);
+check(
     'the words themselves resolve to nothing',
     [
         '/x7k2mq9/students',
@@ -234,8 +292,15 @@ check(
         '/dashboard',
         '/dashboard/students',
         '/x7k2mq9/nonsense',
+        '/login',
+        '/register',
+        '/checkin/chk_abc',
+        '/scan/abc',
+        '/auth/google/callback',
+        `/${FALLBACK_SALT}/login`,
+        `/${FALLBACK_SALT}/checkin/chk_abc`,
     ].every((address) => nameAt(address) === undefined),
-    '/x7k2mq9/students, /dashboard/students',
+    '/x7k2mq9/students, /dashboard/students, /login, /checkin/chk_abc',
 );
 
 
@@ -252,6 +317,26 @@ for (const file of sources(jsRoot)) {
     if (/router\.(push|replace)\(\s*(['"`]\/dashboard|\{?\s*path:\s*['"`]\/dashboard)/.test(text)) {
         rawLinks.push(path.basename(file));
     }
+}
+
+/*
+ * The same question for the pages in front of the dashboard. They are written
+ * `/login`, `/register`, `/checkin/<token>`, `/scan/<token>` and
+ * `/auth/google/callback`, and they hide behind the same map - so a raw
+ * `<RouterLink>` or `router.push()` to one of them 404s just as quietly.
+ * `/api/...` is deliberately absent: the API answers where it says.
+ */
+const quote = '[\'"\\x60]';
+const front = `\\/(?:${PAGE_WORDS.filter((word) => !DASHBOARD_PAGES.includes(word)).join('|')})(?:[\\/?#]|${quote})`;
+const frontLink = new RegExp(`<RouterLink[^>]*\\bto=${quote}${front}`);
+const frontCode = new RegExp(
+    `router\\.(push|replace)\\(\\s*(?:${quote}${front}|\\{?\\s*path:\\s*${quote}${front})`,
+);
+
+for (const file of sources(jsRoot)) {
+    const text = fs.readFileSync(file, 'utf8');
+
+    if (frontLink.test(text) || frontCode.test(text)) rawLinks.push(path.basename(file));
 }
 
 check(
@@ -312,6 +397,114 @@ check(
     /export function dashboardPath\(/.test(read('resources/js/utils/constants.js')) &&
         /export function isAtPath\(/.test(read('resources/js/utils/constants.js')),
     '/x7k2mq9/0noosku/12 -> /dashboard/billing/12',
+);
+
+/* ------------------------ 6. the server scrambles exactly the same way */
+
+/*
+ * A QR code is minted in PHP and opened in a browser, so the two maps have to
+ * be one map: if `scramble('students')` disagreed by a single character, every
+ * code printed this morning points at a 404 this afternoon, and the code that
+ * says so is the one code nobody looks at. There is no shared library between a
+ * Vue app and Laravel, so the check runs `php` and compares the answers.
+ */
+function php(expression) {
+    return execFileSync('php', ['-r', `require 'app/Support/RouteCodes.php'; echo ${expression};`], {
+        cwd: fileURLToPath(root),
+        encoding: 'utf8',
+    });
+}
+
+let serverCodes = null;
+let serverError = '';
+
+try {
+    serverCodes = JSON.parse(php(`json_encode(\\App\\Support\\RouteCodes::map('${FALLBACK_SALT}'))`));
+} catch (error) {
+    serverError = String(error.stderr || error.message || 'php not found')
+        .trim()
+        .split('\n')
+        .pop();
+}
+
+check(
+    'the server scrambles a word exactly as the browser does',
+    serverCodes !== null &&
+        Object.keys(serverCodes).length === PAGE_WORDS.length &&
+        [...codes].every(([word, code]) => serverCodes[word] === code),
+    serverCodes ? `${Object.keys(serverCodes).length} words agree` : serverError,
+);
+
+/* The addresses a QR code and a Google sign-in land on, both sides. */
+const mirrored = [
+    '/dashboard',
+    '/dashboard/billing/12',
+    '/login',
+    '/register',
+    '/checkin/chk_abc',
+    '/scan/abc',
+    '/auth/google/callback',
+    '/login?next=1',
+    '/dashboard/billing/12?pay=1',
+    '/api/bills',
+];
+
+let serverPaths = null;
+
+try {
+    serverPaths = mirrored.map((target) =>
+        php(`\\App\\Support\\RouteCodes::path(${JSON.stringify(target)}, '${FALLBACK_SALT}')`),
+    );
+} catch (error) {
+    serverPaths = null;
+}
+
+const mismatched = serverPaths
+    ? serverPaths.map((address, index) => [address, addressFor(mirrored[index])]).find(([a, b]) => a !== b)
+    : ['php failed', ''];
+
+check(
+    'the server builds the same address for every link',
+    serverPaths !== null && mismatched === undefined,
+    (mismatched || []).join(' != ') || `${mirrored.length} addresses agree, /api/bills untouched`,
+);
+
+/*
+ * And the two places that would build one by hand: a QR code is written into a
+ * meeting poster and a student's card, and the Google landing is a 302 - both
+ * are read out of the PHP rather than trusted, because a hardcoded '/checkin/'
+ * is exactly the silent miss this file exists for.
+ */
+check(
+    'the QR code and the Google landing are built through RouteCodes',
+    /RouteCodes::path\('\/checkin\//.test(read('app/Models/Meeting.php')) &&
+        /RouteCodes::path\('\/scan\//.test(read('app/Models/User.php')) &&
+        /RouteCodes::path\('\/auth\/google\/callback'\)/.test(
+            read('app/Http/Controllers/Api/GoogleAuthController.php'),
+        ),
+    'Meeting::checkInUrl, User::checkInUrl, GoogleAuthController::backToApp',
+);
+
+/* ---------------------------------------- 7. the readable spellings are 404s */
+
+/*
+ * The map only hides a page if the web server refuses to serve the shell at the
+ * old address: an SPA catch-all answers `/login` with the app, the app's own
+ * router then sends it home - and `/checkin/<token>` is a token somebody can
+ * photograph. So every first word the app hides must be answered with a 404,
+ * and nothing else may be: the rest of the tree is the catch-all.
+ */
+const hiddenWords = (/\/\*[^]*?\*\/\s*\$hidden = \[([^\]]*)\]/.exec(read('routes/web.php')) || [, ''])[1]
+    .match(/'[^']+'/g)
+    ?.map((word) => word.slice(1, -1)) || [];
+
+const firstSegments = [...new Set(routes.map((route) => route.split('/')[1]))];
+
+check(
+    'every word the app hides is a 404 when it is spelled out',
+    firstSegments.every((word) => hiddenWords.includes(word)) &&
+        hiddenWords.every((word) => firstSegments.includes(word)),
+    firstSegments.join(', ') || 'no routes read',
 );
 
 const failed = results.filter((entry) => !entry.ok);

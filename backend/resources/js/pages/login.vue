@@ -135,7 +135,7 @@
 
 <script setup>
 import { CircleAlert, Eye, EyeOff, Loader2, Lock, LogIn, Mail, ShieldAlert } from '@lucide/vue';
-import { STORAGE, ADMIN_BASE, isAdminPath } from '~/utils/constants';
+import { STORAGE, ADMIN_BASE, isAppPath } from '~/utils/constants';
 
 /*
 |--------------------------------------------------------------------------
@@ -181,12 +181,13 @@ onMounted(() => {
             return;
         }
         const saved = sessionStorage.getItem(STORAGE.redirect);
-        // The dashboard answers on its own segment (utils/constants.js), so a
-        // remembered address is checked against that - and against the old
-        // `/dashboard/...` spelling a session may still be holding.
+        // Every page answers on the app's own segment (utils/constants.js), so
+        // a remembered address is checked against that - and against the old
+        // `/dashboard/...`, `/checkin/...` and `/scan/...` spellings a session
+        // may still be holding.
         if (
             saved &&
-            (isAdminPath(saved) ||
+            (isAppPath(saved) ||
                 saved.startsWith('/dashboard') ||
                 saved.startsWith('/scan/') ||
                 saved.startsWith('/checkin/'))

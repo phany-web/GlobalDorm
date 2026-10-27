@@ -146,7 +146,7 @@ async function scanWithMeeting(meetingId = null) {
     needMeetingChoice.value = false;
 
     if (!auth.user) {
-        router.push({ path: '/login', query: { redirect: route.fullPath } });
+        router.push({ path: adminPath('/login'), query: { redirect: route.fullPath } });
         return;
     }
 

@@ -690,7 +690,7 @@ supplies:
 | `APP_URL` | `https://<cloud-domain>` | what the app builds links and image URLs with |
 | `LOG_CHANNEL` | `stderr` | optional: Cloud already points this at its own `laravel-cloud-socket` channel, which the **Logs** tab reads; `stderr` is for raw stdout. A file in the container is invisible either way |
 | `LOG_LEVEL` | `warning` | `debug` while something is being diagnosed |
-| `ADMIN_PATH` | `x7k2mq9` | the dashboard's only address - see "The dashboard's address" below. Leaving it out is not a broken link (`config/app.php` falls back to the same segment), but then moving the dashboard means editing that file and rebuilding; a value set here needs a redeploy, like every other variable |
+| `ADMIN_PATH` | `x7k2mq9` | the app's only address - see "No page lives where its name says" below. Leaving it out is not a broken link (`config/app.php` falls back to the same segment), but then moving the app means editing that file and rebuilding; a value set here needs a redeploy, like every other variable - and it moves every QR code with it |
 | `SESSION_DRIVER` | `database` | not `file`: the disk is per-replica and reset on deploy |
 | `CACHE_STORE` | `database` | same reason |
 | `QUEUE_CONNECTION` | `database` | jobs wait in the table until a worker exists |
@@ -1009,14 +1009,14 @@ curl -H "Authorization: Bearer $TOKEN" \
 
   That restores the missing `ON DELETE CASCADE` constraints. **Note:** it drops all data.
 
-## 🕵️ The dashboard's address, and the sign-in limit
+## 🕵️ The app's address, the pages in front of it, and the sign-in limit
 
 Two small things the URL bar and the sign-in form now do.
 
-### The dashboard is not at `/dashboard`
+### No page lives where its name says
 
-Everything past the sign-in page is served from one random segment, and every
-page under it answers on seven characters instead of its own name - both set by
+Every page - not just the dashboard - is served from one random segment, and
+each answers on seven characters instead of its own name. Both are set by
 `ADMIN_PATH` (`backend/.env`, `render.yaml`, `docker-compose.yml`, the Laravel
 Cloud environment, read into `config('app.admin_path')`):
 
@@ -1027,46 +1027,79 @@ Cloud environment, read into `config('app.admin_path')`):
 | `https://gscdorm.com/x7k2mq9/students` | the shell loads, then the router sends it home - the word a stranger would try gets no page |
 | `https://gscdorm.com/x7k2mq9/1whbbf8` | Students |
 | `https://gscdorm.com/x7k2mq9/0noosku/12` | invoice `12` - a refresh works, the shell is served for it |
+| `https://gscdorm.com/login` | **404** - the sign-in page is online, but its address is not `/login` |
+| `https://gscdorm.com/x7k2mq9/136x4bp` | the sign-in page |
+| `https://gscdorm.com/x7k2mq9/10tt95i/0mhcsut/0zgur4x` | where Google hands the browser back |
+| `https://gscdorm.com/checkin/<token>` | **404** - a QR code's token is never on a readable address |
+| `https://gscdorm.com/x7k2mq9/0gvbn8d/<token>` | the check-in page a meeting's QR code opens |
+| `https://gscdorm.com/x7k2mq9/1l48a0b/<token>` | the student's own card, once scanned |
 
-The seven characters are the FNV-1a sum of `ADMIN_PATH:word`, written in base 36
-(`backend/resources/js/utils/route-codes.js`), which buys three things:
+Nobody has to type any of these: the home page's **Sign in** button already knows
+the address, and every link inside the app is written in readable terms
+(`to="/login"`) and translated on the way out.
+
+The twenty-four words are the dashboard's seventeen pages plus the seven in
+front of them (`login`, `register`, `auth`, `google`, `callback`, `checkin`,
+`scan`), and the seven characters are the FNV-1a sum of `ADMIN_PATH:word`
+written in base 36 (`backend/resources/js/utils/route-codes.js`), which buys
+three things:
 
 - **a bookmark survives** a reload and a deploy - the same sum every time;
 - **a link gives nothing away**: a screenshot, a shared screen or a browser
   history never spells the page's name, and one page's characters say nothing
-  about another's;
+  about another's - which matters most for `/checkin/<token>`, a link that
+  otherwise says "this is a check-in, and here is the token";
 - **changing `ADMIN_PATH` moves every page at once**, to addresses nobody has
   seen, without touching a single page.
 
-The pages themselves still *read* like Nuxt - a link is written
-`to="/dashboard/students"` - and the address is translated once, on the way out,
-so no page has to know where it really lives:
+There is a second implementation of that sum in PHP -
+`backend/app/Support/RouteCodes.php` - because the server builds two links the
+browser never sees: the URL inside a meeting's QR code (`Meeting::checkInUrl()`)
+and inside a student's card (`User::checkInUrl()`), and the 302 that lands
+Google's answer on the callback page (`GoogleAuthController::backToApp()`). All
+three go through `RouteCodes::path()`, and `npm run check:routes` runs `php` and
+compares its answers with the browser's, word by word - a QR code minted from a
+different sum points at a 404 that nobody notices until a student is standing at
+a meeting.
 
-- `backend/resources/js/utils/constants.js` - `ADMIN_BASE`, `adminPath()` (out),
-  and `dashboardPath()` / `isAtPath()` (back, so a menu item can ask "is this
-  me?" in `/dashboard` terms instead of comparing characters); the segment
-  arrives from `app.blade.php` as `window.__GSCDORM__.adminPath`, so **moving
-  the dashboard is an env change, not a rebuild** (run `php artisan config:clear`
-  if the server caches its config).
+The pages themselves still *read* like Nuxt - a link is written
+`to="/dashboard/students"` or `to="/login"` - and the address is translated
+once, on the way out, so no page has to know where it really lives:
+
+- `backend/resources/js/utils/constants.js` - `ADMIN_BASE`, `adminPath()` (out:
+  the dashboard's pages hang off `/dashboard`, the ones in front hang off the
+  root, and `/api/...` is handed back untouched), `appPath()` / `dashboardPath()`
+  / `isAtPath()` (back, so a menu item can ask "is this me?" in `/dashboard`
+  terms instead of comparing characters) and `isAppPath()` / `isAdminPath()`
+  (which of the two a URL is); the segment arrives from `app.blade.php` as
+  `window.__GSCDORM__.adminPath`, so **moving the app is an env change, not a
+  rebuild** (run `php artisan config:clear` if the server caches its config).
 - `backend/resources/js/nuxt-compat.js` - `NuxtLink` translates `to`.
 - `backend/resources/js/composables/useNuxtCompat.js` - `navigateTo()` translates too.
 - `backend/resources/js/router/index.js` - the route table is built with
-  `adminPath()`; anything else it is asked for - `/x7k2mq9/students`, the old
-  `/dashboard/...` spelling - goes home, so a wrong guess is never told which
-  word would have been right.
+  `adminPath()`; anything else it is asked for - `/x7k2mq9/students`, `/login`,
+  the old `/dashboard/...` spelling - goes home, so a wrong guess is never told
+  which word would have been right.
+- `backend/routes/web.php` - `/dashboard`, `/login`, `/register`, `/auth`,
+  `/checkin` and `/scan` answer **404** at the web server, so the shell is never
+  even handed over for a readable guess.
 
-`npm run check:routes` holds all of it before a deploy: twenty-four checks over
-the map (format, collisions, determinism, rotation), over the tree (every
-`/dashboard/...` a page writes is a word the map knows) and over the wiring (the
+`npm run check:routes` holds all of it before a deploy: thirty checks over the
+map (format, collisions, determinism, rotation), over the tree (every
+`/dashboard/...` a page writes is a word the map knows), over the wiring (the
 route table registers scrambled addresses, `vue-router` resolves them and
 answers the words with nothing, no `RouterLink` / `router.push` skips
-`adminPath()`).
+`adminPath()`), over the server (all twenty-four words and ten addresses agree
+with `php`, the QR code and the Google landing are built through `RouteCodes`,
+every readable word is a 404).
 
-Change `ADMIN_PATH` and every dashboard link moves with it. Keep it one segment,
-no slashes, and keep `backend/.env` and the server in step. A value of
-`dashboard` turns the hiding off. This is **obscurity, not security** - the door
-is still `auth:sanctum` plus roles, and anyone who reads the bundle can work the
-sum backwards; the random segments only keep the door from being found.
+Change `ADMIN_PATH` and every link moves with it - including every QR code
+already printed, which is the one thing to remember: rotate it after a meeting
+season, not during one, and reprint the cards. Keep it one segment, no slashes,
+and keep `backend/.env` and the server in step. A value of `dashboard` turns the
+hiding off. This is **obscurity, not security** - the door is still
+`auth:sanctum` plus roles, and anyone who reads the bundle can work the sum
+backwards; the random segments only keep the door from being found.
 
 ### Signing in and out is rate limited
 
@@ -1358,7 +1391,7 @@ in until an admin confirms it**.
 
 | Step | What happens |
 |---|---|
-| 1 | The student opens **`/register`** (linked from the sign-in page) and answers three short steps: **Account** (name, email, phone, gender, date of birth, photo), **Studies** (study/work, university, faculty, major, year, workplace, position, vehicle and its photos, emergency contact) and **Finish** (identity card number and both sides, Facebook, then the password — last) |
+| 1 | The student opens the **register page** (the link at the foot of the sign-in page - it answers on a scrambled address like every page, `adminPath('/register')`) and answers three short steps: **Account** (name, email, phone, gender, date of birth, photo), **Studies** (study/work, university, faculty, major, year, workplace, position, vehicle and its photos, emergency contact) and **Finish** (identity card number and both sides, Facebook, then the password — last) |
 | 2 | `POST /api/register` creates the `users` row with `approval_status = 'pending'` plus the matching `students` row (studies, vehicle, contact and identity card included, register number generated), and notifies every admin |
 | 3 | No token is issued — the page turns into an **"Application sent"** screen that explains what happens next |
 | 4 | Signing in is refused with **HTTP 403** and a clear explanation |
@@ -1426,7 +1459,7 @@ PUT /api/students/{student}/reject   → reject a registration        (admin)
 
 ```bash
 npm run check:register   # the form's rules, the payload, and the wiring of both pages
-npm run check:routes     # every page's scrambled address, and nothing skips the translation
+npm run check:routes     # every page's scrambled address, the PHP copy of it, and nothing skips the translation
 ```
 
 ## 🔁 Git automation

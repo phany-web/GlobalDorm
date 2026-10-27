@@ -13,12 +13,21 @@ use Illuminate\Support\Facades\Route;
 */
 
 /*
- * The dashboard does not live at /dashboard any more: it answers on the random
- * segment in config/app.php ("The dashboard's address"). Answering 404 there
- * is what keeps it hidden - a stranger who guesses the old address is told
- * nothing, instead of being shown a sign-in page and where it leads.
+ * Not one page lives where its name says. Everything answers on the random
+ * segment in config/app.php ("Where the app lives"), each of its words
+ * scrambled on top (app/Support/RouteCodes.php). Answering 404 on the old
+ * spellings is what keeps the app hidden: a stranger who guesses `/login`,
+ * `/checkin/<token>` or `/dashboard/students` is told nothing, instead of being
+ * shown a sign-in page and where it leads.
+ *
+ * The API is not affected - it is mounted under /api (routes/api.php) and a
+ * request for a token still has to say what it is.
  */
-Route::get('/dashboard/{any?}', fn () => abort(404))->where('any', '.*');
+$hidden = ['dashboard', 'login', 'register', 'auth', 'checkin', 'scan'];
+
+foreach ($hidden as $word) {
+    Route::get('/'.$word.'/{any?}', fn () => abort(404))->where('any', '.*');
+}
 
 Route::get('/{any}', function () {
     return view('app');

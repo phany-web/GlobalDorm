@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\RouteCodes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -173,10 +174,17 @@ class Meeting extends Model
         ];
     }
 
-    /** The URL the QR code points at (uses the current request host). */
+    /**
+     * The URL the QR code points at (uses the current request host).
+     *
+     * Built through RouteCodes::path() rather than written as '/checkin/...':
+     * the page answers on the app's own segment behind a scrambled word
+     * (app/Support/RouteCodes.php), so the code has to be minted with the
+     * address the browser will really find.
+     */
     public function checkInUrl(): string
     {
-        return url('/checkin/'.$this->qr_token);
+        return url(RouteCodes::path('/checkin/'.$this->qr_token));
     }
 
     /** Check if coordinates are within the meeting's protected radius. */

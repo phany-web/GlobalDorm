@@ -825,6 +825,7 @@ import {
     VolumeX,
 } from '@lucide/vue';
 import jsQR from 'jsqr';
+import { adminPath } from '~/utils/constants';
 
 usePageTitle('Meetings');
 
@@ -1399,16 +1400,25 @@ async function scanLoop() {
 async function handleScannedCode(rawToken) {
     scanning.value = false;
 
-    // Clean / extract token from URL if full URL was scanned
-    let token = String(rawToken || '').trim();
-    const urlMatch = token.match(/\/(?:scan|checkin)\/([^/?#\s]+)/i);
-    if (urlMatch) {
-        token = urlMatch[1];
-    } else if (token.startsWith('{') && token.endsWith('}')) {
+    /*
+     * A code may carry a URL rather than a token - the ones this app mints point
+     * at /x7k2mq9/<scrambled check-in word>/<token> - so the token is the last
+     * part of the path. The words in front of it are scrambled, which is why
+     * nothing here matches them by name (see utils/route-codes.js).
+     */
+    const scanned = String(rawToken || '').trim();
+    const wasCheckInLink =
+        /\/checkin(\/|$)/i.test(scanned) || scanned.includes(adminPath('/checkin'));
+
+    let token = scanned;
+    if (token.startsWith('{') && token.endsWith('}')) {
         try {
             const parsed = JSON.parse(token);
             token = parsed.token || parsed.code || token;
         } catch (_) {}
+    } else if (/^[a-z]+:\/\//i.test(token) || token.startsWith('/')) {
+        const last = token.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop() || '';
+        if (last) token = decodeURIComponent(last);
     }
 
     // Try to acquire fresh coordinates if meeting requires location and coordinates are missing
@@ -1434,7 +1444,7 @@ async function handleScannedCode(rawToken) {
     try {
         let res;
         // If user is a student, or if token starts with chk_ (meeting token), check in!
-        if (auth.isStudent || token.startsWith('chk_') || rawToken.includes('/checkin/')) {
+        if (auth.isStudent || token.startsWith('chk_') || wasCheckInLink) {
             res = await api.post('/meetings/check-in', {
                 token,
                 latitude: lat,

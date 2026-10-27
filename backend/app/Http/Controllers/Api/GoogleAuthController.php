@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\RouteCodes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ use Illuminate\Support\Str;
  *         --(2) Google consent screen--> Google
  *         --(3) redirect with ?code---->  GET /api/auth/google/callback
  *         --(4) find-or-create the student, issue a Sanctum token
- *         --(5) 302 back to the SPA ---->  /auth/google/callback?token=...
+ *         --(5) 302 back to the SPA ---->  /x7k2mq9/<scrambled>?token=...
  *
  * Implemented against Google's public OAuth 2.0 endpoints with Laravel's
  * HTTP client (Guzzle, already in the project) - no extra package needed.
@@ -384,7 +385,9 @@ class GoogleAuthController extends Controller
 
         $clean = array_filter($params, fn ($value) => $value !== null && $value !== '');
 
-        return redirect()->away($base.'/auth/google/callback?'.http_build_query($clean));
+        // The landing page is scrambled like every other one (RouteCodes), so
+        // the browser is not told it is returning to a page called "callback".
+        return redirect()->away($base.RouteCodes::path('/auth/google/callback').'?'.http_build_query($clean));
     }
 }
 

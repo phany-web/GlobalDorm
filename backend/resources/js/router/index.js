@@ -6,12 +6,13 @@ import { ADMIN_BASE, STORAGE, adminPath } from '~/utils/constants';
 |--------------------------------------------------------------------------
 | The route table
 |--------------------------------------------------------------------------
-| The dashboard's twenty pages are written as `/dashboard/...`, which is what
-| the menus, the breadcrumbs and the page titles speak, and `adminPath()` gives
-| each one the address it is really served from: the admin segment, then a
-| scrambled word per page - `/x7k2mq9/1whbbf8`, never `/x7k2mq9/students` (see
-| utils/route-codes.js). Nothing else in the tree has to know: NuxtLink and
-| navigateTo translate on the way out.
+| Every page is written the way it reads - `/dashboard/students`, `/login`,
+| `/checkin/:token` - and `adminPath()` gives each one the address it is really
+| served from: the admin segment, then a scrambled word per segment -
+| `/x7k2mq9/1whbbf8`, never `/x7k2mq9/students`, and never `/login` for the way
+| in either (see utils/route-codes.js). Nothing else in the tree has to know:
+| NuxtLink and navigateTo translate on the way out, and the PHP side builds the
+| same addresses for the QR codes it mints (app/Support/RouteCodes.php).
 */
 const routes = [
     {
@@ -21,13 +22,13 @@ const routes = [
         meta: { layout: 'default' },
     },
     {
-        path: '/login',
+        path: adminPath('/login'),
         name: 'login',
         component: () => import('~/pages/login.vue'),
         meta: { layout: 'auth', middleware: 'guest', title: 'Sign in' },
     },
     {
-        path: '/register',
+        path: adminPath('/register'),
         name: 'register',
         component: () => import('~/pages/register.vue'),
         // A student registers themselves; the account waits for the office.
@@ -35,7 +36,7 @@ const routes = [
         meta: { layout: 'auth', middleware: 'guest', title: 'Create an account' },
     },
     {
-        path: '/auth/google/callback',
+        path: adminPath('/auth/google/callback'),
         name: 'google-callback',
         component: () => import('~/pages/auth/google/callback.vue'),
         meta: { layout: 'auth', title: 'Signing in' },
@@ -161,13 +162,13 @@ const routes = [
         meta: { layout: 'dashboard', middleware: 'auth', title: 'Reports & Analytics' },
     },
     {
-        path: '/checkin/:token',
+        path: adminPath('/checkin/:token'),
         name: 'meeting-checkin',
         component: () => import('~/pages/checkin/[token].vue'),
         meta: { layout: 'default', title: 'Check In' },
     },
     {
-        path: '/scan/:token',
+        path: adminPath('/scan/:token'),
         name: 'meeting-scan',
         component: () => import('~/pages/scan/[token].vue'),
         meta: { layout: 'default', middleware: 'auth', title: 'Scan Attendee' },
@@ -175,10 +176,10 @@ const routes = [
     {
         /*
          * Nothing else is a page - and after the scramble that includes the
-         * words themselves. `/x7k2mq9/students` is exactly the guess the
-         * scrambled addresses exist to defeat, and so is the `/dashboard/...`
-         * spelling from before the move; both go home rather than confirming
-         * which word would have been right.
+         * words themselves. `/x7k2mq9/students`, `/x7k2mq9/login` and the
+         * `/dashboard/...` spelling from before the move are exactly the
+         * guesses the scrambled addresses exist to defeat: all of them go home
+         * rather than confirming which word would have been right.
          */
         path: '/:pathMatch(.*)*',
         redirect: '/',
@@ -203,7 +204,7 @@ router.beforeEach(async (to) => {
             try {
                 sessionStorage.setItem(STORAGE.redirect, to.fullPath);
             } catch (e) { /* storage error */ }
-            return '/login';
+            return adminPath('/login');
         }
 
         try {
@@ -215,7 +216,7 @@ router.beforeEach(async (to) => {
             try {
                 sessionStorage.setItem(STORAGE.redirect, to.fullPath);
             } catch (e) { /* storage error */ }
-            return '/login';
+            return adminPath('/login');
         }
     }
 

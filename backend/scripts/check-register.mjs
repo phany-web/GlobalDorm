@@ -414,10 +414,10 @@ check(
 check('the waiting screen no longer promises a second form', !page.includes('Your profile asks for the rest'));
 
 check('the sign-in page offers the register page', /to="\/register"/.test(login));
-check('the register route is for visitors', /path: '\/register',[\s\S]{0,520}middleware: 'guest'/.test(routerSource));
+check('the register route is for visitors', /path: adminPath\('\/register'\),[\s\S]{0,520}middleware: 'guest'/.test(routerSource));
 check(
     'both pages share the one auth card',
-    /path: '\/register',[\s\S]{0,520}layout: 'auth'/.test(routerSource) && !authLayout.includes('wide'),
+    /path: adminPath\('\/register'\),[\s\S]{0,520}layout: 'auth'/.test(routerSource) && !authLayout.includes('wide'),
 );
 check('the card is contained, not a full screen', authLayout.includes('max-w-4xl') && authLayout.includes('rounded-3xl'));
 check(
