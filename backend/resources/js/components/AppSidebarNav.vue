@@ -246,7 +246,7 @@
 </template>
 
 <script setup>
-import { MENUS, ACCOUNT_MENU, ROLES, ADMIN_BASE, adminPath } from '~/utils/constants';
+import { MENUS, ACCOUNT_MENU, ROLES, isAtPath } from '~/utils/constants';
 import { icon } from '~/utils/icons';
 import { useAuthStore } from '~/stores/auth';
 import { useNotificationsStore } from '~/stores/notifications';
@@ -317,13 +317,12 @@ const accountItems = computed(() =>
 /**
  * Is this menu item the page we are on?
  *
- * The menus say `/dashboard/students`; the bar in the address says
- * `/x7k2mq9/students` (utils/constants.js), so both sides are put in the same
- * terms before they are compared.
+ * The menus say `/dashboard/students`; the address bar says
+ * `/x7k2mq9/1whbbf8` (utils/constants.js). `isAtPath()` reads the address back
+ * into menu terms first, so neither this component nor the item has to know the
+ * characters - and a page that lives under another still lights up its parent.
  */
 function isActive(to) {
-    const route = useRoute();
-    const target = adminPath(to);
-    return target === ADMIN_BASE ? route.path === target : route.path.startsWith(target);
+    return isAtPath(useRoute().path, to);
 }
 </script>

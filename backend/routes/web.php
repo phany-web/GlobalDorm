@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 | This is a token-based SPA: Laravel hands out one HTML shell and Vue Router
 | takes it from there (resources/js/router/index.js), so every address that is
 | not an API call has to reach the shell - including a deep link such as
-| /x7k2mq9/billing/12, which the browser asks for directly on a refresh.
+| /x7k2mq9/0noosku/12, which the browser asks for directly on a refresh.
 */
 
 /*

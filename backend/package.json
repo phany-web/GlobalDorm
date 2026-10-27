@@ -9,7 +9,8 @@
         "check:khqr": "node scripts/check-khqr-heartbeat.mjs",
         "check:api": "node scripts/check-api-cache.mjs",
         "check:receipt": "node scripts/check-receipt-download.mjs",
-        "check:register": "node scripts/check-register.mjs"
+        "check:register": "node scripts/check-register.mjs",
+        "check:routes": "node scripts/check-routes.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

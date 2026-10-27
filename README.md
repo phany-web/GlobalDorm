@@ -1015,7 +1015,8 @@ Two small things the URL bar and the sign-in form now do.
 
 ### The dashboard is not at `/dashboard`
 
-Everything past the sign-in page is served from one random segment, set by
+Everything past the sign-in page is served from one random segment, and every
+page under it answers on seven characters instead of its own name - both set by
 `ADMIN_PATH` (`backend/.env`, `render.yaml`, `docker-compose.yml`, the Laravel
 Cloud environment, read into `config('app.admin_path')`):
 
@@ -1023,29 +1024,48 @@ Cloud environment, read into `config('app.admin_path')`):
 | --- | --- |
 | `https://gscdorm.com/dashboard` | **404** (`routes/web.php`), so guessing buys nothing |
 | `https://gscdorm.com/x7k2mq9` | the office overview |
-| `https://gscdorm.com/x7k2mq9/students` | Students |
-| `https://gscdorm.com/x7k2mq9/billing/12` | invoice `12` - a refresh works, the shell is served for it |
+| `https://gscdorm.com/x7k2mq9/students` | the shell loads, then the router sends it home - the word a stranger would try gets no page |
+| `https://gscdorm.com/x7k2mq9/1whbbf8` | Students |
+| `https://gscdorm.com/x7k2mq9/0noosku/12` | invoice `12` - a refresh works, the shell is served for it |
+
+The seven characters are the FNV-1a sum of `ADMIN_PATH:word`, written in base 36
+(`backend/resources/js/utils/route-codes.js`), which buys three things:
+
+- **a bookmark survives** a reload and a deploy - the same sum every time;
+- **a link gives nothing away**: a screenshot, a shared screen or a browser
+  history never spells the page's name, and one page's characters say nothing
+  about another's;
+- **changing `ADMIN_PATH` moves every page at once**, to addresses nobody has
+  seen, without touching a single page.
 
 The pages themselves still *read* like Nuxt - a link is written
 `to="/dashboard/students"` - and the address is translated once, on the way out,
 so no page has to know where it really lives:
 
-- `backend/resources/js/utils/constants.js` - `ADMIN_BASE`, `adminPath()`,
-  `isAdminPath()`; the segment arrives from `app.blade.php` as
-  `window.__GSCDORM__.adminPath`, so **moving the dashboard is an env change,
-  not a rebuild** (run `php artisan config:clear` if the server caches its
-  config).
+- `backend/resources/js/utils/constants.js` - `ADMIN_BASE`, `adminPath()` (out),
+  and `dashboardPath()` / `isAtPath()` (back, so a menu item can ask "is this
+  me?" in `/dashboard` terms instead of comparing characters); the segment
+  arrives from `app.blade.php` as `window.__GSCDORM__.adminPath`, so **moving
+  the dashboard is an env change, not a rebuild** (run `php artisan config:clear`
+  if the server caches its config).
 - `backend/resources/js/nuxt-compat.js` - `NuxtLink` translates `to`.
 - `backend/resources/js/composables/useNuxtCompat.js` - `navigateTo()` translates too.
 - `backend/resources/js/router/index.js` - the route table is built with
-  `adminPath()`; an unknown address goes home, and a legacy `/dashboard/...`
-  address (written before the move) is pointed at the page it meant.
+  `adminPath()`; anything else it is asked for - `/x7k2mq9/students`, the old
+  `/dashboard/...` spelling - goes home, so a wrong guess is never told which
+  word would have been right.
+
+`npm run check:routes` holds all of it before a deploy: twenty-two checks over
+the map (format, collisions, determinism, rotation), over the tree (every
+`/dashboard/...` a page writes is a word the map knows) and over the wiring (the
+route table registers scrambled addresses, no `RouterLink` / `router.push` skips
+`adminPath()`, no address still spells a word).
 
 Change `ADMIN_PATH` and every dashboard link moves with it. Keep it one segment,
 no slashes, and keep `backend/.env` and the server in step. A value of
 `dashboard` turns the hiding off. This is **obscurity, not security** - the door
-is still `auth:sanctum` plus roles; the random segment only keeps the door from
-being found.
+is still `auth:sanctum` plus roles, and anyone who reads the bundle can work the
+sum backwards; the random segments only keep the door from being found.
 
 ### Signing in and out is rate limited
 
@@ -1405,6 +1425,7 @@ PUT /api/students/{student}/reject   → reject a registration        (admin)
 
 ```bash
 npm run check:register   # the form's rules, the payload, and the wiring of both pages
+npm run check:routes     # every page's scrambled address, and nothing skips the translation
 ```
 
 ## 🔁 Git automation

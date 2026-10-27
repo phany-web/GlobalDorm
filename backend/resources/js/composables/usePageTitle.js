@@ -1,4 +1,4 @@
-import { MENUS, ACCOUNT_MENU, ADMIN_BASE, adminPath } from '~/utils/constants';
+import { MENUS, ACCOUNT_MENU, isAtPath } from '~/utils/constants';
 
 /*
 |--------------------------------------------------------------------------
@@ -20,10 +20,7 @@ export function usePageTitle() {
 
         const all = [...(MENUS[auth.role] || []), ...ACCOUNT_MENU];
 
-        const match = all.find((item) => {
-            const target = adminPath(item.to);
-            return target === ADMIN_BASE ? route.path === target : route.path.startsWith(target);
-        });
+        const match = all.find((item) => isAtPath(route.path, item.to));
 
         return match?.label || 'Dashboard';
     });

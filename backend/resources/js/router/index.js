@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '~/stores/auth';
-import { ADMIN_BASE, DASHBOARD_ROOT, STORAGE, adminPath } from '~/utils/constants';
+import { ADMIN_BASE, STORAGE, adminPath } from '~/utils/constants';
 
 /*
 |--------------------------------------------------------------------------
@@ -8,9 +8,10 @@ import { ADMIN_BASE, DASHBOARD_ROOT, STORAGE, adminPath } from '~/utils/constant
 |--------------------------------------------------------------------------
 | The dashboard's twenty pages are written as `/dashboard/...`, which is what
 | the menus, the breadcrumbs and the page titles speak, and `adminPath()` gives
-| each one the address it is really served from - a random segment instead of
-| the word "dashboard" (see utils/constants.js). Nothing else in the tree has
-| to know: NuxtLink and navigateTo translate on the way out.
+| each one the address it is really served from: the admin segment, then a
+| scrambled word per page - `/x7k2mq9/1whbbf8`, never `/x7k2mq9/students` (see
+| utils/route-codes.js). Nothing else in the tree has to know: NuxtLink and
+| navigateTo translate on the way out.
 */
 const routes = [
     {
@@ -173,14 +174,14 @@ const routes = [
     },
     {
         /*
-         * Nothing else is a page. A `/dashboard/...` address still resolves -
-         * an old link, a bookmark, a redirect written before the move - and
-         * lands on the page it meant; anything else goes home instead of
-         * guessing at a dashboard address.
+         * Nothing else is a page - and after the scramble that includes the
+         * words themselves. `/x7k2mq9/students` is exactly the guess the
+         * scrambled addresses exist to defeat, and so is the `/dashboard/...`
+         * spelling from before the move; both go home rather than confirming
+         * which word would have been right.
          */
         path: '/:pathMatch(.*)*',
-        redirect: (to) =>
-            to.path === DASHBOARD_ROOT || to.path.startsWith(`${DASHBOARD_ROOT}/`) ? adminPath(to.path) : '/',
+        redirect: '/',
     },
 ];
 

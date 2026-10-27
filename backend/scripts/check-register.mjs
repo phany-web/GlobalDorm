@@ -435,7 +435,12 @@ check(
 );
 check('the last step ends with the one primary action', page.includes('Send my application'));
 
-check('the approvals route needs a session', /path: '\/dashboard\/approvals',[\s\S]{0,220}middleware: 'auth'/.test(routerSource));
+check(
+    'the approvals route needs a session',
+    // The route table writes its addresses through adminPath() (utils/constants.js),
+    // so the path is scrambled; what this holds is that the page is behind `auth`.
+    /path: adminPath\('\/dashboard\/approvals'\),[\s\S]{0,220}middleware: 'auth'/.test(routerSource),
+);
 check('the office sees Approvals in the menu', /label: 'Approvals', to: '\/dashboard\/approvals'/.test(constants));
 check('a super admin sees it too', (constants.match(/to: '\/dashboard\/approvals'/g) || []).length === 2);
 check('the icon is in the map the sidebar reads', icons.includes('UserCheck,'));

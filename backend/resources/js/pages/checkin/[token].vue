@@ -54,10 +54,10 @@
                 </div>
 
                 <div class="pt-2 flex flex-col gap-2">
-                    <RouterLink to="/dashboard/meetings" class="btn btn-primary w-full">
+                    <RouterLink :to="adminPath('/dashboard/meetings')" class="btn btn-primary w-full">
                         View Meetings
                     </RouterLink>
-                    <RouterLink to="/dashboard" class="btn btn-ghost btn-sm w-full">
+                    <RouterLink :to="adminPath('/dashboard')" class="btn btn-ghost btn-sm w-full">
                         Go to Dashboard
                     </RouterLink>
                 </div>
@@ -88,7 +88,7 @@
                     <button type="button" class="btn btn-primary w-full" @click="checkIn">
                         <RefreshCw class="h-4 w-4" /> Try Check-in Again
                     </button>
-                    <RouterLink to="/dashboard/meetings" class="btn btn-ghost btn-sm w-full">
+                    <RouterLink :to="adminPath('/dashboard/meetings')" class="btn btn-ghost btn-sm w-full">
                         Return to Meetings
                     </RouterLink>
                 </div>
@@ -106,6 +106,8 @@ import {
     RefreshCw,
     ShieldCheck,
 } from '@lucide/vue';
+
+import { adminPath } from '~/utils/constants';
 
 const route = useRoute();
 const router = useRouter();

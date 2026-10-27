@@ -78,7 +78,7 @@
 
 <script setup>
 import { Bell, Menu, Search, PanelLeftOpen, PanelLeftClose } from '@lucide/vue';
-import { MENUS, ACCOUNT_MENU, ADMIN_BASE, adminPath } from '~/utils/constants';
+import { MENUS, ACCOUNT_MENU, ADMIN_BASE, isAtPath } from '~/utils/constants';
 
 /*
 | The bar across the top of every dashboard page: where you are on the left,
@@ -96,10 +96,7 @@ const route = useRoute();
 /** The page's name, taken from the menus so it is never spelled out twice. */
 const title = computed(() => {
     const all = [...(MENUS[auth.role] || []), ...ACCOUNT_MENU];
-    const match = all.find((item) => {
-        const target = adminPath(item.to);
-        return target === ADMIN_BASE ? route.path === target : route.path.startsWith(target);
-    });
+    const match = all.find((item) => isAtPath(route.path, item.to));
 
     return route.meta?.title || match?.label || 'Dashboard';
 });
