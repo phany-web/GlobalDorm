@@ -511,6 +511,63 @@ check(
     dashboard.includes('completion && !completion.complete') && dashboard.includes('to="/dashboard/profile"'),
 );
 
+/* -------------------------------- 9. a photo is shown before it is uploaded */
+
+/*
+| AppAvatar and the profile page put `mediaUrl()` into an <img src>, and the
+| register page hands it the picture the visitor has just picked - a file that
+| exists nowhere yet but in the browser, addressed by a `blob:` URL.
+|
+| The bug this guards against is invisible in the markup: joining that address
+| to the API origin still produces a string that looks like a URL
+| (`https://.../blob:https://...#9d1f`), so nothing throws - the picture simply
+| never loads, and the avatar falls back to the alt text behind it. So the body
+| of mediaUrl() is lifted out of the real file and run, rather than read.
+*/
+const mediaUrlBody = read('resources/js/composables/useFormat.js').match(
+    /function mediaUrl\(path\) \{([\s\S]*?)\n    \}/,
+);
+
+check('mediaUrl() is still a function a check can run', Boolean(mediaUrlBody));
+
+const mediaUrl = new Function('config', 'path', mediaUrlBody?.[1] ?? "return '';");
+const config = { public: { apiBase: 'https://api.gscdorm.com/api' } };
+
+check(
+    'a photo the visitor has just picked keeps its blob: address',
+    mediaUrl(config, 'blob:https://gscdorm.com/9d1f-4c2a') === 'blob:https://gscdorm.com/9d1f-4c2a',
+    mediaUrl(config, 'blob:https://gscdorm.com/9d1f-4c2a'),
+);
+check(
+    'a Cloudinary address is left alone',
+    mediaUrl(config, 'https://res.cloudinary.com/dormpay/image/upload/a.jpg') ===
+        'https://res.cloudinary.com/dormpay/image/upload/a.jpg',
+);
+check(
+    'a path on the API disk still gets the API origin',
+    mediaUrl(config, 'storage/avatars/a.jpg') === 'https://api.gscdorm.com/storage/avatars/a.jpg' &&
+        mediaUrl(config, '/storage/avatars/a.jpg') === 'https://api.gscdorm.com/storage/avatars/a.jpg',
+    mediaUrl(config, '/storage/avatars/a.jpg'),
+);
+check('no photo at all is no address', mediaUrl(config, '') === '' && mediaUrl(config, null) === '');
+check(
+    'the register page shows the picked photo in the avatar',
+    page.includes(':photo="preview.photo"') && page.includes('preview[key] = file ? URL.createObjectURL(file)'),
+);
+check(
+    'the profile page shows a picked photo before it is saved',
+    profile.includes('const avatarPhoto = computed(() => previews.photo || form.photo)') &&
+        profile.includes("setPreview('photo', file || null)"),
+);
+check(
+    'a picked identity card or vehicle photo is shown too',
+    profile.includes('previews[slot.key] || mediaUrl(student?.[slot.key])'),
+);
+check(
+    'the addresses of the previews are released when the page goes',
+    profile.includes('onBeforeUnmount(clearPreviews)') && profile.includes('URL.revokeObjectURL(previews[key])'),
+);
+
 const failed = results.filter((entry) => !entry.ok);
 
 console.log(`\n${results.length - failed.length}/${results.length} passed`);

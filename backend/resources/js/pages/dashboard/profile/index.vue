@@ -304,8 +304,8 @@
                                     <label class="label" :for="`profile-${slot.key}`">{{ slot.label }}</label>
 
                                     <img
-                                        v-if="student?.[slot.key]"
-                                        :src="mediaUrl(student[slot.key])"
+                                        v-if="previews[slot.key] || student?.[slot.key]"
+                                        :src="previews[slot.key] || mediaUrl(student?.[slot.key])"
                                         :alt="slot.label"
                                         class="h-28 w-full rounded-xl border border-slate-200 object-cover dark:border-white/10"
                                     />
@@ -322,7 +322,7 @@
                                         v-if="identityPhotos[slot.key]"
                                         type="button"
                                         class="btn btn-ghost btn-sm"
-                                        @click="identityPhotos[slot.key] = null"
+                                        @click="clearIdentityPhoto(slot.key)"
                                     >
                                         <X class="h-4 w-4" />
                                         Keep the one on file
@@ -517,8 +517,8 @@
                                     <label class="label" :for="`profile-${slot.key}`">{{ slot.label }}</label>
 
                                     <img
-                                        v-if="student?.[slot.key]"
-                                        :src="mediaUrl(student[slot.key])"
+                                        v-if="previews[slot.key] || student?.[slot.key]"
+                                        :src="previews[slot.key] || mediaUrl(student?.[slot.key])"
                                         :alt="slot.label"
                                         class="h-28 w-full rounded-xl border border-slate-200 object-cover dark:border-white/10"
                                     />
@@ -535,7 +535,7 @@
                                         v-if="photos[slot.key]"
                                         type="button"
                                         class="btn btn-ghost btn-sm"
-                                        @click="photos[slot.key] = null"
+                                        @click="clearVehiclePhoto(slot.key)"
                                     >
                                         <X class="h-4 w-4" />
                                         Keep the one on file
@@ -610,7 +610,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import {
     AlertTriangle,
     Bike,
@@ -691,6 +691,33 @@ const photoFile = ref(null);
 const photos = reactive({ vehicle_photo_1: null, vehicle_photo_2: null });
 /** The two sides of the identity card, picked but not yet saved. */
 const identityPhotos = reactive({ identity_card_front: null, identity_card_back: null });
+
+/**
+ * What a picked file looks like before it has been uploaded.
+ *
+ * A picture that has only been chosen exists nowhere but in the browser, so it
+ * is shown from the `blob:` address the browser gives it. Saving replaces it
+ * with the address the API answers with; until then this is the only way for
+ * the resident to see that they picked the right photo.
+ */
+const previews = reactive({
+    photo: '',
+    identity_card_front: '',
+    identity_card_back: '',
+    vehicle_photo_1: '',
+    vehicle_photo_2: '',
+});
+
+function setPreview(key, file) {
+    if (previews[key]) URL.revokeObjectURL(previews[key]);
+    previews[key] = file ? URL.createObjectURL(file) : '';
+}
+
+function clearPreviews() {
+    Object.keys(previews).forEach((key) => setPreview(key, null));
+}
+
+onBeforeUnmount(clearPreviews);
 
 /** The values the API last confirmed, so Save can be offered only when it matters. */
 const snapshot = ref('');
@@ -774,8 +801,8 @@ function fillNext() {
 const usesGoogle = computed(() => Boolean(auth.user?.uses_google));
 const hasPassword = computed(() => auth.user?.has_password ?? !usesGoogle.value);
 
-/** The photo already on file; a picked file waits in `photoFile`. */
-const avatarPhoto = computed(() => form.photo);
+/** The photo already on file, or the one just picked, so the drop shows it. */
+const avatarPhoto = computed(() => previews.photo || form.photo);
 
 const hasVehicle = computed(() => studentForm.vehicle_type !== 'none');
 
@@ -908,20 +935,34 @@ function reset() {
 function pickPhoto(event) {
     const [file] = event.target.files || [];
     photoFile.value = file || null;
+    setPreview('photo', file || null);
 }
 
 function pickVehiclePhoto(key, event) {
     const [file] = event.target.files || [];
     photos[key] = file || null;
+    setPreview(key, file || null);
 }
 
 function pickIdentityPhoto(key, event) {
     const [file] = event.target.files || [];
     identityPhotos[key] = file || null;
+    setPreview(key, file || null);
+}
+
+function clearVehiclePhoto(key) {
+    photos[key] = null;
+    setPreview(key, null);
+}
+
+function clearIdentityPhoto(key) {
+    identityPhotos[key] = null;
+    setPreview(key, null);
 }
 
 function clearPhoto() {
     photoFile.value = null;
+    setPreview('photo', null);
     if (photoInput.value) photoInput.value.value = '';
 }
 
@@ -931,6 +972,7 @@ function clearFiles() {
     photos.vehicle_photo_2 = null;
     identityPhotos.identity_card_front = null;
     identityPhotos.identity_card_back = null;
+    clearPreviews();
 }
 
 /** Only a motorcycle keeps a plate; nothing keeps a picture of a missing one. */
@@ -941,8 +983,8 @@ function setVehicleType(value) {
 
     if (value === 'none') {
         studentForm.vehicle_model = '';
-        photos.vehicle_photo_1 = null;
-        photos.vehicle_photo_2 = null;
+        clearVehiclePhoto('vehicle_photo_1');
+        clearVehiclePhoto('vehicle_photo_2');
     }
 }
 

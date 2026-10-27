@@ -182,10 +182,18 @@ export function useFormat() {
      * `public` disk (`storage/avatars/...`), which has to be joined to the API
      * origin - the front-end is a different origin, so a relative path would
      * point at the wrong server.
+     *
+     * Only a path is joined, never an address: anything that already carries a
+     * scheme is handed back untouched. That is not just `http(s):` - a page that
+     * shows a photo the moment it is picked (the register page's avatar, the
+     * profile page's) holds the browser's own `blob:` address for a file that
+     * has not been uploaded anywhere yet. Joining that to the API origin made
+     * `https://.../blob:https://...#9d1f`, which is not an image at all: the
+     * picture silently fell back to the alt text behind it.
      */
     function mediaUrl(path) {
         if (!path) return '';
-        if (/^https?:\/\//i.test(path) || path.startsWith('data:')) return path;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(path)) return path;   // http(s):, data:, blob:
         const origin = String(config.public.apiBase || '').replace(/\/api\/?$/, '');
         return `${origin}/${String(path).replace(/^\/+/, '')}`;
     }
