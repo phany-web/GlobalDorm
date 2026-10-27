@@ -354,7 +354,9 @@ const sidebar = read('resources/js/components/AppSidebarNav.vue');
 const icons = read('resources/js/utils/icons.js');
 const controller = read('app/Http/Controllers/Api/AuthController.php');
 
-check('the page posts the application to /register', /api\.post\('\/register'/.test(page));
+// Either quote style: an editor may reformat the page, and the address it posts
+// to is what matters, not the character around it.
+check('the page posts the application to /register', /api\.post\(["']\/register["']/.test(page));
 check("the payload is the module's, not a second copy", page.includes('registrationFormData(form, files)'));
 check('the photos are chosen, never typed', page.includes('type="file"'));
 check('success turns the page into the waiting screen', /submitted\.value = true/.test(page) && page.includes('v-if="submitted"'));
@@ -409,7 +411,7 @@ check(
 );
 check(
     'the password sits on the last step, after the identity card',
-    /key: 'finish',[\s\S]{0,500}'password',/.test(page),
+    /key: ["']finish["'],[\s\S]{0,500}["']password["'],/.test(page),
 );
 check('the waiting screen no longer promises a second form', !page.includes('Your profile asks for the rest'));
 

@@ -21,32 +21,63 @@
     <div>
         <!-- ------------------------------------------------- Waiting for approval -->
         <div v-if="submitted" class="animate-rise">
-            <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-500 dark:bg-amber-500/10 dark:text-amber-300">
+            <div
+                class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-500 dark:bg-amber-500/10 dark:text-amber-300"
+            >
                 <Clock class="h-6 w-6" />
             </div>
 
-            <h1 class="text-center text-2xl font-extrabold tracking-tight">Application sent</h1>
-            <p class="mt-2 text-center text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-                {{ dormName }} has your details. Your account stays closed until somebody in the office
-                confirms it.
+            <h1 class="text-center text-2xl font-extrabold tracking-tight">
+                Application sent
+            </h1>
+            <p
+                class="mt-2 text-center text-sm leading-relaxed text-slate-500 dark:text-slate-400"
+            >
+                {{ dormName }} has your details. Your account stays closed until
+                somebody in the office confirms it.
             </p>
 
-            <div class="mt-6 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-5 dark:border-white/10 dark:bg-white/5">
-                <p class="text-xs font-bold tracking-wide text-slate-400 uppercase">What happens next</p>
+            <div
+                class="mt-6 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-5 dark:border-white/10 dark:bg-white/5"
+            >
+                <p
+                    class="text-xs font-bold tracking-wide text-slate-400 uppercase"
+                >
+                    What happens next
+                </p>
                 <ol class="mt-3 space-y-3">
-                    <li v-for="(step, index) in pendingSteps" :key="index" class="flex items-start gap-3">
-                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-600 dark:bg-brand-500/10 dark:text-brand-300">
+                    <li
+                        v-for="(step, index) in pendingSteps"
+                        :key="index"
+                        class="flex items-start gap-3"
+                    >
+                        <span
+                            class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-600 dark:bg-brand-500/10 dark:text-brand-300"
+                        >
                             {{ index + 1 }}
                         </span>
-                        <span class="text-xs leading-relaxed text-slate-600 dark:text-slate-300">{{ step }}</span>
+                        <span
+                            class="text-xs leading-relaxed text-slate-600 dark:text-slate-300"
+                            >{{ step }}</span
+                        >
                     </li>
                 </ol>
 
-                <div class="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
-                    <ShieldCheck class="mt-px h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                    <p class="text-[11px] leading-relaxed text-amber-800 dark:text-amber-200">
-                        Sign in with <span class="font-semibold break-all">{{ submittedEmail }}</span> once you
-                        have been approved. Until then the sign-in page will tell you the account is still waiting.
+                <div
+                    class="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-3 dark:border-amber-500/30 dark:bg-amber-500/10"
+                >
+                    <ShieldCheck
+                        class="mt-px h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
+                    />
+                    <p
+                        class="text-[11px] leading-relaxed text-amber-800 dark:text-amber-200"
+                    >
+                        Sign in with
+                        <span class="font-semibold break-all">{{
+                            submittedEmail
+                        }}</span>
+                        once you have been approved. Until then the sign-in page
+                        will tell you the account is still waiting.
                     </p>
                 </div>
             </div>
@@ -56,7 +87,11 @@
                     <LogIn class="h-4 w-4" />
                     Back to sign in
                 </NuxtLink>
-                <button type="button" class="btn btn-ghost w-full text-xs" @click="registerAnother">
+                <button
+                    type="button"
+                    class="btn btn-ghost w-full text-xs"
+                    @click="registerAnother"
+                >
                     Register another student
                 </button>
             </div>
@@ -64,11 +99,9 @@
 
         <!-- ------------------------------------------------------------ The form -->
         <template v-else>
-            <h1 class="text-2xl font-extrabold tracking-tight">Create an account</h1>
-            <p class="mt-1.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-                Three short steps: your account, your studies and what you keep here, then your identity card and
-                password. The office checks it before the account can sign in.
-            </p>
+            <h1 class="text-2xl font-extrabold tracking-tight">
+                Create an account
+            </h1>
 
             <!-- Which step you are on, and what is still ahead. -->
             <ol class="mt-5 flex items-center gap-1.5">
@@ -81,7 +114,11 @@
                     <button
                         type="button"
                         class="flex min-w-0 items-center gap-1.5 rounded-lg py-1 text-left transition-opacity"
-                        :class="index <= reached ? 'hover:opacity-75' : 'cursor-not-allowed'"
+                        :class="
+                            index <= reached
+                                ? 'hover:opacity-75'
+                                : 'cursor-not-allowed'
+                        "
                         :disabled="busy || index > reached"
                         :aria-current="index === step ? 'step' : undefined"
                         @click="goTo(index)"
@@ -101,12 +138,19 @@
                         </span>
                         <span
                             class="truncate text-[11px] font-semibold"
-                            :class="index === step ? 'text-slate-800 dark:text-slate-100' : 'text-slate-400'"
+                            :class="
+                                index === step
+                                    ? 'text-slate-800 dark:text-slate-100'
+                                    : 'text-slate-400'
+                            "
                         >
                             {{ item.short }}
                         </span>
                     </button>
-                    <span v-if="index < steps.length - 1" class="h-px flex-1 rounded bg-slate-200 dark:bg-white/10" />
+                    <span
+                        v-if="index < steps.length - 1"
+                        class="h-px flex-1 rounded bg-slate-200 dark:bg-white/10"
+                    />
                 </li>
             </ol>
 
@@ -123,36 +167,53 @@
                 <!-- 1. The account -->
                 <section v-show="step === 0" class="space-y-4">
                     <header class="flex items-center gap-2.5">
-                        <span class="icon-chip icon-chip-sm bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300">
+                        <span
+                            class="icon-chip icon-chip-sm bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300"
+                        >
                             <UserRound class="h-4 w-4" />
                         </span>
                         <div class="min-w-0">
-                            <h2 class="text-sm font-bold tracking-tight text-slate-800 dark:text-slate-100">
+                            <h2
+                                class="text-sm font-bold tracking-tight text-slate-800 dark:text-slate-100"
+                            >
                                 Your account
                             </h2>
-                            <p class="text-[11px] leading-relaxed text-slate-400">
-                                The name on your identity card, and how the office reaches you.
-                            </p>
                         </div>
                     </header>
 
                     <div
                         class="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/5"
                     >
-                        <AppAvatar size="md" :name="form.full_name || 'Student'" :photo="preview.photo" />
+                        <AppAvatar
+                            size="md"
+                            :name="form.full_name || 'Student'"
+                            :photo="preview.photo"
+                        />
                         <div class="min-w-0 flex-1">
-                            <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            <p
+                                class="text-xs font-semibold text-slate-700 dark:text-slate-200"
+                            >
                                 A photo of you
-                                <span class="font-normal text-slate-400">(optional)</span>
-                            </p>
-                            <p class="mt-0.5 text-[11px] leading-relaxed text-slate-400">
-                                Helps the office match you to your identity card.
+                                <span class="font-normal text-slate-400"
+                                    >(optional)</span
+                                >
                             </p>
                             <div class="mt-2 flex flex-wrap gap-2">
-                                <label class="btn btn-secondary btn-sm cursor-pointer">
+                                <label
+                                    class="btn btn-secondary btn-sm cursor-pointer"
+                                >
                                     <Camera class="h-3.5 w-3.5" />
-                                    {{ files.photo ? 'Choose another' : 'Choose a photo' }}
-                                    <input type="file" accept="image/*" class="sr-only" @change="pick($event, 'photo')" />
+                                    {{
+                                        files.photo
+                                            ? "Choose another"
+                                            : "Choose a photo"
+                                    }}
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        class="sr-only"
+                                        @change="pick($event, 'photo')"
+                                    />
                                 </label>
                                 <button
                                     v-if="files.photo"
@@ -168,7 +229,9 @@
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div id="field-full_name" class="sm:col-span-2">
-                            <label class="label" for="reg-full_name">Full name</label>
+                            <label class="label" for="reg-full_name"
+                                >Full name</label
+                            >
                             <input
                                 id="reg-full_name"
                                 v-model="form.full_name"
@@ -178,7 +241,10 @@
                                 placeholder="Sok Dara"
                                 :disabled="busy"
                             />
-                            <p v-if="errors.full_name" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors.full_name"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors.full_name }}
                             </p>
                         </div>
@@ -194,14 +260,20 @@
                                 placeholder="you@example.com"
                                 :disabled="busy"
                             />
-                            <p v-if="errors.email" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors.email"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors.email }}
                             </p>
                         </div>
 
                         <div id="field-phone">
                             <label class="label" for="reg-phone">
-                                Phone <span class="font-normal text-slate-400">(optional)</span>
+                                Phone
+                                <span class="font-normal text-slate-400"
+                                    >(optional)</span
+                                >
                             </label>
                             <input
                                 id="reg-phone"
@@ -212,25 +284,39 @@
                                 placeholder="012 345 678"
                                 :disabled="busy"
                             />
-                            <p v-if="errors.phone" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors.phone"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors.phone }}
                             </p>
                         </div>
 
                         <div id="field-gender">
                             <label class="label" for="reg-gender">Gender</label>
-                            <select id="reg-gender" v-model="form.gender" class="input" :disabled="busy">
+                            <select
+                                id="reg-gender"
+                                v-model="form.gender"
+                                class="input"
+                                :disabled="busy"
+                            >
                                 <option value="male">Male</option>
                                 <option value="female">Female</option>
                             </select>
-                            <p v-if="errors.gender" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors.gender"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors.gender }}
                             </p>
                         </div>
 
                         <div id="field-date_of_birth">
                             <label class="label" for="reg-date_of_birth">
-                                Date of birth <span class="font-normal text-slate-400">(optional)</span>
+                                Date of birth
+                                <span class="font-normal text-slate-400"
+                                    >(optional)</span
+                                >
                             </label>
                             <input
                                 id="reg-date_of_birth"
@@ -240,10 +326,18 @@
                                 :max="today"
                                 :disabled="busy"
                             />
-                            <p v-if="errors.date_of_birth" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors.date_of_birth"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors.date_of_birth }}
                             </p>
-                            <p v-else-if="age !== null" class="mt-1 text-[11px] text-slate-400">{{ age }} years old</p>
+                            <p
+                                v-else-if="age !== null"
+                                class="mt-1 text-[11px] text-slate-400"
+                            >
+                                {{ age }} years old
+                            </p>
                         </div>
                     </div>
                 </section>
@@ -251,17 +345,17 @@
                 <!-- 2. Studies, work and what is kept at the dorm -->
                 <section v-show="step === 1" class="space-y-4">
                     <header class="flex items-center gap-2.5">
-                        <span class="icon-chip icon-chip-sm bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
+                        <span
+                            class="icon-chip icon-chip-sm bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300"
+                        >
                             <GraduationCap class="h-4 w-4" />
                         </span>
                         <div class="min-w-0">
-                            <h2 class="text-sm font-bold tracking-tight text-slate-800 dark:text-slate-100">
+                            <h2
+                                class="text-sm font-bold tracking-tight text-slate-800 dark:text-slate-100"
+                            >
                                 Studies and what you keep here
                             </h2>
-                            <p class="text-[11px] leading-relaxed text-slate-400">
-                                The register, the room list and the gate pass are built from this. Anything you are
-                                unsure about can still be added from your profile later.
-                            </p>
                         </div>
                     </header>
 
@@ -284,7 +378,10 @@
                                 {{ option.label }}
                             </button>
                         </div>
-                        <p v-if="errors.study_type" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                        <p
+                            v-if="errors.study_type"
+                            class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                        >
                             {{ errors.study_type }}
                         </p>
                     </div>
@@ -292,7 +389,10 @@
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div id="field-university">
                             <label class="label" for="reg-university">
-                                University <span class="font-normal text-slate-400">(optional)</span>
+                                University
+                                <span class="font-normal text-slate-400"
+                                    >(optional)</span
+                                >
                             </label>
                             <input
                                 id="reg-university"
@@ -302,14 +402,20 @@
                                 placeholder="Royal University of Phnom Penh"
                                 :disabled="busy"
                             />
-                            <p v-if="errors.university" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors.university"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors.university }}
                             </p>
                         </div>
 
                         <div id="field-faculty">
                             <label class="label" for="reg-faculty">
-                                Faculty <span class="font-normal text-slate-400">(optional)</span>
+                                Faculty
+                                <span class="font-normal text-slate-400"
+                                    >(optional)</span
+                                >
                             </label>
                             <input
                                 id="reg-faculty"
@@ -319,14 +425,20 @@
                                 placeholder="Faculty of Engineering"
                                 :disabled="busy"
                             />
-                            <p v-if="errors.faculty" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors.faculty"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors.faculty }}
                             </p>
                         </div>
 
                         <div id="field-major">
                             <label class="label" for="reg-major">
-                                Major <span class="font-normal text-slate-400">(optional)</span>
+                                Major
+                                <span class="font-normal text-slate-400"
+                                    >(optional)</span
+                                >
                             </label>
                             <input
                                 id="reg-major"
@@ -336,20 +448,40 @@
                                 placeholder="Information Technology"
                                 :disabled="busy"
                             />
-                            <p v-if="errors.major" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors.major"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors.major }}
                             </p>
                         </div>
 
                         <div id="field-year_of_study">
                             <label class="label" for="reg-year_of_study">
-                                Year of study <span class="font-normal text-slate-400">(optional)</span>
+                                Year of study
+                                <span class="font-normal text-slate-400"
+                                    >(optional)</span
+                                >
                             </label>
-                            <select id="reg-year_of_study" v-model="form.year_of_study" class="input" :disabled="busy">
+                            <select
+                                id="reg-year_of_study"
+                                v-model="form.year_of_study"
+                                class="input"
+                                :disabled="busy"
+                            >
                                 <option value="">Not sure yet</option>
-                                <option v-for="year in STUDY_YEARS" :key="year" :value="year">{{ year }}</option>
+                                <option
+                                    v-for="year in STUDY_YEARS"
+                                    :key="year"
+                                    :value="year"
+                                >
+                                    {{ year }}
+                                </option>
                             </select>
-                            <p v-if="errors.year_of_study" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors.year_of_study"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors.year_of_study }}
                             </p>
                         </div>
@@ -357,7 +489,10 @@
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div id="field-workplace">
                             <label class="label" for="reg-workplace">
-                                Workplace <span class="font-normal text-slate-400">(optional)</span>
+                                Workplace
+                                <span class="font-normal text-slate-400"
+                                    >(optional)</span
+                                >
                             </label>
                             <input
                                 id="reg-workplace"
@@ -367,14 +502,20 @@
                                 placeholder="Company, shop or factory"
                                 :disabled="busy"
                             />
-                            <p v-if="errors.workplace" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors.workplace"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors.workplace }}
                             </p>
                         </div>
 
                         <div id="field-position">
                             <label class="label" for="reg-position">
-                                Position <span class="font-normal text-slate-400">(optional)</span>
+                                Position
+                                <span class="font-normal text-slate-400"
+                                    >(optional)</span
+                                >
                             </label>
                             <input
                                 id="reg-position"
@@ -384,19 +525,31 @@
                                 placeholder="Barista, cashier, intern…"
                                 :disabled="busy"
                             />
-                            <p v-if="errors.position" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors.position"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors.position }}
                             </p>
                         </div>
                     </div>
 
-                    <div class="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-white/10 dark:bg-white/5">
+                    <div
+                        class="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-white/10 dark:bg-white/5"
+                    >
                         <div class="flex items-center gap-2">
                             <Bike class="h-3.5 w-3.5 text-slate-400" />
-                            <p class="text-[11px] font-bold tracking-wide text-slate-400 uppercase">Vehicle at the dorm</p>
+                            <p
+                                class="text-[11px] font-bold tracking-wide text-slate-400 uppercase"
+                            >
+                                Vehicle at the dorm
+                            </p>
                         </div>
 
-                        <div id="field-vehicle_type" class="mt-2.5 grid grid-cols-3 gap-2">
+                        <div
+                            id="field-vehicle_type"
+                            class="mt-2.5 grid grid-cols-3 gap-2"
+                        >
                             <button
                                 v-for="option in VEHICLE_TYPES"
                                 :key="option.key"
@@ -413,17 +566,22 @@
                                 {{ option.label }}
                             </button>
                         </div>
-                        <p v-if="errors.vehicle_type" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                        <p
+                            v-if="errors.vehicle_type"
+                            class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                        >
                             {{ errors.vehicle_type }}
-                        </p>
-                        <p v-else class="mt-1 text-[11px] leading-relaxed text-slate-400">
-                            The gate records what comes in and out, so it has to recognise yours.
                         </p>
 
                         <template v-if="wantsVehicle(form)">
                             <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                                <div v-if="form.vehicle_type === 'motorcycle'" id="field-vehicle_plate">
-                                    <label class="label" for="reg-vehicle_plate">Plate number</label>
+                                <div
+                                    v-if="form.vehicle_type === 'motorcycle'"
+                                    id="field-vehicle_plate"
+                                >
+                                    <label class="label" for="reg-vehicle_plate"
+                                        >Plate number</label
+                                    >
                                     <input
                                         id="reg-vehicle_plate"
                                         v-model="form.vehicle_plate"
@@ -432,13 +590,18 @@
                                         placeholder="1A-2345"
                                         :disabled="busy"
                                     />
-                                    <p v-if="errors.vehicle_plate" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                                    <p
+                                        v-if="errors.vehicle_plate"
+                                        class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                                    >
                                         {{ errors.vehicle_plate }}
                                     </p>
                                 </div>
 
                                 <div id="field-vehicle_model">
-                                    <label class="label" for="reg-vehicle_model">Model and colour</label>
+                                    <label class="label" for="reg-vehicle_model"
+                                        >Model and colour</label
+                                    >
                                     <input
                                         id="reg-vehicle_model"
                                         v-model="form.vehicle_model"
@@ -447,7 +610,10 @@
                                         placeholder="Honda Dream, black"
                                         :disabled="busy"
                                     />
-                                    <p v-if="errors.vehicle_model" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                                    <p
+                                        v-if="errors.vehicle_model"
+                                        class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                                    >
                                         {{ errors.vehicle_model }}
                                     </p>
                                 </div>
@@ -460,26 +626,65 @@
                                     :key="photo.key"
                                     class="rounded-xl border border-dashed border-slate-300 bg-white/60 p-3 dark:border-white/15 dark:bg-white/[0.02]"
                                 >
-                                    <p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">{{ photo.label }}</p>
-                                    <p class="text-[10px] leading-relaxed text-slate-400">{{ photo.hint }}</p>
+                                    <p
+                                        class="text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                                    >
+                                        {{ photo.label }}
+                                    </p>
+                                    <p
+                                        class="text-[10px] leading-relaxed text-slate-400"
+                                    >
+                                        {{ photo.hint }}
+                                    </p>
 
-                                    <div class="mt-2 flex h-24 items-center justify-center overflow-hidden rounded-lg bg-slate-50 dark:bg-white/5">
-                                        <img v-if="preview[photo.key]" :src="preview[photo.key]" alt="" class="h-full w-full object-cover" />
-                                        <ImagePlus v-else class="h-5 w-5 text-slate-300 dark:text-slate-600" />
+                                    <div
+                                        class="mt-2 flex h-24 items-center justify-center overflow-hidden rounded-lg bg-slate-50 dark:bg-white/5"
+                                    >
+                                        <img
+                                            v-if="preview[photo.key]"
+                                            :src="preview[photo.key]"
+                                            alt=""
+                                            class="h-full w-full object-cover"
+                                        />
+                                        <ImagePlus
+                                            v-else
+                                            class="h-5 w-5 text-slate-300 dark:text-slate-600"
+                                        />
                                     </div>
 
                                     <div class="mt-2 flex flex-wrap gap-2">
-                                        <label class="btn btn-secondary btn-sm cursor-pointer">
+                                        <label
+                                            class="btn btn-secondary btn-sm cursor-pointer"
+                                        >
                                             <Camera class="h-3.5 w-3.5" />
-                                            {{ files[photo.key] ? 'Choose another' : 'Add photo' }}
-                                            <input type="file" accept="image/*" class="sr-only" @change="pick($event, photo.key)" />
+                                            {{
+                                                files[photo.key]
+                                                    ? "Choose another"
+                                                    : "Add photo"
+                                            }}
+                                            <input
+                                                type="file"
+                                                accept="image/*"
+                                                class="sr-only"
+                                                @change="
+                                                    pick($event, photo.key)
+                                                "
+                                            />
                                         </label>
-                                        <button v-if="files[photo.key]" type="button" class="btn btn-ghost btn-sm" @click="clearFile(photo.key)">
+                                        <button
+                                            v-if="files[photo.key]"
+                                            type="button"
+                                            class="btn btn-ghost btn-sm"
+                                            @click="clearFile(photo.key)"
+                                        >
                                             Remove
                                         </button>
                                     </div>
 
-                                    <p v-if="errors[photo.key]" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                                    <p
+                                        v-if="errors[photo.key]"
+                                        class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                                    >
                                         {{ errors[photo.key] }}
                                     </p>
                                 </div>
@@ -491,8 +696,14 @@
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div id="field-emergency_contact_name">
-                            <label class="label" for="reg-emergency_contact_name">
-                                Person to call <span class="font-normal text-slate-400">(optional)</span>
+                            <label
+                                class="label"
+                                for="reg-emergency_contact_name"
+                            >
+                                Person to call
+                                <span class="font-normal text-slate-400"
+                                    >(optional)</span
+                                >
                             </label>
                             <input
                                 id="reg-emergency_contact_name"
@@ -502,14 +713,23 @@
                                 placeholder="Parent or guardian"
                                 :disabled="busy"
                             />
-                            <p v-if="errors.emergency_contact_name" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors.emergency_contact_name"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors.emergency_contact_name }}
                             </p>
                         </div>
 
                         <div id="field-emergency_contact_phone">
-                            <label class="label" for="reg-emergency_contact_phone">
-                                Their phone <span class="font-normal text-slate-400">(optional)</span>
+                            <label
+                                class="label"
+                                for="reg-emergency_contact_phone"
+                            >
+                                Their phone
+                                <span class="font-normal text-slate-400"
+                                    >(optional)</span
+                                >
                             </label>
                             <input
                                 id="reg-emergency_contact_phone"
@@ -519,38 +739,44 @@
                                 placeholder="012 345 678"
                                 :disabled="busy"
                             />
-                            <p v-if="errors.emergency_contact_phone" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors.emergency_contact_phone"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors.emergency_contact_phone }}
                             </p>
                         </div>
                     </div>
-
-                    <p class="flex items-start gap-2 text-[11px] leading-relaxed text-slate-400">
-                        <Phone class="mt-px h-3.5 w-3.5 shrink-0 text-brand-500 dark:text-brand-300" />
-                        Kept for emergencies only - the office calls them when something has happened and your own
-                        phone does not answer.
-                    </p>
                 </section>
 
                 <!-- 3. The identity card, the Facebook account and the password -->
                 <section v-show="step === 2" class="space-y-4">
                     <header class="flex items-center gap-2.5">
-                        <span class="icon-chip icon-chip-sm bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300">
+                        <span
+                            class="icon-chip icon-chip-sm bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300"
+                        >
                             <IdCard class="h-4 w-4" />
                         </span>
                         <div class="min-w-0">
-                            <h2 class="text-sm font-bold tracking-tight text-slate-800 dark:text-slate-100">
+                            <h2
+                                class="text-sm font-bold tracking-tight text-slate-800 dark:text-slate-100"
+                            >
                                 Your identity card and sign-in
                             </h2>
-                            <p class="text-[11px] leading-relaxed text-slate-400">
-                                The number printed on it and a photo of each side - the office checks them before
-                                the account opens. The password comes last.
+                            <p
+                                class="text-[11px] leading-relaxed text-slate-400"
+                            >
+                                The number printed on it and a photo of each
+                                side - the office checks them before the account
+                                opens. The password comes last.
                             </p>
                         </div>
                     </header>
 
                     <div id="field-identity_card_number">
-                        <label class="label" for="reg-identity_card_number">Identity card number</label>
+                        <label class="label" for="reg-identity_card_number"
+                            >Identity card number</label
+                        >
                         <input
                             id="reg-identity_card_number"
                             v-model="form.identity_card_number"
@@ -560,11 +786,18 @@
                             placeholder="010 234 567"
                             :disabled="busy"
                         />
-                        <p v-if="errors.identity_card_number" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                        <p
+                            v-if="errors.identity_card_number"
+                            class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                        >
                             {{ errors.identity_card_number }}
                         </p>
-                        <p v-else class="mt-1 text-[11px] leading-relaxed text-slate-400">
-                            Exactly as it is written on the card, digits and letters.
+                        <p
+                            v-else
+                            class="mt-1 text-[11px] leading-relaxed text-slate-400"
+                        >
+                            Exactly as it is written on the card, digits and
+                            letters.
                         </p>
                     </div>
 
@@ -575,26 +808,63 @@
                             :key="side.key"
                             class="rounded-xl border border-dashed border-slate-300 bg-white/60 p-3 dark:border-white/15 dark:bg-white/[0.02]"
                         >
-                            <p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">{{ side.label }}</p>
-                            <p class="text-[10px] leading-relaxed text-slate-400">{{ side.hint }}</p>
+                            <p
+                                class="text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                            >
+                                {{ side.label }}
+                            </p>
+                            <p
+                                class="text-[10px] leading-relaxed text-slate-400"
+                            >
+                                {{ side.hint }}
+                            </p>
 
-                            <div class="mt-2 flex h-24 items-center justify-center overflow-hidden rounded-lg bg-slate-50 dark:bg-white/5">
-                                <img v-if="preview[side.key]" :src="preview[side.key]" alt="" class="h-full w-full object-cover" />
-                                <ImagePlus v-else class="h-5 w-5 text-slate-300 dark:text-slate-600" />
+                            <div
+                                class="mt-2 flex h-24 items-center justify-center overflow-hidden rounded-lg bg-slate-50 dark:bg-white/5"
+                            >
+                                <img
+                                    v-if="preview[side.key]"
+                                    :src="preview[side.key]"
+                                    alt=""
+                                    class="h-full w-full object-cover"
+                                />
+                                <ImagePlus
+                                    v-else
+                                    class="h-5 w-5 text-slate-300 dark:text-slate-600"
+                                />
                             </div>
 
                             <div class="mt-2 flex flex-wrap gap-2">
-                                <label class="btn btn-secondary btn-sm cursor-pointer">
+                                <label
+                                    class="btn btn-secondary btn-sm cursor-pointer"
+                                >
                                     <Camera class="h-3.5 w-3.5" />
-                                    {{ files[side.key] ? 'Choose another' : 'Add photo' }}
-                                    <input type="file" accept="image/*" class="sr-only" @change="pick($event, side.key)" />
+                                    {{
+                                        files[side.key]
+                                            ? "Choose another"
+                                            : "Add photo"
+                                    }}
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        class="sr-only"
+                                        @change="pick($event, side.key)"
+                                    />
                                 </label>
-                                <button v-if="files[side.key]" type="button" class="btn btn-ghost btn-sm" @click="clearFile(side.key)">
+                                <button
+                                    v-if="files[side.key]"
+                                    type="button"
+                                    class="btn btn-ghost btn-sm"
+                                    @click="clearFile(side.key)"
+                                >
                                     Remove
                                 </button>
                             </div>
 
-                            <p v-if="errors[side.key]" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors[side.key]"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors[side.key] }}
                             </p>
                         </div>
@@ -602,7 +872,10 @@
 
                     <div id="field-facebook">
                         <label class="label" for="reg-facebook">
-                            Facebook account <span class="font-normal text-slate-400">(optional)</span>
+                            Facebook account
+                            <span class="font-normal text-slate-400"
+                                >(optional)</span
+                            >
                         </label>
                         <input
                             id="reg-facebook"
@@ -613,22 +886,37 @@
                             placeholder="facebook.com/sok.dara"
                             :disabled="busy"
                         />
-                        <p v-if="errors.facebook" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                        <p
+                            v-if="errors.facebook"
+                            class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                        >
                             {{ errors.facebook }}
                         </p>
-                        <p v-else class="mt-1 text-[11px] leading-relaxed text-slate-400">
-                            Where the office can reach you when your phone does not answer.
+                        <p
+                            v-else
+                            class="mt-1 text-[11px] leading-relaxed text-slate-400"
+                        >
+                            Where the office can reach you when your phone does
+                            not answer.
                         </p>
                     </div>
 
-                    <div class="space-y-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/5">
+                    <div
+                        class="space-y-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/5"
+                    >
                         <div class="flex items-center gap-2">
                             <KeyRound class="h-3.5 w-3.5 text-slate-400" />
-                            <p class="text-[11px] font-bold tracking-wide text-slate-400 uppercase">Your sign-in details</p>
+                            <p
+                                class="text-[11px] font-bold tracking-wide text-slate-400 uppercase"
+                            >
+                                Your sign-in details
+                            </p>
                         </div>
 
                         <div id="field-password">
-                            <label class="label" for="reg-password">Password</label>
+                            <label class="label" for="reg-password"
+                                >Password</label
+                            >
                             <input
                                 id="reg-password"
                                 v-model="form.password"
@@ -638,13 +926,18 @@
                                 placeholder="At least 6 characters"
                                 :disabled="busy"
                             />
-                            <p v-if="errors.password" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors.password"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors.password }}
                             </p>
                         </div>
 
                         <div id="field-password_confirmation">
-                            <label class="label" for="reg-password_confirmation">Password again</label>
+                            <label class="label" for="reg-password_confirmation"
+                                >Password again</label
+                            >
                             <input
                                 id="reg-password_confirmation"
                                 v-model="form.password_confirmation"
@@ -654,26 +947,45 @@
                                 placeholder="Repeat the password"
                                 :disabled="busy"
                             />
-                            <p v-if="errors.password_confirmation" class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                            <p
+                                v-if="errors.password_confirmation"
+                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                            >
                                 {{ errors.password_confirmation }}
                             </p>
                         </div>
 
-                        <p class="flex items-start gap-2 text-[11px] leading-relaxed text-slate-400">
-                            <ShieldCheck class="mt-px h-3.5 w-3.5 shrink-0 text-brand-500 dark:text-brand-300" />
-                            Nothing is sent until you press the button below, and the account cannot sign in until the
-                            office approves it. Keep this password: it is the one you sign in with.
+                        <p
+                            class="flex items-start gap-2 text-[11px] leading-relaxed text-slate-400"
+                        >
+                            <ShieldCheck
+                                class="mt-px h-3.5 w-3.5 shrink-0 text-brand-500 dark:text-brand-300"
+                            />
+                            Nothing is sent until you press the button below,
+                            and the account cannot sign in until the office
+                            approves it. Keep this password: it is the one you
+                            sign in with.
                         </p>
                     </div>
                 </section>
 
                 <!-- One primary action, whichever step you are on. -->
-                <div class="mt-5 flex items-center justify-between gap-3 border-t border-slate-200/80 pt-4 dark:border-white/10">
-                    <button v-if="step > 0" type="button" class="btn btn-ghost btn-sm" :disabled="busy" @click="previous">
+                <div
+                    class="mt-5 flex items-center justify-between gap-3 border-t border-slate-200/80 pt-4 dark:border-white/10"
+                >
+                    <button
+                        v-if="step > 0"
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        :disabled="busy"
+                        @click="previous"
+                    >
                         <ArrowLeft class="h-3.5 w-3.5" />
                         Back
                     </button>
-                    <span v-else class="text-[11px] font-medium text-slate-400">Step 1 of {{ steps.length }}</span>
+                    <span v-else class="text-[11px] font-medium text-slate-400"
+                        >Step 1 of {{ steps.length }}</span
+                    >
 
                     <div class="flex items-center gap-2.5">
                         <span
@@ -694,10 +1006,18 @@
                             <ArrowRight class="h-3.5 w-3.5" />
                         </button>
 
-                        <button v-else type="submit" class="btn btn-primary btn-sm px-4" :disabled="busy">
-                            <Loader2 v-if="busy" class="h-3.5 w-3.5 animate-spin" />
+                        <button
+                            v-else
+                            type="submit"
+                            class="btn btn-primary btn-sm px-4"
+                            :disabled="busy"
+                        >
+                            <Loader2
+                                v-if="busy"
+                                class="h-3.5 w-3.5 animate-spin"
+                            />
                             <UserPlus v-else class="h-3.5 w-3.5" />
-                            {{ busy ? 'Sending…' : 'Send my application' }}
+                            {{ busy ? "Sending…" : "Send my application" }}
                         </button>
                     </div>
                 </div>
@@ -706,17 +1026,21 @@
             <div
                 class="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/5"
             >
-                <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                <p
+                    class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400"
+                >
                     Already have an account?
                 </p>
-                <NuxtLink to="/login" class="btn btn-secondary btn-sm shrink-0">Sign in</NuxtLink>
+                <NuxtLink to="/login" class="btn btn-secondary btn-sm shrink-0"
+                    >Sign in</NuxtLink
+                >
             </div>
         </template>
     </div>
 </template>
 
 <script setup>
-import { nextTick } from 'vue';
+import { nextTick } from "vue";
 import {
     ArrowLeft,
     ArrowRight,
@@ -735,7 +1059,7 @@ import {
     ShieldCheck,
     UserPlus,
     UserRound,
-} from '@lucide/vue';
+} from "@lucide/vue";
 import {
     ageFromDob,
     emptyRegistration,
@@ -748,7 +1072,7 @@ import {
     VEHICLE_PHOTOS,
     VEHICLE_TYPES,
     wantsVehicle,
-} from '~/utils/registration';
+} from "~/utils/registration";
 
 /*
 |--------------------------------------------------------------------------
@@ -762,9 +1086,10 @@ import {
 | The application is sent as multipart, because of the photos.
 */
 useSeoMeta({
-    title: 'Create an account · GSCDorm',
-    description: 'Register as a student. The dorm office approves every new account before it can sign in.',
-    robots: 'noindex, nofollow',
+    title: "Create an account · GSCDorm",
+    description:
+        "Register as a student. The dorm office approves every new account before it can sign in.",
+    robots: "noindex, nofollow",
 });
 
 const api = useApi();
@@ -779,27 +1104,31 @@ const errors = ref({});
  * pickers, the previews and `registerAnother` in step with each other.
  */
 const PHOTO_SLOTS = [
-    'photo',
+    "photo",
     ...IDENTITY_CARD_SIDES.map((side) => side.key),
     ...VEHICLE_PHOTOS.map((photo) => photo.key),
 ];
 
-const files = reactive(Object.fromEntries(PHOTO_SLOTS.map((key) => [key, null])));
+const files = reactive(
+    Object.fromEntries(PHOTO_SLOTS.map((key) => [key, null])),
+);
 /** Object URLs for the previews; revoked as soon as they are replaced. */
-const preview = reactive(Object.fromEntries(PHOTO_SLOTS.map((key) => [key, ''])));
+const preview = reactive(
+    Object.fromEntries(PHOTO_SLOTS.map((key) => [key, ""])),
+);
 
 const busy = ref(false);
-const banner = ref('');
+const banner = ref("");
 const submitted = ref(false);
-const submittedEmail = ref('');
+const submittedEmail = ref("");
 
 /** `max` on the date input, so tomorrow cannot be picked in the first place. */
 const today = new Date().toISOString().slice(0, 10);
 
 const pendingSteps = [
-    'The dorm office reads your application and compares your identity card photos with the number you typed.',
-    'An administrator approves the account from Approvals, and assigns your room and bed.',
-    'You sign in with the email and password you chose here.',
+    "The dorm office reads your application and compares your identity card photos with the number you typed.",
+    "An administrator approves the account from Approvals, and assigns your room and bed.",
+    "You sign in with the email and password you chose here.",
 ];
 
 /*
@@ -810,38 +1139,45 @@ const pendingSteps = [
 */
 const steps = [
     {
-        key: 'account',
-        short: 'Account',
-        fields: ['photo', 'full_name', 'email', 'phone', 'gender', 'date_of_birth'],
-    },
-    {
-        key: 'stay',
-        short: 'Studies',
+        key: "account",
+        short: "Account",
         fields: [
-            'study_type',
-            'university',
-            'faculty',
-            'major',
-            'year_of_study',
-            'workplace',
-            'position',
-            'vehicle_type',
-            'vehicle_plate',
-            'vehicle_model',
-            ...VEHICLE_PHOTOS.map((photo) => photo.key),
-            'emergency_contact_name',
-            'emergency_contact_phone',
+            "photo",
+            "full_name",
+            "email",
+            "phone",
+            "gender",
+            "date_of_birth",
         ],
     },
     {
-        key: 'finish',
-        short: 'Finish',
+        key: "stay",
+        short: "Studies",
         fields: [
-            'identity_card_number',
+            "study_type",
+            "university",
+            "faculty",
+            "major",
+            "year_of_study",
+            "workplace",
+            "position",
+            "vehicle_type",
+            "vehicle_plate",
+            "vehicle_model",
+            ...VEHICLE_PHOTOS.map((photo) => photo.key),
+            "emergency_contact_name",
+            "emergency_contact_phone",
+        ],
+    },
+    {
+        key: "finish",
+        short: "Finish",
+        fields: [
+            "identity_card_number",
             ...IDENTITY_CARD_SIDES.map((side) => side.key),
-            'facebook',
-            'password',
-            'password_confirmation',
+            "facebook",
+            "password",
+            "password_confirmation",
         ],
     },
 ];
@@ -854,12 +1190,12 @@ const currentStep = computed(() => steps[step.value]);
 function goTo(index) {
     if (index > reached.value) return;
 
-    banner.value = '';
+    banner.value = "";
     step.value = index;
 }
 
 function previous() {
-    banner.value = '';
+    banner.value = "";
     step.value = Math.max(0, step.value - 1);
 }
 
@@ -867,7 +1203,7 @@ function previous() {
 function nextStep() {
     if (busy.value) return;
 
-    banner.value = '';
+    banner.value = "";
 
     // Only this step's errors are kept, so the next step does not open covered in red.
     const found = validateRegistration(form, files);
@@ -887,10 +1223,12 @@ function nextStep() {
 
     step.value = Math.min(step.value + 1, steps.length - 1);
     reached.value = Math.max(reached.value, step.value);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-const age = computed(() => (form.date_of_birth ? ageFromDob(form.date_of_birth) : null));
+const age = computed(() =>
+    form.date_of_birth ? ageFromDob(form.date_of_birth) : null,
+);
 
 /** 4 MB, the same ceiling the API puts on every photo (`max:4096`). */
 const MAX_PHOTO = 4 * 1024 * 1024;
@@ -899,16 +1237,19 @@ function pick(event, key) {
     const file = event.target.files?.[0] ?? null;
 
     // Clearing the input means choosing the same file twice still fires change.
-    event.target.value = '';
+    event.target.value = "";
     if (!file) return;
 
-    if (!String(file.type).startsWith('image/')) {
-        toast.error('That file is not a photo', 'Choose a JPG, PNG or HEIC image.');
+    if (!String(file.type).startsWith("image/")) {
+        toast.error(
+            "That file is not a photo",
+            "Choose a JPG, PNG or HEIC image.",
+        );
         return;
     }
 
     if (file.size > MAX_PHOTO) {
-        toast.error('That photo is too large', 'Choose an image under 4 MB.');
+        toast.error("That photo is too large", "Choose an image under 4 MB.");
         return;
     }
 
@@ -919,7 +1260,7 @@ function setFile(key, file) {
     if (preview[key]) URL.revokeObjectURL(preview[key]);
 
     files[key] = file;
-    preview[key] = file ? URL.createObjectURL(file) : '';
+    preview[key] = file ? URL.createObjectURL(file) : "";
 
     if (errors.value[key]) {
         const next = { ...errors.value };
@@ -944,13 +1285,17 @@ function chooseVehicle(type) {
 
     // Whatever was wrong with the old choice is not wrong with this one.
     const next = { ...errors.value };
-    ['vehicle_plate', 'vehicle_model', ...VEHICLE_PHOTOS.map((photo) => photo.key)].forEach((field) => delete next[field]);
+    [
+        "vehicle_plate",
+        "vehicle_model",
+        ...VEHICLE_PHOTOS.map((photo) => photo.key),
+    ].forEach((field) => delete next[field]);
     errors.value = next;
 
-    if (type !== 'none') return;
+    if (type !== "none") return;
 
-    form.vehicle_plate = '';
-    form.vehicle_model = '';
+    form.vehicle_plate = "";
+    form.vehicle_model = "";
 
     VEHICLE_PHOTOS.forEach((photo) => clearFile(photo.key));
 }
@@ -966,8 +1311,10 @@ function focusField(field) {
     const host = document.getElementById(`field-${field}`);
     if (!host) return;
 
-    host.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    host.querySelector('input, select, textarea')?.focus({ preventScroll: true });
+    host.scrollIntoView({ behavior: "smooth", block: "center" });
+    host.querySelector("input, select, textarea")?.focus({
+        preventScroll: true,
+    });
 }
 
 /**
@@ -990,7 +1337,7 @@ async function showProblem(field) {
 async function submit() {
     if (busy.value) return;
 
-    banner.value = '';
+    banner.value = "";
 
     const found = validateRegistration(form, files);
     errors.value = found;
@@ -1005,17 +1352,20 @@ async function submit() {
     busy.value = true;
 
     try {
-        await api.post('/register', registrationFormData(form, files));
+        await api.post("/register", registrationFormData(form, files));
 
         submittedEmail.value = form.email.trim();
         submitted.value = true;
 
         // The confirmation screen is the whole page now; start it at the top.
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (issue) {
         const fieldErrors = registrationFieldErrors(issue);
         errors.value = fieldErrors;
-        banner.value = apiErrorMessage(issue, 'We could not send your application. Please try again.');
+        banner.value = apiErrorMessage(
+            issue,
+            "We could not send your application. Please try again.",
+        );
 
         const firstServerProblem = Object.keys(fieldErrors)[0];
         if (firstServerProblem) await showProblem(firstServerProblem);
@@ -1031,9 +1381,9 @@ function registerAnother() {
     Object.keys(files).forEach(clearFile);
 
     errors.value = {};
-    banner.value = '';
+    banner.value = "";
     submitted.value = false;
-    submittedEmail.value = '';
+    submittedEmail.value = "";
 
     step.value = 0;
     reached.value = 0;
