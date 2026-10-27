@@ -306,7 +306,7 @@ import { ageFromDob } from '~/utils/registration';
 | API's own words rather than inventing them.
 */
 useSeoMeta({
-    title: 'Approvals · DormPay',
+    title: 'Approvals · GSCDorm',
     description: 'Confirm the students who registered themselves, or turn an application away.',
     robots: 'noindex, nofollow',
 });

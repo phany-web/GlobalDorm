@@ -1,6 +1,6 @@
 #!/bin/sh
 # =============================================================================
-#  DormPay - nginx: make /storage work before the server starts
+#  GSCDorm - nginx: make /storage work before the server starts
 # =============================================================================
 #  Uploaded files live in storage/app/public, which is a volume shared with the
 #  app container. public/storage is the *relative* symlink that exposes them at

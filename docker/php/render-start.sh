@@ -1,6 +1,6 @@
 #!/bin/sh
 # =============================================================================
-#  DormPay - php-fpm and nginx in one container
+#  GSCDorm - php-fpm and nginx in one container
 # =============================================================================
 #  By the time this runs, docker/php/entrypoint.sh has already been through:
 #  .env and APP_KEY, the storage directories, the database (the wait for MySQL,
@@ -14,7 +14,7 @@
 #     $PORT          the port to listen on (10000 on Render, 8000 on Fly, ...)
 #     RUN_MIGRATIONS see entrypoint.sh; nothing extra is needed here
 #
-#  Nothing in this script is DormPay-specific beyond the paths, so the only
+#  Nothing in this script is GSCDorm-specific beyond the paths, so the only
 #  thing it does "blindly" is trust that the image contains the template.
 # =============================================================================
 set -e

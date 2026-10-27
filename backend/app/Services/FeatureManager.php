@@ -12,7 +12,7 @@ class FeatureManager
     private const CACHE_KEY = 'system_features_config';
 
     /**
-     * Predefined system functions / modules available in DormPay.
+     * Predefined system functions / modules available in GSCDorm.
      */
     public static function defaultFeatures(): array
     {

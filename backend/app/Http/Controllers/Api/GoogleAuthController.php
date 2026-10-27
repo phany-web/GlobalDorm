@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 /**
  * "Continue with Google" - OAuth 2.0 authorization-code flow.
  *
- * DormPay's SPA authenticates with Sanctum bearer tokens, so the flow is:
+ * GSCDorm's SPA authenticates with Sanctum bearer tokens, so the flow is:
  *
  *   SPA   --(1) full page navigation-->  GET /api/auth/google/redirect
  *         --(2) Google consent screen--> Google
@@ -227,7 +227,7 @@ class GoogleAuthController extends Controller
     {
         $googleId = (string) $profile['sub'];
         $email = $profile['email'] ?? null;
-        $name = $profile['name'] ?? ($email ? Str::before($email, '@') : 'DormPay Student');
+        $name = $profile['name'] ?? ($email ? Str::before($email, '@') : 'GSCDorm Student');
         $avatar = $profile['picture'] ?? null;
 
         $user = User::where('google_id', $googleId)->first();

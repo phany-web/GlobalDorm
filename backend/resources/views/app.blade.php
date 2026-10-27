@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="description" content="DormPay keeps a student dormitory in one place: rooms and beds, monthly invoices, payments, maintenance, announcements and every document the office hands out.">
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="apple-touch-icon" href="/logo.svg">
-    <title>DormPay — Student Housing &amp; Dormitory Management</title>
+    <meta name="description" content="GSCDorm keeps a student dormitory in one place: rooms and beds, monthly invoices, payments, maintenance, announcements and every document the office hands out.">
+    <link rel="icon" type="image/png" sizes="64x64" href="/Logo/gsc-mark-64.png">
+    <link rel="apple-touch-icon" href="/Logo/gsc-touch-icon.png">
+    <title>GSCDorm — Student Housing &amp; Dormitory Management</title>
 
     {{-- Apply the saved theme before first paint (no flash). --}}
     <script>

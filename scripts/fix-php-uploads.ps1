@@ -1,5 +1,5 @@
 <#
-    DormPay - fix PHP file uploads on Windows
+    GSCDorm - fix PHP file uploads on Windows
     =========================================
     WAMP / XAMPP usually point PHP's `upload_tmp_dir` at a directory the
     current Windows user cannot write to (e.g. E:\wamp64\tmp). PHP then falls

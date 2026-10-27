@@ -64,9 +64,13 @@
                     <div class="mx-auto max-w-xl">
                         <div class="flex items-start justify-between gap-4">
                             <div class="flex items-center gap-3">
-                                <img src="/logo.svg" alt="" class="h-11 w-11 rounded-2xl" />
+                                <img
+                                    src="/Logo/gsc-mark.png"
+                                    alt=""
+                                    class="h-11 w-11 rounded-2xl bg-white object-contain p-1 ring-1 ring-slate-200 dark:ring-white/10"
+                                />
                                 <div>
-                                    <p class="text-base font-bold tracking-tight">DormPay</p>
+                                    <p class="text-base font-bold tracking-tight">GSCDorm</p>
                                     <p class="text-[11px] text-slate-400">Student Housing &amp; Payment Management</p>
                                 </div>
                             </div>

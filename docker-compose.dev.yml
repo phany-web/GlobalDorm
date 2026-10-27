@@ -1,5 +1,5 @@
 # =============================================================================
-#  DormPay - optional development override: hot reload
+#  GSCDorm - optional development override: hot reload
 # =============================================================================
 #      docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
 #      docker compose -f docker-compose.yml -f docker-compose.dev.yml down

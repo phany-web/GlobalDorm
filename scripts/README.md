@@ -1,4 +1,4 @@
-# DormPay — Git automation
+# GSCDorm — Git automation
 
 Never leave work uncommitted or unpushed again.
 

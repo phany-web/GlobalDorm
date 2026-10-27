@@ -1,5 +1,5 @@
 <#
-    DormPay - install git hooks
+    GSCDorm - install git hooks
     ===========================
     Copies the versioned hooks from scripts/ into .git/hooks/ so that
     every commit is pushed to origin automatically.
@@ -29,7 +29,7 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText($target, $content, $utf8NoBom)
 
 Write-Host ''
-Write-Host '  DormPay git hooks installed' -ForegroundColor Green
+Write-Host '  GSCDorm git hooks installed' -ForegroundColor Green
 Write-Host "  hook    : $target"
 Write-Host "  effect  : every commit is auto-pushed to origin/<branch>"
 Write-Host '  remove  : Remove-Item .git/hooks/post-commit'

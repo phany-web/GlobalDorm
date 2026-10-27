@@ -1,5 +1,5 @@
 <#
-    DormPay - Docker helper
+    GSCDorm - Docker helper
     =======================
     One short word instead of the whole "docker compose exec app php artisan ..."
     incantation, plus the two compose files for the development setup.
@@ -98,7 +98,7 @@ function Invoke-Artisan {
 
 function Show-Help {
     Write-Host ''
-    Write-Host '  DormPay - Docker helper' -ForegroundColor Green
+    Write-Host '  GSCDorm - Docker helper' -ForegroundColor Green
     Write-Host ''
     Write-Host '    up | dev | down [-Volumes] | ps | logs [service] | sh' -ForegroundColor Gray
     Write-Host '    artisan "<command>" | composer "<args>" | seed | fresh | test' -ForegroundColor Gray

@@ -14,7 +14,7 @@
             </main>
 
             <footer class="px-4 pt-2 pb-8 text-center text-[11px] text-slate-400 print:hidden sm:px-6 lg:px-8">
-                DormPay · {{ dormName }} · money shown in {{ displayCurrency }}
+                GSCDorm · {{ dormName }} · money shown in {{ displayCurrency }}
                 <span v-if="displayCurrency === 'KHR'">at {{ number(khrRate) }}៛ to the dollar</span>
             </footer>
         </div>
@@ -43,7 +43,7 @@ const { number } = useFormat();
 const { sidebarCollapsed } = useLayout();
 
 useHead({
-    title: () => `${pageTitle.value} · DormPay`,
+    title: () => `${pageTitle.value} · GSCDorm`,
     meta: [{ name: 'robots', content: 'noindex, nofollow' }],
 });
 </script>

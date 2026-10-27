@@ -151,8 +151,8 @@ import { STORAGE } from '~/utils/constants';
 definePageMeta({ layout: 'auth', middleware: 'guest', title: 'Sign in' });
 
 useSeoMeta({
-    title: 'Sign in · DormPay',
-    description: 'Sign in to DormPay to see your room, your invoice and your payments.',
+    title: 'Sign in · GSCDorm',
+    description: 'Sign in to GSCDorm to see your room, your invoice and your payments.',
     robots: 'noindex, nofollow',
 });
 

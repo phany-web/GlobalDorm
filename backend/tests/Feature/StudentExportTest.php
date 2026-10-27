@@ -15,7 +15,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 /**
- * The office asked to be able to take the whole register out of DormPay and put
+ * The office asked to be able to take the whole register out of GSCDorm and put
  * it in a spreadsheet. What matters is not that a file comes back - it is that
  * nothing recorded about a student is missing from it, so most of what is
  * checked here is the contents of the sheet rather than the response.

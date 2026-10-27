@@ -18,7 +18,7 @@ export function useRuntimeConfig() {
         public: {
             apiBase: import.meta.env.VITE_API_BASE || '/api',
             siteUrl: typeof window !== 'undefined' ? window.location.origin : 'http://localhost:8000',
-            appName: 'DormPay',
+            appName: 'GSCDorm',
         },
     };
 }

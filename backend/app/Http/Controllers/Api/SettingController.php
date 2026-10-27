@@ -31,7 +31,7 @@ class SettingController extends Controller
             return [
                 'currency' => in_array($currency, ['USD', 'KHR'], true) ? $currency : 'USD',
                 'khr_exchange_rate' => (float) ($settings['khr_exchange_rate'] ?? 4100),
-                'dorm_name' => $settings['dorm_name'] ?? 'DormPay Student Housing',
+                'dorm_name' => $settings['dorm_name'] ?? 'GSCDorm Student Housing',
                 'language' => $settings['language'] ?? 'en',
             ];
         });

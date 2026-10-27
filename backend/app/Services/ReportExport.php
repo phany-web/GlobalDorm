@@ -32,7 +32,7 @@ class ReportExport
         $subHeaderBg = 'F1F5F9'; // Slate-100
 
         // Title Row
-        $sheet->setCellValue('A1', 'DormPay - Financial & Payment Report');
+        $sheet->setCellValue('A1', 'GSCDorm - Financial & Payment Report');
         $sheet->mergeCells('A1:I1');
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(16)->getColor()->setRGB('FFFFFF');
         $sheet->getStyle('A1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($brandColor);
@@ -149,7 +149,7 @@ class ReportExport
         $brandColor = '2563EB'; // Blue-600
         $headerColor = '1E293B';
 
-        $sheet->setCellValue('A1', 'DormPay - Invoices & Receivables Report');
+        $sheet->setCellValue('A1', 'GSCDorm - Invoices & Receivables Report');
         $sheet->mergeCells('A1:J1');
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(16)->getColor()->setRGB('FFFFFF');
         $sheet->getStyle('A1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($brandColor);

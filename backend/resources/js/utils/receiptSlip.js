@@ -446,7 +446,7 @@ function createPainter(target) {
 
         /** A decorative barcode, seeded by the receipt number so it never moves. */
         bars(seed, { height = 30, gapBefore = 10, gapAfter = 6 } = {}) {
-            const source = String(seed || 'DORMPAY');
+            const source = String(seed || 'GSCDORM');
 
             y += gapBefore;
 
@@ -485,7 +485,7 @@ function createPainter(target) {
 function layoutSlip(data, pen, logo) {
     pen.image(logo, { height: 34, gapAfter: 10 });
 
-    pen.text('DORMPAY STUDENT HOUSING', { size: 13, weight: '800', align: 'center', gapAfter: 3 });
+    pen.text('GSCDORM STUDENT HOUSING', { size: 13, weight: '800', align: 'center', gapAfter: 3 });
     pen.text('Global Student Centre · Toul Kork', {
         size: 10.5,
         weight: '500',
@@ -578,7 +578,7 @@ function layoutSlip(data, pen, logo) {
         align: 'center',
         gapAfter: 1,
     });
-    pen.text('DormPay Cloud POS · Verified NBC Switch', {
+    pen.text('GSCDorm Cloud POS · Verified NBC Switch', {
         size: 8.5,
         family: SANS,
         color: FAINT,

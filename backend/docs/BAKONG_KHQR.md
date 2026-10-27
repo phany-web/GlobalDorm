@@ -1,6 +1,6 @@
 # Bakong KHQR — API reference & payment flow
 
-DormPay lets a student settle a bill with **KHQR**, the National Bank of Cambodia
+GSCDorm lets a student settle a bill with **KHQR**, the National Bank of Cambodia
 payment standard, from any Cambodian banking app (ABA, Wing, ACLEDA, Bakong,
 Sathapana …), or with cash at the desk.
 
@@ -51,7 +51,7 @@ Two consequences shape the whole design:
 sequenceDiagram
     autonumber
     participant S as Student (browser)
-    participant A as DormPay API
+    participant A as GSCDorm API
     participant B as Bakong Open API
 
     S->>A: POST /api/bakong/khqr {bill_id, amount, currency}
@@ -75,7 +75,7 @@ sequenceDiagram
     S->>S: toast "Payment Received!", sheet closes, register reloads
 ```
 
-The student's phone never talks to DormPay: it scans the code, the banking app
+The student's phone never talks to GSCDorm: it scans the code, the banking app
 sends the money to the Bakong account in the payload, and Bakong remembers the
 transaction under the code's md5. That is the entire integration.
 
@@ -213,7 +213,7 @@ Called by `php artisan bakong:renew-token` only.
 | `401` / `"Unauthorized"` | Token expired (90 days) | Log it, answer `paid: false`; run `bakong:renew-token` |
 | `-1` (ours) | No answer: network error, TLS failure, bad JSON | Same as "not yet" — the poll never crashes the sheet |
 
-`-1` is a DormPay sentinel: `BakongService` never throws at the caller, it wraps
+`-1` is a GSCDorm sentinel: `BakongService` never throws at the caller, it wraps
 every failure into `{responseCode: -1, responseMessage: <reason>, data: null}`.
 
 ---
@@ -269,11 +269,11 @@ Notes worth remembering:
   decimal point (`60.00` → `60`), and keeps two decimals when there are cents
   (`12.5` → `12.50`), the way the official SDK does.
 * **Static vs dynamic.** A code with no amount (`is_static`) omits tag 54 and lets
-  the payer type the sum in their app; DormPay always builds dynamic codes for
+  the payer type the sum in their app; GSCDorm always builds dynamic codes for
   bills because the amount is known. Passing `is_static: true` (or an amount
   `<= 0`) builds a static one.
 * **Tag 30 vs 29.** Supplying a `merchant_id` switches to tag 30 (corporate). Our
-  `.env` only sets an account id, so DormPay issues individual (tag 29) codes.
+  `.env` only sets an account id, so GSCDorm issues individual (tag 29) codes.
 * **Expiry is inside the code.** Tag 99 sub `01` is `now + BAKONG_QR_EXPIRE_MINUTES`
   (15 by default). After that a bank app may refuse the scan even though nothing
   on our side expired — build a new code (see §6).
@@ -284,7 +284,7 @@ Notes worth remembering:
 
 ---
 
-## 5. The DormPay KHQR API
+## 5. The GSCDorm KHQR API
 
 All five routes sit behind `auth:sanctum` + the `suspended` middleware in
 `backend/routes/api.php`, so every call needs the SPA's bearer token:

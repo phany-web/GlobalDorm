@@ -157,7 +157,7 @@ class RoomResidentsSeeder extends Seeder
 
                 Notification::create([
                     'user_id' => $user->id,
-                    'title' => 'Welcome to DormPay!',
+                    'title' => 'Welcome to GSCDorm!',
                     'message' => 'Welcome to '.($floor?->building?->dorm?->name ?? 'the dorm')
                         .'! Your room is '.$room->code.' Bed '.$bed->bed_number,
                     'type' => 'general',

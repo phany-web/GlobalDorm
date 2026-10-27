@@ -1,5 +1,5 @@
 <#
-    DormPay - auto-commit watcher
+    GSCDorm - auto-commit watcher
     =============================
     Watches the repository and automatically commits any change that has
     been quiet for a few seconds. The post-commit hook then pushes it to

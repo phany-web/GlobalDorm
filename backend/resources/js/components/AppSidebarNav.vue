@@ -5,7 +5,11 @@
             class="flex items-center gap-2.5 px-4 py-4 transition-all duration-300"
             :class="collapsed ? 'justify-center px-2' : ''"
         >
-            <img src="/logo.svg" alt="DormPay" class="h-9 w-9 shrink-0 rounded-xl" />
+            <img
+                src="/Logo/gsc-mark.png"
+                alt="GSCDorm"
+                class="h-9 w-9 shrink-0 rounded-xl bg-white object-contain p-0.5 ring-1 ring-white/10"
+            />
             <Transition
                 enter-active-class="transition duration-200 ease-out"
                 enter-from-class="opacity-0 -translate-x-2"
@@ -13,7 +17,7 @@
                 leave-to-class="opacity-0 -translate-x-2"
             >
                 <div v-if="!collapsed" class="min-w-0">
-                    <p class="truncate text-sm font-extrabold tracking-tight text-white">DormPay</p>
+                    <p class="truncate text-sm font-extrabold tracking-tight text-white">GSCDorm</p>
                     <p class="truncate text-[11px] text-slate-400">{{ dormName }}</p>
                 </div>
             </Transition>

@@ -75,7 +75,7 @@ import { STORAGE } from '~/utils/constants';
 */
 definePageMeta({ layout: 'auth', title: 'Signing in' });
 
-useSeoMeta({ title: 'Signing in · DormPay', robots: 'noindex, nofollow' });
+useSeoMeta({ title: 'Signing in · GSCDorm', robots: 'noindex, nofollow' });
 
 const route = useRoute();
 const auth = useAuthStore();

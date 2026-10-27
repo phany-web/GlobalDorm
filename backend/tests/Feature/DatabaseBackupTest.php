@@ -97,7 +97,7 @@ class DatabaseBackupTest extends TestCase
 
         $sql = $this->backup($superAdmin)->getContent();
 
-        $this->assertStringContainsString('-- DormPay database backup', $sql);
+        $this->assertStringContainsString('-- GSCDorm database backup', $sql);
         $this->assertStringContainsString('-- Generated: ', $sql);
         $this->assertStringContainsString('-- Restore into an empty database of the same engine:', $sql);
 

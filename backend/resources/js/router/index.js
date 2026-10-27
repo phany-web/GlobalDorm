@@ -216,7 +216,7 @@ router.beforeEach(async (to) => {
     }
 
     if (to.meta?.title) {
-        document.title = `${to.meta.title} · DormPay`;
+        document.title = `${to.meta.title} · GSCDorm`;
     }
 });
 

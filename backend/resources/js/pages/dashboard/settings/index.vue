@@ -48,7 +48,7 @@
                             These belong to the dorm office
                         </p>
                         <p class="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                            What DormPay shows you is set here. Ask at the office if something looks wrong.
+                            What GSCDorm shows you is set here. Ask at the office if something looks wrong.
                         </p>
                     </div>
                 </div>
@@ -76,7 +76,7 @@
                         label="Settings"
                         :value="number(rows.length)"
                         :icon="SlidersHorizontal"
-                        hint="Everything DormPay reads"
+                        hint="Everything GSCDorm reads"
                     />
                     <AppStat
                         label="Groups"
@@ -182,7 +182,7 @@
             :open="creator.open"
             size="sm"
             title="Add a setting"
-            subtitle="A name DormPay will read, and the value it finds"
+            subtitle="A name GSCDorm will read, and the value it finds"
             @close="creator.open = false"
         >
             <form id="setting-form" class="space-y-4" @submit.prevent="create">
@@ -251,7 +251,7 @@ import {
 |--------------------------------------------------------------------------
 | Settings
 |--------------------------------------------------------------------------
-| Every row of the `settings` table, which is what DormPay reads to know the
+| Every row of the `settings` table, which is what GSCDorm reads to know the
 | dorm's name, what a kilowatt hour costs and what money is shown in. The office
 | changes a value here and the bills built afterwards use it - nothing is
 | recalculated in place, so a new rate is right from the next invoice onwards.
@@ -306,7 +306,7 @@ const isAdmin = computed(() => auth.isAdmin);
 /** The one line under the title, which says something different to each role. */
 const subtitle = computed(() =>
     isAdmin.value
-        ? "The dorm's name, the rates every bill is built from, and the rest of what DormPay reads"
+        ? "The dorm's name, the rates every bill is built from, and the rest of what GSCDorm reads"
         : 'What the office has set up, and what it means for what you pay',
 );
 
@@ -421,7 +421,7 @@ async function remove(row) {
     const confirmed = await confirm.ask({
         title: `Remove ${label(row.key)}?`,
         message: known
-            ? `${row.key} is read by name in DormPay, so the pages that use it fall back to a built-in default until it is put back.`
+            ? `${row.key} is read by name in GSCDorm, so the pages that use it fall back to a built-in default until it is put back.`
             : `${row.key} is taken out of the database.`,
         confirmLabel: 'Remove',
         tone: 'danger',

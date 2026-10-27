@@ -26,7 +26,7 @@ class SecurityShieldMiddleware
             // Allow super admin bypass to manage and debug
             if (!$user || $user->role !== 'super_admin') {
                 return response()->json([
-                    'message' => 'DormPay Emergency Security Lockdown: ប្រព័ន្ធត្រូវបានចាក់សោរបណ្ដោះអាសន្នដោយ Super Admin សម្រាប់ការថែទាំសន្តិសុខជាបន្ទាន់។ មានតែ Developer Super Admin ប៉ុណ្ណោះដែលអាចចូលប្រើប្រាស់បាន។',
+                    'message' => 'GSCDorm Emergency Security Lockdown: ប្រព័ន្ធត្រូវបានចាក់សោរបណ្ដោះអាសន្នដោយ Super Admin សម្រាប់ការថែទាំសន្តិសុខជាបន្ទាន់។ មានតែ Developer Super Admin ប៉ុណ្ណោះដែលអាចចូលប្រើប្រាស់បាន។',
                     'status' => 'emergency_lockdown',
                     'code' => 503,
                 ], 503);
@@ -43,7 +43,7 @@ class SecurityShieldMiddleware
         $banned = SecurityManager::isIpBanned($ip);
         if ($banned) {
             return response()->json([
-                'message' => 'Access Denied: Your IP address has been banned by DormPay Security Shield due to malicious cyber attack activity.',
+                'message' => 'Access Denied: Your IP address has been banned by GSCDorm Security Shield due to malicious cyber attack activity.',
                 'ip' => $ip,
                 'reason' => $banned->reason,
                 'banned_until' => $banned->banned_until?->toIso8601String() ?? 'Permanent Ban',
@@ -85,7 +85,7 @@ class SecurityShieldMiddleware
             $bannedRecord = SecurityManager::recordThreatStrike($ip, $threat);
 
             if (!empty($threat['should_block'])) {
-                $msg = 'DormPay Security Shield: ការវាយប្រហារត្រូវបានទប់ស្កាត់ដោយស្វ័យប្រវត្តិ (Malicious request detected and blocked).';
+                $msg = 'GSCDorm Security Shield: ការវាយប្រហារត្រូវបានទប់ស្កាត់ដោយស្វ័យប្រវត្តិ (Malicious request detected and blocked).';
                 if ($bannedRecord) {
                     $msg .= ' Your IP address has now been jailed/banned for security violations.';
                 }

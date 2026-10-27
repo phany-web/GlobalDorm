@@ -120,7 +120,7 @@ class DatabaseBackup
      *
      * Sorted, so the same database always produces the same file; SQLite's own
      * bookkeeping tables are left out, since they belong to the engine and not
-     * to DormPay.
+     * to GSCDorm.
      *
      * @return list<string>
      */
@@ -149,7 +149,7 @@ class DatabaseBackup
         };
 
         return implode("\n", [
-            '-- DormPay database backup',
+            '-- GSCDorm database backup',
             '-- Generated: '.now()->toIso8601String(),
             '-- Application: '.config('app.name').' ('.app()->environment().')',
             '-- Driver: '.$driver.', database: '.$database,

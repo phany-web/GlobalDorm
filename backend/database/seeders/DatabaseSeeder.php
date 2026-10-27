@@ -31,7 +31,7 @@ class DatabaseSeeder extends Seeder
         // what "migrate:fresh --seed" (SEED_DEMO=true) builds. The migration's
         // price wins; the seeder only fills in what is missing.
         $settingsData = [
-            ['key' => 'dorm_name', 'value' => 'DormPay Student Housing', 'group' => 'general'],
+            ['key' => 'dorm_name', 'value' => 'GSCDorm Student Housing', 'group' => 'general'],
             ['key' => 'currency', 'value' => 'USD', 'group' => 'billing'],
             ['key' => 'khr_exchange_rate', 'value' => '4100', 'group' => 'billing'],
             ['key' => 'electricity_rate', 'value' => '0.25', 'group' => 'billing'],
@@ -62,7 +62,7 @@ class DatabaseSeeder extends Seeder
         $admin = User::firstOrCreate(
             ['email' => 'admin@dormpay.com'],
             [
-                'name' => 'DormPay Admin',
+                'name' => 'GSCDorm Admin',
                 'password' => 'password',
                 'role' => 'admin',
                 'phone' => '+855 12 345 678',
@@ -209,7 +209,7 @@ class DatabaseSeeder extends Seeder
             // Welcome notification
             Notification::create([
                 'user_id' => $user->id,
-                'title' => 'Welcome to DormPay!',
+                'title' => 'Welcome to GSCDorm!',
                 'message' => 'Welcome to Dorm A! Your room is ' . $room->code . ' Bed ' . $bed->bed_number,
                 'type' => 'general',
             ]);

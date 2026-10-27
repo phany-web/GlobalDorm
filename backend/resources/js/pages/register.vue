@@ -762,7 +762,7 @@ import {
 | The application is sent as multipart, because of the photos.
 */
 useSeoMeta({
-    title: 'Create an account · DormPay',
+    title: 'Create an account · GSCDorm',
     description: 'Register as a student. The dorm office approves every new account before it can sign in.',
     robots: 'noindex, nofollow',
 });

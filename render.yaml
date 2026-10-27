@@ -1,5 +1,5 @@
 # =============================================================================
-#  DormPay - Render Blueprint (optional)
+#  GSCDorm - Render Blueprint (optional)
 # =============================================================================
 #  This file is the dashboard form written down: build the "render" target of
 #  docker/Dockerfile with the repository root as the build context, health-check
@@ -74,7 +74,7 @@ services:
     envVars:
       # ---------------------------------------------------------------- app --
       - key: APP_NAME
-        value: DormPay
+        value: GSCDorm
       - key: APP_ENV
         value: production
       - key: APP_DEBUG
@@ -215,4 +215,4 @@ services:
       - key: MAIL_FROM_ADDRESS
         value: hello@example.com
       - key: MAIL_FROM_NAME
-        value: DormPay
+        value: GSCDorm

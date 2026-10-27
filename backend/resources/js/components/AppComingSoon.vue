@@ -36,7 +36,7 @@ defineProps({
     /** One honest line about what is (not yet) here. */
     message: {
         type: String,
-        default: 'This part of DormPay has not been moved across yet. The menu entry works - the screen behind it is still to come.',
+        default: 'This part of GSCDorm has not been moved across yet. The menu entry works - the screen behind it is still to come.',
     },
     /** The @lucide/vue component to draw. */
     icon: { type: [Object, Function], required: true },

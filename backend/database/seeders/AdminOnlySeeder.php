@@ -33,7 +33,7 @@ class AdminOnlySeeder extends Seeder
 
         if (User::where('role', 'admin')->doesntExist()) {
             User::create([
-                'name' => 'DormPay Admin',
+                'name' => 'GSCDorm Admin',
                 'email' => 'admin@dormpay.com',
                 'password' => 'password',
                 'role' => 'admin',
@@ -55,7 +55,7 @@ class AdminOnlySeeder extends Seeder
     public function seedSettings(): void
     {
         $settings = [
-            ['key' => 'dorm_name', 'value' => 'DormPay Student Housing', 'group' => 'general'],
+            ['key' => 'dorm_name', 'value' => 'GSCDorm Student Housing', 'group' => 'general'],
             ['key' => 'currency', 'value' => 'USD', 'group' => 'billing'],
             ['key' => 'khr_exchange_rate', 'value' => '4100', 'group' => 'billing'],
             ['key' => 'electricity_rate', 'value' => '0.25', 'group' => 'billing'],

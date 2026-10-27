@@ -79,7 +79,7 @@ return [
         'api_url' => env('BAKONG_API_URL', 'https://api-bakong.nbc.gov.kh'),
         'token' => env('BAKONG_TOKEN'),
         'account_id' => env('BAKONG_ACCOUNT_ID'),
-        'account_name' => env('BAKONG_ACCOUNT_NAME', env('APP_NAME', 'DormPay')),
+        'account_name' => env('BAKONG_ACCOUNT_NAME', env('APP_NAME', 'GSCDorm')),
         'city' => env('BAKONG_MERCHANT_CITY', 'Phnom Penh'),
         'expire_minutes' => (int) env('BAKONG_QR_EXPIRE_MINUTES', 15),
 

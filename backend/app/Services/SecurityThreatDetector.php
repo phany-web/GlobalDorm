@@ -50,7 +50,7 @@ class SecurityThreatDetector
                 'attack_payload' => $matches[0],
                 'should_block' => true,
                 'explanation' => "ការវាយប្រហារ Path Traversal (Directory Traversal)៖ ជនវាយប្រហារបានប្រើប្រាស់លំនាំចលនាថយក្រោយ `../` (Dot-Dot-Slash) ឬ System file path ក្នុងបំណងគេចផុតពី Web Directory ដើម្បីចូលទៅអាន File ប្រព័ន្ធប្រតិបត្តិការសម្ងាត់ (OS files) ដូចជា `.env` (Database credentials) ឬ `/etc/passwd`។",
-                'mitigation' => "DormPay Security Engine បាន Block សំណើនេះភ្លាមៗ (403 Forbidden)។ លើសពីនេះ រាល់ File Upload/Download ទាំងអស់ត្រូវបានចាក់សោរក្នុង Isolated Storage Disk ដោយប្រើ UUID Hash មិនអនុញ្ញាតឱ្យប្រើប្រាស់ Direct Path ពី Client ឡើយ។",
+                'mitigation' => "GSCDorm Security Engine បាន Block សំណើនេះភ្លាមៗ (403 Forbidden)។ លើសពីនេះ រាល់ File Upload/Download ទាំងអស់ត្រូវបានចាក់សោរក្នុង Isolated Storage Disk ដោយប្រើ UUID Hash មិនអនុញ្ញាតឱ្យប្រើប្រាស់ Direct Path ពី Client ឡើយ។",
             ];
         }
 
@@ -140,7 +140,7 @@ class SecurityThreatDetector
                 'attack_payload' => $matches[0],
                 'should_block' => true,
                 'explanation' => "ការវាយប្រហារ Command Injection (RCE)៖ ជនវាយប្រហារព្យាយាមបញ្ចូល Terminal Commands `{$matches[0]}` ដើម្បីបញ្ជាឱ្យ Server ប្រតិបត្តិពាក្យបញ្ជា Operating System ដោយផ្ទាល់ ក្នុងគោលបំណងដណ្តើមការគ្រប់គ្រង Server ទាំងមូល។",
-                'mitigation' => "DormPay មិនអនុញ្ញាតឱ្យមាន System Shell Execution ពីសំណើសាធារណៈឡើយ ហើយសំណើត្រូវបានបដិសេធជាបន្ទាន់។",
+                'mitigation' => "GSCDorm មិនអនុញ្ញាតឱ្យមាន System Shell Execution ពីសំណើសាធារណៈឡើយ ហើយសំណើត្រូវបានបដិសេធជាបន្ទាន់។",
             ];
         }
 

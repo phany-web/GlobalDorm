@@ -28,7 +28,7 @@
             <!-- 2. Merchant & Amount Details -->
             <div class="border-b border-slate-100 bg-slate-50/70 px-6 py-4 text-center dark:border-white/5 dark:bg-white/[0.02]">
                 <p class="truncate text-sm font-extrabold text-slate-800 dark:text-slate-100">
-                    {{ merchantName || 'DormPay · Student Housing' }}
+                    {{ merchantName || 'GSCDorm · Student Housing' }}
                 </p>
                 <p class="text-[11px] text-slate-400">
                     {{ city || 'Phnom Penh' }} · Cambodia
@@ -155,7 +155,7 @@ const props = defineProps({
     amount: { type: [Number, String], default: 0 },
     currency: { type: String, default: 'USD' },
     billNumber: { type: String, default: '' },
-    merchantName: { type: String, default: 'DormPay · Student Housing' },
+    merchantName: { type: String, default: 'GSCDorm · Student Housing' },
     city: { type: String, default: 'Phnom Penh' },
     expiresAt: { type: String, default: '' },
     isListening: { type: Boolean, default: true },

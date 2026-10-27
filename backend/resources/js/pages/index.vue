@@ -17,7 +17,7 @@
                 </h1>
 
                 <p class="mt-5 max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
-                    DormPay keeps the whole house in step: dorms, floors, rooms and beds, the monthly
+                    GSCDorm keeps the whole house in step: dorms, floors, rooms and beds, the monthly
                     invoice, cash and KHQR payments, maintenance requests and the announcements
                     students need to see - with a dashboard for the office, the floor leader and the
                     student alike.
@@ -281,10 +281,10 @@ definePageMeta({ layout: 'default' });
 const { dormName } = useSettings();
 
 useSeoMeta({
-    title: 'DormPay - dormitory life, one screen',
+    title: 'GSCDorm - dormitory life, one screen',
     description:
-        'DormPay runs a student dormitory end to end: rooms, beds, monthly invoices, cash and KHQR payments, maintenance, announcements and documents.',
-    ogTitle: 'DormPay - dormitory life, one screen',
+        'GSCDorm runs a student dormitory end to end: rooms, beds, monthly invoices, cash and KHQR payments, maintenance, announcements and documents.',
+    ogTitle: 'GSCDorm - dormitory life, one screen',
     ogDescription:
         'Rooms and beds, the monthly invoice, payments, maintenance and announcements - for the office, the floor leader and the student.',
     ogType: 'website',

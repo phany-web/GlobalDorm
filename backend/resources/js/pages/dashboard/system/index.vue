@@ -687,7 +687,7 @@
                                 <span class="h-3 w-3 rounded-full bg-rose-500/80 inline-block" />
                                 <span class="h-3 w-3 rounded-full bg-amber-500/80 inline-block" />
                                 <span class="h-3 w-3 rounded-full bg-emerald-500/80 inline-block" />
-                                <span class="ml-2 text-[11px] font-semibold text-slate-400">artisan@dormpay-backend:~</span>
+                                <span class="ml-2 text-[11px] font-semibold text-slate-400">artisan@gscdorm-backend:~</span>
                             </div>
                             <span v-if="cacheBusy" class="flex items-center gap-1.5 text-[10px] text-amber-400">
                                 <RefreshCw class="h-3 w-3 animate-spin" />
@@ -2138,7 +2138,7 @@
                         type="email"
                         required
                         class="input"
-                        placeholder="e.g. dev@dormpay.com"
+                        placeholder="e.g. dev@gscdorm.com"
                     />
                 </div>
 
@@ -2623,7 +2623,7 @@
         <AppModal
             :open="showThreatModal"
             title="ការវិភាគស៊ីជម្រៅពីការវាយប្រហារ (Attack Deep Analysis)"
-            subtitle="ការបកស្រាយលម្អិតពីរបៀបវាយប្រហារ ផលប៉ះពាល់ និងវិធានការការពាររបស់ DormPay"
+            subtitle="ការបកស្រាយលម្អិតពីរបៀបវាយប្រហារ ផលប៉ះពាល់ និងវិធានការការពាររបស់ GSCDorm"
             size="lg"
             @close="showThreatModal = false"
         >
@@ -2697,7 +2697,7 @@
                 <div class="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 dark:bg-emerald-950/20 space-y-2">
                     <h4 class="font-bold text-sm text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
                         <ShieldCheck class="h-4 w-4 text-emerald-500" />
-                        ដំណោះស្រាយ & យន្តការការពាររបស់ DormPay (Defense & Mitigation)
+                        ដំណោះស្រាយ & យន្តការការពាររបស់ GSCDorm (Defense & Mitigation)
                     </h4>
                     <p class="text-xs leading-relaxed text-slate-700 dark:text-slate-200 font-medium whitespace-pre-wrap">
                         {{ selectedThreat.mitigation || 'សំណើត្រូវបានទប់ស្កាត់ដោយស្វ័យប្រវត្តិតាមរយៈ Security Shield Middleware (HTTP 403 Forbidden)។' }}
@@ -3084,7 +3084,7 @@ const entityStats = ref({});
 const terminalLogs = ref([
     {
         command: 'system:ready',
-        output: 'DormPay Developer Super Admin CLI initialized.\nReady to dispatch commands directly to the backend kernel.',
+        output: 'GSCDorm Developer Super Admin CLI initialized.\nReady to dispatch commands directly to the backend kernel.',
     },
 ]);
 
@@ -4102,7 +4102,7 @@ async function testDefenseInterception() {
         const res = await api.post('/super-admin/audit-logs/simulate-attack', {
             scenario: 'SQL_INJECTION',
         });
-        toast.success('🛡️ DormPay Shield Intercepted: Exploit payload analyzed and neutralized with HTTP 403!');
+        toast.success('🛡️ GSCDorm Shield Intercepted: Exploit payload analyzed and neutralized with HTTP 403!');
         await fetchDefenseData();
         await fetchAuditStats();
     } catch (err) {

@@ -3,10 +3,10 @@
         <!-- Marketing / public chrome: the landing page and the sign-up note. -->
         <header class="sticky top-0 z-40 border-b border-slate-200/70 glass dark:border-white/10">
             <div class="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-                <NuxtLink to="/" class="flex items-center gap-2.5" aria-label="DormPay home">
-                    <img src="/logo.svg" alt="" class="h-9 w-9" />
+                <NuxtLink to="/" class="flex items-center gap-2.5" aria-label="GSCDorm home">
+                    <img src="/Logo/gsc-mark.png" alt="" class="h-9 w-9 rounded-lg bg-white object-contain p-0.5" />
                     <span class="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
-                        Dorm<span class="gradient-text">Pay</span>
+                        GSC<span class="gradient-text">Dorm</span>
                     </span>
                 </NuxtLink>
 
@@ -34,10 +34,10 @@
         <footer class="border-t border-slate-200/70 bg-white/70 py-10 dark:border-white/10 dark:bg-white/5">
             <div class="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 sm:px-6 md:flex-row md:items-center md:justify-between">
                 <div class="flex items-center gap-2.5">
-                    <img src="/logo.svg" alt="" class="h-8 w-8" />
+                    <img src="/Logo/gsc-mark.png" alt="" class="h-8 w-8 rounded-md bg-white object-contain p-0.5" />
                     <div>
                         <p class="text-sm font-bold text-slate-900 dark:text-white">
-                            Dorm<span class="gradient-text">Pay</span>
+                            GSC<span class="gradient-text">Dorm</span>
                         </p>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
                             {{ dormName }} · Phnom Penh, Cambodia
@@ -46,7 +46,7 @@
                 </div>
 
                 <p class="text-xs text-slate-500 dark:text-slate-400">
-                    &copy; {{ year }} DormPay. Student housing, bills and maintenance in one place.
+                    &copy; {{ year }} GSCDorm. Student housing, bills and maintenance in one place.
                 </p>
             </div>
         </footer>

@@ -1,4 +1,4 @@
-# DormPay 🏠
+# GSCDorm 🏠
 
 Full-stack **student housing / dormitory management system** built with **Laravel 13 (PHP 8.4) + Vue 3 (Vite)** for Cambodia (support for both USD & KHR).
 
@@ -364,7 +364,7 @@ it takes - the image itself is built without any of them. The ones marked
 
 | Key | Value | Notes |
 |---|---|---|
-| `APP_NAME` | `DormPay` | |
+| `APP_NAME` | `GSCDorm` | |
 | `APP_ENV` | `production` | **not** `local` - `local` turns on debug output and skips caching |
 | `APP_DEBUG` | `false` | |
 | `APP_KEY` | *secret* | the same key as `backend/.env`; changing it logs everyone out |
@@ -591,7 +591,7 @@ being rebuilt by the next deploy - see "What the Free plan means in practice".
 runtime: no Dockerfile, no nginx, no SQLite file. Cloud builds `backend/` with
 PHP 8.4, provisions a MySQL database beside it, and runs the migrations itself on
 every deploy. The Render section above still describes the Docker path and keeps
-working - this is the other way to put DormPay online, not a replacement for it.
+working - this is the other way to put GSCDorm online, not a replacement for it.
 
 Nothing in the code changes; what moves is who does the work:
 
@@ -683,7 +683,7 @@ supplies:
 
 | Key | Value | Notes |
 |---|---|---|
-| `APP_NAME` | `DormPay` | |
+| `APP_NAME` | `GSCDorm` | |
 | `APP_ENV` | `production` | **not** `local` |
 | `APP_DEBUG` | `false` | |
 | `APP_KEY` | *secret* | `php artisan key:generate --show` prints one; the local key works too |

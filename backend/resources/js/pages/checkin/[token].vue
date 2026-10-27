@@ -6,7 +6,7 @@
                 <div class="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-lg shadow-brand-500/25 mb-3">
                     <CalendarCheck class="h-6 w-6" />
                 </div>
-                <h1 class="text-xl font-extrabold text-slate-900 dark:text-white">DormPay Attendance</h1>
+                <h1 class="text-xl font-extrabold text-slate-900 dark:text-white">GSCDorm Attendance</h1>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Meeting Check-in Verification</p>
             </div>
 

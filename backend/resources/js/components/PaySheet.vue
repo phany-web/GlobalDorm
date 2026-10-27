@@ -741,7 +741,7 @@
 
                         <h3 class="mt-2 font-mono text-sm font-black tracking-wider text-slate-900 uppercase dark:text-white">
 
-                            DormPay Student Housing
+                            GSCDorm Student Housing
 
                         </h3>
 
@@ -1127,7 +1127,7 @@
 
                         <p class="text-[10px] text-slate-400">Please keep this official receipt for room records.</p>
 
-                        <p class="text-[9px] text-slate-400/80">DormPay Cloud POS · Verified NBC Switch</p>
+                        <p class="text-[9px] text-slate-400/80">GSCDorm Cloud POS · Verified NBC Switch</p>
 
                     </div>
 

@@ -1,6 +1,6 @@
 #!/bin/sh
 # =============================================================================
-#  DormPay - everything that has to happen before php-fpm starts
+#  GSCDorm - everything that has to happen before php-fpm starts
 # =============================================================================
 #  One image is used for the web application, the queue worker and any one-off
 #  "docker compose run app ..." shell, so every step below can be switched off

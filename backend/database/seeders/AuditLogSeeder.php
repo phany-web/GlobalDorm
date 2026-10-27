@@ -42,7 +42,7 @@ class AuditLogSeeder extends Seeder
                 'attack_vector' => "Query Parameter 'search'",
                 'attack_payload' => "' UNION SELECT 1,email,password,4,5,6 FROM users--",
                 'attack_explanation' => "ការវាយប្រហារ SQL Injection (SQLi)៖ ជនវាយប្រហារបានព្យាយាមបញ្ចូលកូដ 'UNION SELECT' ទៅក្នុង Search Parameter ដើម្បីបូកបញ្ចូលលទ្ធផលពីតារាង 'users' ក្នុងបំណងទាញយក Hashed Passwords និង Email របស់អ្នកប្រើប្រាស់ទាំងអស់ដោយខុសច្បាប់ (Data Exfiltration)។",
-                'mitigation' => "DormPay Security Shield បានទប់ស្កាត់សំណើនេះភ្លាមៗ (403 Forbidden)។ លើសពីនេះ ប្រព័ន្ធប្រើប្រាស់ Laravel Eloquent ORM និង PDO Parameterized Queries ដែលធ្វើឱ្យ Input ទាំងអស់ក្លាយជា String Literal មិនអាចក្លាយជា SQL Commands បានឡើយ។",
+                'mitigation' => "GSCDorm Security Shield បានទប់ស្កាត់សំណើនេះភ្លាមៗ (403 Forbidden)។ លើសពីនេះ ប្រព័ន្ធប្រើប្រាស់ Laravel Eloquent ORM និង PDO Parameterized Queries ដែលធ្វើឱ្យ Input ទាំងអស់ក្លាយជា String Literal មិនអាចក្លាយជា SQL Commands បានឡើយ។",
                 'created_at' => Carbon::now()->subMinutes(12),
             ],
             [
@@ -65,7 +65,7 @@ class AuditLogSeeder extends Seeder
                 'attack_vector' => "Body Parameter 'email'",
                 'attack_payload' => "admin@dormpay.com' OR '1'='1' --",
                 'attack_explanation' => "ការវាយប្រហារ SQL Injection Auth Bypass៖ ជនវាយប្រហារព្យាយាមបញ្ចូល ' OR '1'='1' -- ដើម្បីធ្វើឱ្យ SQL WHERE clause ក្លាយជា TRUE ជានិច្ច ក្នុងបំណងចូល Login ជា Admin ដោយមិនចាំបាច់មាន Password ត្រឹមត្រូវ។",
-                'mitigation' => "Blocked ដោយ Security Shield Middleware។ លើសពីនេះ ការផ្ទៀងផ្ទាត់ Password ក្នុង DormPay ត្រូវបានដំណើរការដាច់ដោយឡែកតាមរយៈ PHP Hash::check(Bcrypt) មិនពឹងផ្អែកលើ SQL WHERE clause ឡើយ។",
+                'mitigation' => "Blocked ដោយ Security Shield Middleware។ លើសពីនេះ ការផ្ទៀងផ្ទាត់ Password ក្នុង GSCDorm ត្រូវបានដំណើរការដាច់ដោយឡែកតាមរយៈ PHP Hash::check(Bcrypt) មិនពឹងផ្អែកលើ SQL WHERE clause ឡើយ។",
                 'created_at' => Carbon::now()->subMinutes(35),
             ],
             [
@@ -295,7 +295,7 @@ class AuditLogSeeder extends Seeder
             // ADMIN LOGS
             [
                 'user_id' => $admin?->id,
-                'user_name' => $admin?->name ?? 'DormPay Admin',
+                'user_name' => $admin?->name ?? 'GSCDorm Admin',
                 'user_email' => $admin?->email ?? 'admin@dormpay.com',
                 'role' => 'admin',
                 'action' => 'billing_batch_generated',
@@ -314,7 +314,7 @@ class AuditLogSeeder extends Seeder
             ],
             [
                 'user_id' => $admin?->id,
-                'user_name' => $admin?->name ?? 'DormPay Admin',
+                'user_name' => $admin?->name ?? 'GSCDorm Admin',
                 'user_email' => $admin?->email ?? 'admin@dormpay.com',
                 'role' => 'admin',
                 'action' => 'discount_applied',
@@ -333,7 +333,7 @@ class AuditLogSeeder extends Seeder
             ],
             [
                 'user_id' => $admin?->id,
-                'user_name' => $admin?->name ?? 'DormPay Admin',
+                'user_name' => $admin?->name ?? 'GSCDorm Admin',
                 'user_email' => $admin?->email ?? 'admin@dormpay.com',
                 'role' => 'admin',
                 'action' => 'room_assignment_updated',
@@ -352,7 +352,7 @@ class AuditLogSeeder extends Seeder
             ],
             [
                 'user_id' => $admin?->id,
-                'user_name' => $admin?->name ?? 'DormPay Admin',
+                'user_name' => $admin?->name ?? 'GSCDorm Admin',
                 'user_email' => $admin?->email ?? 'admin@dormpay.com',
                 'role' => 'admin',
                 'action' => 'setting_updated',

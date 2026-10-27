@@ -15,7 +15,7 @@ import { BASE_CURRENCY, DEFAULT_KHR_RATE, STORAGE } from '~/utils/constants';
 const DEFAULTS = {
     currency: BASE_CURRENCY,
     khr_exchange_rate: DEFAULT_KHR_RATE,
-    dorm_name: 'DormPay Student Housing',
+    dorm_name: 'GSCDorm Student Housing',
     language: 'en',
 };
 

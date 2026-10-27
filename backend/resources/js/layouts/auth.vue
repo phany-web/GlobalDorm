@@ -21,10 +21,10 @@
                         <div class="absolute -right-20 bottom-0 h-60 w-60 rounded-full bg-fuchsia-500/20 blur-3xl" />
                         <div class="grid-lines absolute inset-0 opacity-30" />
 
-                        <NuxtLink to="/" class="relative inline-flex items-center gap-2.5" aria-label="DormPay home">
-                            <img src="/logo.svg" alt="" class="h-9 w-9 rounded-xl" />
+                        <NuxtLink to="/" class="relative inline-flex items-center gap-2.5" aria-label="GSCDorm home">
+                            <img src="/Logo/gsc-mark.png" alt="" class="h-9 w-9 rounded-xl bg-white object-contain p-1" />
                             <span class="text-base font-extrabold tracking-tight text-white">
-                                Dorm<span class="text-brand-300">Pay</span>
+                                GSC<span class="text-brand-300">Dorm</span>
                             </span>
                         </NuxtLink>
 
@@ -56,10 +56,10 @@
                     <div class="relative p-6 sm:p-8">
                         <!-- The row keeps the switch out of the heading's way on every width. -->
                         <div class="mb-5 flex items-center justify-between gap-3">
-                            <NuxtLink to="/" class="flex items-center gap-2 lg:hidden" aria-label="DormPay home">
-                                <img src="/logo.svg" alt="" class="h-8 w-8 rounded-lg" />
+                            <NuxtLink to="/" class="flex items-center gap-2 lg:hidden" aria-label="GSCDorm home">
+                                <img src="/Logo/gsc-mark.png" alt="" class="h-8 w-8 rounded-lg bg-white object-contain p-0.5" />
                                 <span class="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">
-                                    Dorm<span class="gradient-text">Pay</span>
+                                    GSC<span class="gradient-text">Dorm</span>
                                 </span>
                             </NuxtLink>
 
