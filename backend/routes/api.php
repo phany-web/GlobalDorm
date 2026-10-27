@@ -238,6 +238,7 @@ Route::middleware(['auth:sanctum', 'suspended'])->group(function () {
         Route::put('/users/{user}/unsuspend', [SuperAdminController::class, 'unsuspendUser']);
         Route::delete('/users/{user}', [SuperAdminController::class, 'deleteUser']);
         Route::get('/system-info', [SuperAdminController::class, 'systemInfo']);
+        Route::get('/database/backup', [SuperAdminController::class, 'backupDatabase']);
         Route::post('/clear-cache', [SuperAdminController::class, 'clearCache']);
 
         // Feature & Route Kill-Switch Suite

@@ -16,6 +16,7 @@ use App\Models\Message;
 use App\Models\AuditLog;
 use App\Models\BannedIp;
 use App\Services\AuditLogger;
+use App\Services\DatabaseBackup;
 use App\Services\SecurityManager;
 use App\Models\Payment;
 use App\Models\Room;
@@ -262,6 +263,41 @@ class SuperAdminController extends Controller
         return response()->json([
             'system' => $system,
             'stats' => $stats,
+        ]);
+    }
+
+    /**
+     * Every table and every row, as one downloadable .sql file.
+     *
+     * The button in the console header calls this: one click, one file, no
+     * options to get wrong. The dump is taken first and the audit entry written
+     * afterwards, so the counts reported are the ones in the file rather than
+     * the ones after the entry that records it.
+     */
+    public function backupDatabase(Request $request)
+    {
+        $backup = DatabaseBackup::dump();
+
+        AuditLogger::record(
+            $request->user(),
+            'database_backup',
+            'Downloaded a full database backup: '.$backup['tables'].' tables, '.$backup['rows'].' rows.',
+            'system',
+            'warning',
+            'success',
+            200,
+            $request,
+            [
+                'tables' => $backup['tables'],
+                'rows' => $backup['rows'],
+                'bytes' => strlen($backup['sql']),
+            ],
+        );
+
+        return response($backup['sql'], 200, [
+            'Content-Type' => 'application/sql; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.DatabaseBackup::filename().'"',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
         ]);
     }
 

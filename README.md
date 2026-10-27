@@ -16,6 +16,7 @@ Full-stack **student housing / dormitory management system** built with **Larave
 | 👑 **Admin dashboard** | Four figures (students, occupancy, collected this month, still owed) and five charts (billed vs collected, beds, invoices, repairs, payment methods) over Dorm/Students/Leaders/Rooms/Billing/Payments/Maintenance/Announcements/Settings management |
 | 👨‍💼 **Leader dashboard** | Scoped to their floors only: students, paid/unpaid, bills, rooms/beds, maintenance |
 | 👨‍🎓 **Student dashboard** | Mobile-first: greeting, room info, current balance, Pay Now, payment history, maintenance, documents, notifications, profile |
+| 👑 **Super admin console** | Every account and role, one-click **Save All Data** (a complete `.sql` copy of the database), cache clearing, feature kill-switches, audit trail and firewall |
 
 ## 🗄️ Tech stack
 
@@ -918,6 +919,46 @@ GET/POST /api/maintenance   PUT /api/maintenance/{id}   (students create; leader
 # Announcements / Documents / Notifications / Settings (role-aware)
 GET/POST/PUT/DELETE /api/announcements|/api/documents|/api/settings
 GET  /api/notifications  PUT /api/notifications/{id}/read  POST /api/notifications/read-all
+
+# Super admin (role:super_admin)
+GET/POST/PUT/DELETE  /api/super-admin/users ...
+GET  /api/super-admin/system-info      GET /api/super-admin/database/backup
+```
+
+## 💾 Saving all of the data (super admin)
+
+**Sidebar → System & Users** (super admin) has a **Save All Data** button in the
+page header, and a second one beside **Database Entities Breakdown**. One click,
+and the browser saves `dormpay-backup-YYYY-MM-DD-HHMMSS.sql`: every table in the
+schema and every row, nothing summarised away - the tables with a model
+(`students`, `bills`, `payments`, ...) as well as the ones that only have a
+migration behind them (`migrations`, `personal_access_tokens`, `sessions`).
+
+The file is SQL for the engine it was taken from. Each table is emptied with
+`DELETE FROM` and its rows written back as `INSERT` statements, with foreign key
+checks switched off in between (`SET FOREIGN_KEY_CHECKS` on MySQL,
+`PRAGMA foreign_keys` on SQLite, `session_replication_role` on Postgres) because
+the tables are written in name order and a child row arrives before its parent.
+So it replaces a database rather than patching one - restore it into an **empty**
+database of the same engine:
+
+```bash
+mysql -h HOST -u USER -p DATABASE < dormpay-backup-2026-10-27-021044.sql
+```
+
+Values are quoted by the server's own PDO, so a name with an apostrophe comes
+back as `O''Brien` and still parses; photos and other bytes are written as hex
+literals instead of text. The first lines of the file repeat the engine, the
+database name, the row counts and the command to restore it.
+
+Every download is recorded in the audit trail as `database_backup` at severity
+`warning` - a full copy of the database is worth noticing. The route is behind
+`role:super_admin`, so an office admin, a leader and a student all get **403**.
+From a script, the same file is:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+     https://gscdorm.com/api/super-admin/database/backup -o dormpay.sql
 ```
 
 ## 📝 Notes

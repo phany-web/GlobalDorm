@@ -12,6 +12,16 @@
                 <button
                     type="button"
                     class="btn btn-secondary btn-sm"
+                    :disabled="backupBusy"
+                    title="Download every table and every row as one .sql file"
+                    @click="downloadDatabaseBackup"
+                >
+                    <Download class="h-4 w-4" :class="{ 'animate-pulse': backupBusy }" />
+                    {{ backupBusy ? 'Preparing…' : 'Save All Data' }}
+                </button>
+                <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
                     :disabled="cacheBusy"
                     @click="runClearCache('all')"
                 >
@@ -553,10 +563,22 @@
                         <h2 class="text-base font-bold text-slate-900 dark:text-white">Database Entities Breakdown</h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400">Live row counts across all dormitory models</p>
                     </div>
-                    <button type="button" class="btn btn-secondary btn-xs" @click="fetchSystemInfo">
-                        <RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin': loadingSystem }" />
-                        Sync Counts
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" class="btn btn-secondary btn-xs" @click="fetchSystemInfo">
+                            <RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin': loadingSystem }" />
+                            Sync Counts
+                        </button>
+                        <button
+                            type="button"
+                            class="btn btn-primary btn-xs bg-gradient-to-r from-emerald-600 to-brand-600 hover:from-emerald-500 hover:to-brand-500 border-none text-white shadow-sm"
+                            :disabled="backupBusy"
+                            title="Download every table and every row as one .sql file"
+                            @click="downloadDatabaseBackup"
+                        >
+                            <Download class="h-3.5 w-3.5" :class="{ 'animate-pulse': backupBusy }" />
+                            {{ backupBusy ? 'Preparing…' : 'Save All Data' }}
+                        </button>
+                    </div>
                 </div>
 
                 <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
@@ -2966,6 +2988,7 @@ import {
     Copy,
     Cpu,
     Database,
+    Download,
     ExternalLink,
     Eye,
     FileText,
@@ -3020,6 +3043,7 @@ const loading = ref(false);
 const loadingUsers = ref(false);
 const loadingSystem = ref(false);
 const cacheBusy = ref(false);
+const backupBusy = ref(false);
 
 // ── Users State ───────────────────────────────────────────────────────────
 const users = ref([]);
@@ -3289,6 +3313,38 @@ async function fetchSystemInfo() {
         // silent or toast
     } finally {
         loadingSystem.value = false;
+    }
+}
+
+// ── Database Backup ───────────────────────────────────────────────────────
+/**
+ * The name the file is saved under.
+ *
+ * Deliberately the same pattern the API puts in `Content-Disposition`
+ * (`dormpay-backup-2026-10-27-021044.sql`); the download helper saves under the
+ * name it is handed, so it is built here too.
+ */
+function backupFilename() {
+    const now = new Date();
+    const pad = (value) => String(value).padStart(2, '0');
+
+    return `dormpay-backup-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+        + `-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.sql`;
+}
+
+/**
+ * One click, one file: every table and every row of the database as SQL.
+ */
+async function downloadDatabaseBackup() {
+    if (backupBusy.value) return;
+    backupBusy.value = true;
+    try {
+        await api.download('/super-admin/database/backup', backupFilename());
+        toast.success('Backup downloaded', 'Every table and every row is in the file.');
+    } catch (err) {
+        toast.fromError(err, 'The backup could not be downloaded');
+    } finally {
+        backupBusy.value = false;
     }
 }
 
