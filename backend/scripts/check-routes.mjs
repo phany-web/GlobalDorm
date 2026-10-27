@@ -18,7 +18,7 @@
  *      the map knows - a link to a word it does not know would go home
  *   4. the route table registers the scrambled addresses, two pages never
  *      share one, and an unknown address goes home instead of being pointed at
- *      a page (the guess this is all for)
+ *      a page (the guess this is all for) - held by asking vue-router itself
  *   5. no link reaches the router untranslated: `RouterLink to="/dashboard"`
  *      and `router.push('/dashboard')` skip `adminPath()` and would 404, and
  *      the two shims every page does rely on still translate
@@ -28,6 +28,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRouter, createMemoryHistory } from 'vue-router';
 
 const results = [];
 
@@ -191,6 +192,53 @@ check(
     /path: '\/:pathMatch\(\.\*\)\*',\s*redirect: '\/'/.test(routerSource) &&
         !routerSource.includes('adminPath(to.path)'),
 );
+/*
+ * The checks above read the table as text. This one asks vue-router to resolve
+ * an address, because the question that matters is not what the file says but
+ * what the router answers: `/x7k2mq9/1whbbf8` is Students, and
+ * `/x7k2mq9/students` - the guess this is all for - is nothing.
+ */
+const addressFor = (target) =>
+    target === '/dashboard'
+        ? `/${FALLBACK_SALT}`
+        : `/${FALLBACK_SALT}/${target
+              .slice('/dashboard/'.length)
+              .split('/')
+              .map((segment) => codes.get(segment) || segment)
+              .join('/')}`;
+
+const tableStart = routerSource.indexOf('const routes = [');
+const tableSource = routerSource
+    .slice(tableStart, routerSource.indexOf('\n];', tableStart) + 3)
+    // Only the addresses matter here, so the lazy pages are dropped.
+    .replace(/^\s*component: .*$/gm, '')
+    .replace(/adminPath\('([^']*)'\)/g, (_, target) => JSON.stringify(addressFor(target)));
+
+const table = new Function(`${tableSource}\nreturn routes;`)();
+const router = createRouter({ history: createMemoryHistory(), routes: table });
+const nameAt = (address) => router.resolve(address).name;
+
+check(
+    'vue-router answers a scrambled address with the page it hides',
+    nameAt('/x7k2mq9/1whbbf8') === 'dashboard-students' &&
+        nameAt('/x7k2mq9/0noosku/1e6z9yi') === 'dashboard-billing-create' &&
+        nameAt('/x7k2mq9/0noosku/12') === 'dashboard-billing-show' &&
+        nameAt('/x7k2mq9') === 'dashboard',
+    `${table.length} routes resolved`,
+);
+check(
+    'the words themselves resolve to nothing',
+    [
+        '/x7k2mq9/students',
+        '/x7k2mq9/billing/12',
+        '/dashboard',
+        '/dashboard/students',
+        '/x7k2mq9/nonsense',
+    ].every((address) => nameAt(address) === undefined),
+    '/x7k2mq9/students, /dashboard/students',
+);
+
+
 
 /* ------------------------------------------ 5. nothing reaches the router raw */
 

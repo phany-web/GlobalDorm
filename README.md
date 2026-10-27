@@ -1055,11 +1055,12 @@ so no page has to know where it really lives:
   `/dashboard/...` spelling - goes home, so a wrong guess is never told which
   word would have been right.
 
-`npm run check:routes` holds all of it before a deploy: twenty-two checks over
+`npm run check:routes` holds all of it before a deploy: twenty-four checks over
 the map (format, collisions, determinism, rotation), over the tree (every
 `/dashboard/...` a page writes is a word the map knows) and over the wiring (the
-route table registers scrambled addresses, no `RouterLink` / `router.push` skips
-`adminPath()`, no address still spells a word).
+route table registers scrambled addresses, `vue-router` resolves them and
+answers the words with nothing, no `RouterLink` / `router.push` skips
+`adminPath()`).
 
 Change `ADMIN_PATH` and every dashboard link moves with it. Keep it one segment,
 no slashes, and keep `backend/.env` and the server in step. A value of
