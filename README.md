@@ -626,17 +626,22 @@ two choices are made together.
 **Settings → Deployments**, build commands:
 
 ```sh
-composer install --no-dev --optimize-autoloader
+composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 npm ci --audit false
 npm run build
-php artisan optimize
 ```
 
 The npm lines are not decoration: `public/build` is gitignored, so a build without
 `vite build` serves the API and an HTML page whose JavaScript 404s - the login form
-looks broken long before the build does. `php artisan optimize` is a build step on
-purpose, so the cached config and routes are baked into the deployment instead of
-being rebuilt on arrival.
+looks broken long before the build does.
+
+`php artisan optimize` is **not** on that list, and the SPA is the reason: the last
+route in `routes/web.php` is a closure, `Route::get('/{any}', ...)`, and Laravel
+cannot serialize a closure - `route:cache` stops with *Unable to prepare route
+[/{any}] for serialization. Uses Closure.*, and the build fails with it. Config and
+view caching on their own would be safe (the app reads its environment through
+`config/`, never `env()`), so the caching worth having is a command typed into the
+**Commands** tab, not a build step.
 
 Deploy command, run just before the new deployment takes over:
 
@@ -682,7 +687,7 @@ supplies:
 | `APP_DEBUG` | `false` | |
 | `APP_KEY` | *secret* | `php artisan key:generate --show` prints one; the local key works too |
 | `APP_URL` | `https://<cloud-domain>` | what the app builds links and image URLs with |
-| `LOG_CHANNEL` | `stderr` | Cloud collects stdout/stderr into **Logs**; a file in the container is invisible |
+| `LOG_CHANNEL` | `stderr` | optional: Cloud already points this at its own `laravel-cloud-socket` channel, which the **Logs** tab reads; `stderr` is for raw stdout. A file in the container is invisible either way |
 | `LOG_LEVEL` | `warning` | `debug` while something is being diagnosed |
 | `SESSION_DRIVER` | `database` | not `file`: the disk is per-replica and reset on deploy |
 | `CACHE_STORE` | `database` | same reason |
@@ -711,8 +716,8 @@ seeder in §5 instead. The `DB_*` values are absent for the reason in §3.
 The secrets belong in organization **Secrets**, linked into the environment rather
 than typed into it: stored once, rotated once, and shared with staging or a
 preview without copying the value around. A changed variable also needs a
-**redeploy** - `production` means the config is cached during the build, so a
-restart alone keeps the old value.
+**redeploy**: the value is injected into the deployment, and a restart keeps the one
+the instance booted with.
 
 ### 5. The first deploy, and the only account
 
@@ -828,6 +833,17 @@ is private and no allowlist applies. This section is for the work that is easier
 from a laptop - a migration checked twice, a client open beside the code - not for
 the deploy itself.
 
+**The same commands from a terminal.** `laravel/cloud-cli` reaches the environment
+without the public address at all: `cloud auth` links the account once, then
+`cloud command:run <environment> --cmd='php artisan migrate:status'` is the
+**Commands** tab from a shell, and `cloud deploy` starts a deployment without a
+push. Commands run inside Cloud's network, so the allowlist and the IPv6 roundabout
+below never apply. On Windows the phar under `vendor/laravel/cloud-cli/builds/cloud`
+needed two things arranged once: it refuses to start on PHP 8.4.0 (the build asks
+for 8.4.1), and the PHP install ships no CA bundle, so `curl.cainfo` has to be
+pointed at one - a two-line wrapper,
+`php -d curl.cainfo=... -d openssl.cafile=... builds/cloud %*`, covers both.
+
 **`[1045] Access denied` from here is the allowlist, not the password.** The
 message names the address the server actually saw -
 `'vf3lqlkjfqalwo0b'@'2406:da18:d24:8900:...'` - and that is the egress address of
@@ -851,9 +867,9 @@ turns a working connection into an SSL failure.
 |---|---|
 | **Every deploy resets the disk** | `storage/logs`, `storage/app` and anything else written at run time is gone; Cloudinary is what makes uploads survive |
 | **No shell** | `php artisan ...` is the **Commands** tab - non-interactive, 30-minute cap - or the deploy command |
-| **Logs are in the dashboard** | **Logs** and **Requests** on the environment, with `LOG_CHANNEL=stderr`; `storage/logs/laravel.log` is never where to look |
+| **Logs are in the dashboard** | **Logs** and **Requests** on the environment, fed by Cloud's own `laravel-cloud-socket` channel; `storage/logs/laravel.log` is never where to look |
 | **The database outlives the deployment** | a `Flex` database that scales to zero wakes in a few hundred milliseconds, and the rows are still there |
-| **Config is cached** | the cache is built during the build, so a changed variable needs a redeploy, not a restart |
+| **Variables are boot-time** | an instance keeps the environment it started with, so a changed variable needs a redeploy, not a restart |
 | **Domains** | the `*.laravel.cloud` domain works from the first deploy; a custom domain is **Domains** in the environment plus DNS at the registrar, and Cloud issues the certificate |
 
 
