@@ -951,6 +951,11 @@ back as `O''Brien` and still parses; photos and other bytes are written as hex
 literals instead of text. The first lines of the file repeat the engine, the
 database name, the row counts and the command to restore it.
 
+The file is as sensitive as the database itself: password hashes, phone numbers,
+and the live API tokens in `personal_access_tokens`. Treat it the way you treat
+the database - keep it off shared drives, and sign every session out if it ever
+circulates.
+
 Every download is recorded in the audit trail as `database_backup` at severity
 `warning` - a full copy of the database is worth noticing. The route is behind
 `role:super_admin`, so an office admin, a leader and a student all get **403**.
