@@ -117,9 +117,10 @@ class Student extends Model
     /**
      * The parts of a student's own record, and whether each one is answered.
      *
-     * Registration asks for an account and an identity card, nothing else: the
-     * studies, the emergency contact, the vehicle and the Facebook account are
-     * filled in from the profile page once the office has let the student in.
+     * Registration asks for an account, a phone number, a date of birth, the
+     * person to call, the identity card and a Facebook account. The studies, the
+     * vehicle and the workplace can be filled in from the profile page once the
+     * office has let the student in, which is why they are still listed here.
      * This is the list both the profile page and the dashboard read to say what
      * is still missing.
      *

@@ -65,8 +65,13 @@ function validApplication(overrides = {}) {
         ...emptyRegistration(),
         full_name: 'Sok Dara',
         email: 'dara@example.com',
+        phone: '012 345 678',
+        date_of_birth: '2005-03-14',
         password: 'secret123',
         password_confirmation: 'secret123',
+        emergency_contact_name: 'Sok Chanthou',
+        emergency_contact_phone: '098 765 432',
+        facebook: 'facebook.com/sok.dara',
         identity_card_number: '010 234 567',
         ...overrides,
     };
@@ -129,6 +134,14 @@ check(
     IDENTITY_CARD_SIDES.map((side) => side.key).join(', '),
 );
 check('the email is required', 'email' in blank);
+check('the phone is required', 'phone' in blank);
+check('the date of birth is required', 'date_of_birth' in blank);
+check(
+    'the person to call and their phone are required',
+    'emergency_contact_name' in blank && 'emergency_contact_phone' in blank,
+    fieldsOf(blank).join(', '),
+);
+check('the Facebook account is required', 'facebook' in blank);
 check('the password is required', 'password' in blank);
 check('a blank form does not ask for a vehicle photo', !('vehicle_photo_1' in blank));
 check('a blank form declares no vehicle', !('vehicle_type' in blank) && !('vehicle_plate' in blank));
@@ -228,17 +241,24 @@ check(
     VEHICLE_PHOTOS.every((slot) => slot.key in validateRegistration(bicycle(), twoSides())),
 );
 check(
-    'the studies and the contact are optional',
-    [
-        'university',
-        'faculty',
-        'major',
-        'year_of_study',
-        'workplace',
-        'position',
-        'emergency_contact_name',
-        'emergency_contact_phone',
-    ].every((field) => !(field in validateRegistration(validApplication(), twoSides()))),
+    'the studies and the workplace are still optional',
+    ['university', 'faculty', 'major', 'year_of_study', 'workplace', 'position'].every(
+        (field) => !(field in validateRegistration(validApplication(), twoSides())),
+    ),
+);
+check(
+    'the person to call is not optional',
+    ['emergency_contact_name', 'emergency_contact_phone'].every(
+        (field) => field in validateRegistration(validApplication({ [field]: '   ' }), twoSides()),
+    ),
+);
+check(
+    'the phone number is not optional',
+    'phone' in validateRegistration(validApplication({ phone: '' }), twoSides()),
+);
+check(
+    'the Facebook account is not optional',
+    'facebook' in validateRegistration(validApplication({ facebook: '  ' }), twoSides()),
 );
 
 /* ------------------------------------------------ 4. passwords and addresses */
@@ -322,7 +342,10 @@ check('what the student typed travels as typed', vehiclePayload.get('university'
 
 const barePayload = registrationFormData(validApplication(), twoSides());
 check('the photo of the student is optional', !barePayload.has('photo'));
-check('an unanswered Facebook account travels as an empty string', barePayload.get('facebook') === '');
+check(
+    'a blank field still travels as an empty string, never as undefined',
+    registrationFormData(emptyRegistration(), twoSides()).get('facebook') === '',
+);
 check('an answered Facebook account travels', registrationFormData(validApplication({ facebook: 'facebook.com/dara' }), twoSides()).get('facebook') === 'facebook.com/dara');
 
 /* --------------------------------------------------------- 6. the API's words */
@@ -386,6 +409,32 @@ check('signing in is one link away', page.includes('to="/login"'));
     'emergency_contact_name',
     'emergency_contact_phone',
 ].forEach((field) => check(`the form asks for ${field}`, page.includes(`form.${field}`)));
+
+/* The five the office cannot work without are drawn without "(optional)"; the
+   studies keep theirs, because a student may not know their faculty yet. The
+   closing tag is written as `</label\n>`, so the pattern allows the space. */
+const labelFor = (field) => {
+    const found = page.match(new RegExp(`<label[^>]*for="reg-${field}"[\\s\\S]*?</label\\s*>`));
+
+    return found ? found[0].replace(/\s+/g, ' ').trim() : '';
+};
+
+['phone', 'date_of_birth', 'emergency_contact_name', 'emergency_contact_phone', 'facebook'].forEach(
+    (field) =>
+        check(
+            `the page marks ${field} as required`,
+            Boolean(labelFor(field)) && !labelFor(field).includes('(optional)'),
+            labelFor(field) || 'no label found',
+        ),
+);
+
+/* The studies were not part of the change: a student may still not know their
+   faculty on the day they register. */
+check(
+    'the studies keep their optional mark',
+    labelFor('university').includes('(optional)'),
+    labelFor('university') || 'no label found',
+);
 
 check(
     'both sides of the card are drawn from the module',
@@ -490,6 +539,18 @@ check(
     controller.includes("'university' => $request->university") &&
         controller.includes("'vehicle_photo_1' => $vehiclePhotos[0]") &&
         controller.includes("'emergency_contact_phone' => $request->emergency_contact_phone"),
+);
+check(
+    'the API insists on the same five answers as the page',
+    controller.includes("'phone' => 'required|string") &&
+        controller.includes("'date_of_birth' => 'required|date") &&
+        controller.includes("'emergency_contact_name' => 'required|string") &&
+        controller.includes("'emergency_contact_phone' => 'required|string") &&
+        controller.includes("'facebook' => 'required|string"),
+);
+check(
+    'the Facebook account reaches the student row as typed',
+    controller.includes("'facebook' => trim((string) $request->facebook)"),
 );
 check(
     'the vehicle photographs are stored beside the identity card',

@@ -85,11 +85,11 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users',
             'password' => 'required|min:6',
-            'phone' => 'nullable|string',
+            'phone' => 'required|string|max:50',
             'photo' => 'nullable|image|max:4096',
             'full_name' => 'required|string|max:255',
             'gender' => 'required|in:male,female',
-            'date_of_birth' => 'nullable|date|before:today|after:1900-01-01',
+            'date_of_birth' => 'required|date|before:today|after:1900-01-01',
 
             /*
             | The studies and the workplace. All optional: a student may not know
@@ -115,8 +115,10 @@ class AuthController extends Controller
             'vehicle_photo_1' => 'required_unless:vehicle_type,none|nullable|image|max:4096',
             'vehicle_photo_2' => 'required_unless:vehicle_type,none|nullable|image|max:4096',
 
-            'emergency_contact_name' => 'nullable|string|max:255',
-            'emergency_contact_phone' => 'nullable|string|max:50',
+            // The person to call is part of the record, not a nice-to-have: the
+            // office needs a name and a number the night something happens.
+            'emergency_contact_name' => 'required|string|max:255',
+            'emergency_contact_phone' => 'required|string|max:50',
 
             // The identity card itself, not a dorm number typed from memory: the
             // number printed on it, and a photograph of each side. The office
@@ -124,7 +126,8 @@ class AuthController extends Controller
             'identity_card_number' => 'required|string|max:50|unique:students,identity_card_number',
             'identity_card_front' => 'required|image|max:4096',
             'identity_card_back' => 'required|image|max:4096',
-            'facebook' => 'nullable|string|max:255',
+            // The account the office writes to when the phone does not answer.
+            'facebook' => 'required|string|max:255',
         ]);
 
         // Profile picture + identity card sides are uploaded to Cloudinary
@@ -177,7 +180,7 @@ class AuthController extends Controller
                 'identity_card_number' => trim((string) $request->identity_card_number),
                 'identity_card_front' => $identityCard['front'],
                 'identity_card_back' => $identityCard['back'],
-                'facebook' => $request->filled('facebook') ? trim((string) $request->facebook) : null,
+                'facebook' => trim((string) $request->facebook),
                 'full_name' => $request->full_name,
                 'gender' => $request->gender,
                 'date_of_birth' => $request->date_of_birth,

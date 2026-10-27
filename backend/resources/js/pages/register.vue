@@ -9,9 +9,11 @@
 | not a token, because a self-registered account cannot sign in until an admin
 | approves it (see /dashboard/approvals).
 |
-| Anything left blank here - the studies, the workplace, the person to call in
-| an emergency - is still asked for later: the profile page and the dashboard
-| both read `profile_completion` (see App\Models\Student).
+| The phone, the date of birth, the person to call with their phone and the
+| Facebook account are required - the office cannot run the dorm without them.
+| The studies and the workplace may be left blank: they are still asked for
+| later, because the profile page and the dashboard both read
+| `profile_completion` (see App\Models\Student).
 |
 | The rules live in utils/registration.js, so the page is markup and one
 | submit. Photos travel as multipart, which is why the payload is FormData and
@@ -269,12 +271,7 @@
                         </div>
 
                         <div id="field-phone">
-                            <label class="label" for="reg-phone">
-                                Phone
-                                <span class="font-normal text-slate-400"
-                                    >(optional)</span
-                                >
-                            </label>
+                            <label class="label" for="reg-phone">Phone</label>
                             <input
                                 id="reg-phone"
                                 v-model="form.phone"
@@ -312,12 +309,9 @@
                         </div>
 
                         <div id="field-date_of_birth">
-                            <label class="label" for="reg-date_of_birth">
-                                Date of birth
-                                <span class="font-normal text-slate-400"
-                                    >(optional)</span
-                                >
-                            </label>
+                            <label class="label" for="reg-date_of_birth"
+                                >Date of birth</label
+                            >
                             <input
                                 id="reg-date_of_birth"
                                 v-model="form.date_of_birth"
@@ -701,9 +695,6 @@
                                 for="reg-emergency_contact_name"
                             >
                                 Person to call
-                                <span class="font-normal text-slate-400"
-                                    >(optional)</span
-                                >
                             </label>
                             <input
                                 id="reg-emergency_contact_name"
@@ -727,9 +718,6 @@
                                 for="reg-emergency_contact_phone"
                             >
                                 Their phone
-                                <span class="font-normal text-slate-400"
-                                    >(optional)</span
-                                >
                             </label>
                             <input
                                 id="reg-emergency_contact_phone"
@@ -871,12 +859,9 @@
                     </div>
 
                     <div id="field-facebook">
-                        <label class="label" for="reg-facebook">
-                            Facebook account
-                            <span class="font-normal text-slate-400"
-                                >(optional)</span
-                            >
-                        </label>
+                        <label class="label" for="reg-facebook"
+                            >Facebook account</label
+                        >
                         <input
                             id="reg-facebook"
                             v-model="form.facebook"

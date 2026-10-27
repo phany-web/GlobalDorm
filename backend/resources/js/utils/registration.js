@@ -110,10 +110,11 @@ export function ageFromDob(dateOfBirth, today = new Date()) {
  * Everything wrong with the application, keyed by field.
  *
  * An empty object means it is ready to send. Only what the API insists on is
- * insisted on here: the account, the identity card and its two photographs,
- * the password, and - once a vehicle is declared - its plate, its model and
- * its two photographs. The studies, the workplace and the emergency contact
- * may be left blank and filled in later from the profile page.
+ * insisted on here: the account with its phone number and date of birth, the
+ * person to call and their phone, the identity card and its two photographs,
+ * the Facebook account, the password, and - once a vehicle is declared - its
+ * plate, its model and its two photographs. The studies and the workplace may
+ * still be left blank and answered from the profile page.
  */
 export function validateRegistration(form, files = {}) {
     const errors = {};
@@ -127,6 +128,12 @@ export function validateRegistration(form, files = {}) {
     if (!email) errors.email = 'Enter your email address.';
     else if (!EMAIL.test(email)) errors.email = 'That does not look like an email address.';
 
+    // The office calls this number when something happens at the dorm, so it is
+    // asked for here rather than left for the profile page.
+    if (!String(form.phone ?? '').trim()) {
+        errors.phone = 'Enter a phone number the office can call.';
+    }
+
     if (String(form.password ?? '').length < 6) {
         errors.password = 'Use at least 6 characters.';
     }
@@ -135,8 +142,11 @@ export function validateRegistration(form, files = {}) {
         errors.password_confirmation = 'The two passwords do not match.';
     }
 
-    // Optional, but a date that cannot be true is still a mistake worth naming.
-    if (form.date_of_birth && ageFromDob(form.date_of_birth) === null) {
+    // Required, and a date that cannot be true is still worth naming: the age
+    // the office reads on the register comes from here.
+    if (!String(form.date_of_birth ?? '').trim()) {
+        errors.date_of_birth = 'Enter your date of birth.';
+    } else if (ageFromDob(form.date_of_birth) === null) {
         errors.date_of_birth = 'Check this date: it must be in the past.';
     }
 
@@ -169,6 +179,16 @@ export function validateRegistration(form, files = {}) {
         });
     }
 
+    // Somebody to call when the student cannot be reached. A name without a
+    // number is not an answer, so both halves are asked for.
+    if (!String(form.emergency_contact_name ?? '').trim()) {
+        errors.emergency_contact_name = 'Say who we should call in an emergency.';
+    }
+
+    if (!String(form.emergency_contact_phone ?? '').trim()) {
+        errors.emergency_contact_phone = 'Enter the phone number of the person to call.';
+    }
+
     // 3. The identity card, Facebook and the password
     if (!String(form.identity_card_number ?? '').trim()) {
         errors.identity_card_number = 'Enter the number printed on your identity card.';
@@ -179,6 +199,11 @@ export function validateRegistration(form, files = {}) {
     IDENTITY_CARD_SIDES.forEach((side) => {
         if (!files[side.key]) errors[side.key] = `Add a photo of the ${side.label.toLowerCase()} of your card.`;
     });
+
+    // The account the office writes to when the phone does not answer.
+    if (!String(form.facebook ?? '').trim()) {
+        errors.facebook = 'Enter the Facebook account the office can reach you on.';
+    }
 
     return errors;
 }

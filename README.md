@@ -1200,18 +1200,23 @@ GET /api/auth/google/callback   → 302 back to the SPA with ?token= or ?error=
 
 ## 🎓 Student registration extras
 
-The sign-up form collects the whole record in three steps: the account; the
-studies, the vehicle and the person to call; then the identity card, the
-Facebook account and the password — last. Anything left blank is filled in from
-**My profile** afterwards.
+The sign-up form collects the whole record in three steps: the account (with the
+phone number and the date of birth); the studies, the vehicle and the person to
+call; then the identity card, the Facebook account and the password — last. The
+phone, the date of birth, the person to call with their phone and the Facebook
+account are **required**: the office cannot run the dorm without them. The
+studies and the workplace may be left blank and filled in from **My profile**
+afterwards.
 
 | Field | Where it is stored |
 |---|---|
 | **Profile picture** (optional) | `users.photo` — through `MediaStorage`, under `avatars/` |
-| **Date of birth** (optional) | `students.date_of_birth` — the form shows the **age live**, and the API exposes a computed `age` attribute |
+| **Phone** | `users.phone` — the number the office calls first |
+| **Date of birth** | `students.date_of_birth` — the form shows the **age live**, and the API exposes a computed `age` attribute |
 | **Identity card number** | `students.identity_card_number` — unique across the register |
 | **Identity card photos** | `students.identity_card_front` / `students.identity_card_back` — under `identity/` |
-| **Facebook account** (optional) | `students.facebook` |
+| **Person to call + their phone** | `students.emergency_contact_name` / `students.emergency_contact_phone` |
+| **Facebook account** | `students.facebook` — where the office writes when the phone does not answer |
 
 **My profile** edits the rest of the record:
 
@@ -1429,15 +1434,16 @@ in until an admin confirms it**.
 
 | Step | Answers | Stored in |
 |---|---|---|
-| **1. Account** | Full name, email, phone, gender, date of birth, profile photo | `users.name/email/phone/photo`, `students.full_name/gender/date_of_birth` |
-| **2. Studies** | Study / work / both, university, faculty, major, year, workplace, position | `students.study_type`, `university`, `faculty`, `major`, `year_of_study`, `workplace`, `position` |
+| **1. Account** | Full name, email, phone, gender, date of birth — **all required** — and a profile photo (optional) | `users.name/email/phone/photo`, `students.full_name/gender/date_of_birth` |
+| **2. Studies** | Study / work / both, university, faculty, major, year, workplace, position (optional, answered later if need be) | `students.study_type`, `university`, `faculty`, `major`, `year_of_study`, `workplace`, `position` |
 | ↳ vehicle | None / motorcycle / bicycle — plate (motorcycle only), model and **2 photos** | `students.vehicle_*` (photos under `vehicles/`) |
-| ↳ emergency | Person to call and their phone | `students.emergency_contact_name/phone` |
-| **3. Finish** | Identity card number and a photo of each side, Facebook account, then **password** (last) | `students.identity_card_*`, `students.facebook`, `users.password` |
+| ↳ emergency | Person to call and their phone — **required** | `students.emergency_contact_name/phone` |
+| **3. Finish** | Identity card number and a photo of each side, Facebook account (**required**), then **password** (last) | `students.identity_card_*`, `students.facebook`, `users.password` |
 
-The studies, the workplace and the emergency contact are optional at
-registration and can be answered later from **My profile**, which edits the same
-fields. Every student payload carries `profile_completion` —
+The studies and the workplace are optional at registration and can be answered
+later from **My profile**, which edits the same fields — the phone, the date of
+birth, the person to call and the Facebook account are **required** on the form
+and by the API. Every student payload carries `profile_completion` —
 `{ percent, complete, missing: [{ key, label }] }` — computed by
 `Student::profileChecklist()`. The dashboard shows a banner while it is
 incomplete, and the profile page lists what is missing, with a button that
