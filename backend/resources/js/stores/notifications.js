@@ -8,11 +8,26 @@ import { defineStore } from 'pinia';
 | unread count is read on its own (GET /notifications/unread-count) and the
 | list only when the page is opened.
 |
-| The API has no websocket, so the count is refreshed on a slow timer and
-| after anything that is known to create a notification (a payment, a
-| maintenance update).
+| The API has no websocket, so the count is refreshed on a slow timer - but only
+| while the tab is actually on screen - and after anything that is known to
+| create a notification (a payment, a maintenance update).
 */
 const POLL_MS = 120000;
+const CATCH_UP_MS = 30000;
+
+/*
+|--------------------------------------------------------------------------
+| Polling, only while somebody is looking
+|--------------------------------------------------------------------------
+| A dashboard left open in a background tab kept asking every two minutes for
+| as long as the tab existed - overnight, on a laptop nobody was using. The
+| timer stays armed but skips its beat while `document.visibilityState` is
+| 'hidden', and the count is caught up once when the tab comes back (throttled,
+| so flipping between tabs is not a request each time).
+*/
+let pollTimer = null;
+let visibilityListener = null;
+let askedAt = 0;
 
 export const useNotificationsStore = defineStore('notifications', {
     state: () => ({
@@ -21,7 +36,6 @@ export const useNotificationsStore = defineStore('notifications', {
         filter: 'all',
         loaded: false,
         loading: false,
-        timer: null,
     }),
 
     getters: {
@@ -35,6 +49,8 @@ export const useNotificationsStore = defineStore('notifications', {
         /** Just the number, for the bell. */
         async refreshCount() {
             if (!import.meta.client) return;
+
+            askedAt = Date.now();
 
             try {
                 const data = await useApi().get('/notifications/unread-count');
@@ -87,16 +103,28 @@ export const useNotificationsStore = defineStore('notifications', {
             this.unread = 0;
         },
 
-        /** Ask for the count again every couple of minutes, while a page is open. */
+        /** Ask for the count again every couple of minutes, while somebody is looking. */
         startPolling() {
-            if (!import.meta.client || this.timer) return;
+            if (!import.meta.client || pollTimer) return;
 
-            this.timer = setInterval(() => this.refreshCount(), POLL_MS);
+            const beat = (catchUp) => {
+                if (document.visibilityState === 'hidden') return; // nobody is looking
+                if (catchUp && Date.now() - askedAt < CATCH_UP_MS) return; // just asked
+                this.refreshCount();
+            };
+
+            pollTimer = setInterval(() => beat(false), POLL_MS);
+
+            visibilityListener = () => beat(true);
+            document.addEventListener('visibilitychange', visibilityListener);
         },
 
         stopPolling() {
-            if (this.timer) clearInterval(this.timer);
-            this.timer = null;
+            if (pollTimer) clearInterval(pollTimer);
+            pollTimer = null;
+
+            if (visibilityListener) document.removeEventListener('visibilitychange', visibilityListener);
+            visibilityListener = null;
         },
     },
 });

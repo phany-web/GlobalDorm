@@ -925,6 +925,35 @@ GET/POST/PUT/DELETE  /api/super-admin/users ...
 GET  /api/super-admin/system-info      GET /api/super-admin/database/backup
 ```
 
+## 🔌 What a page asks for, and when
+
+Every request goes through one door, `resources/js/composables/useApi.js`, and
+that door is where a request is saved:
+
+- **A question already in flight is not asked twice.** Two components that mount
+  together (a page and the top bar both wanting the dorm's settings) share one
+  answer, and a page remounted by a route change joins the request it already
+  started.
+- **`cacheFor` remembers an answer for a moment.** Only a server-wide switch asks
+  for it - `/auth/google/status` (5 min) - so moving between the two pages its
+  button is on does not re-read it. Anything that writes forgets everything, and
+  the bearer token is part of the key, so one person can never be shown another
+  person's answer.
+- **A tab loads when it is opened.** On **System & Users** the users table and the
+  threat count are read up front (the count is a security number worth having at
+  a glance); Diagnostics, the kill-switch, Audit and Firewall ask for their own
+  data the first time they are clicked (`openTab()`). **Reports** reads the
+  overview only - the occupancy tab is fetched when it is opened.
+- **Timers stop when nobody is looking.** The notification bell (2 min) and the
+  chat poll (4 s) skip their beat while `document.visibilityState` is `hidden`,
+  and catch up once when the tab comes back.
+
+So a cold start costs `/app-settings`, `/notifications/unread-count` and the
+page's own data; opening **System & Users** costs two requests, not five.
+
+`npm run check:api` (in `backend`) proves those rules against `useApi.js` itself -
+see [`backend/scripts/check-api-cache.mjs`](backend/scripts/check-api-cache.mjs).
+
 ## 💾 Saving all of the data (super admin)
 
 **Sidebar → System & Users** (super admin) has a **Save All Data** button in the

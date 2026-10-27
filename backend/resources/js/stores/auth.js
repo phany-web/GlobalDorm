@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { ROLES, STORAGE } from '~/utils/constants';
+import { forgetApiAnswers } from '~/composables/useApi';
 
 /*
 |--------------------------------------------------------------------------
@@ -8,7 +9,7 @@ import { ROLES, STORAGE } from '~/utils/constants';
 | The API hands out a Sanctum plain-text token. It lives in localStorage, the
 | same way the built-in Laravel SPA kept it, so a page reload does not sign
 | anybody out. The user next to it is only a cache - `/me` is the truth, and
-| it is re-read on every cold start (see plugins/app.client.js).
+| it is re-read when the dashboard needs it (see router/index.js).
 |
 | Every dashboard page reads this store; the pages themselves never touch the
 | token.
@@ -148,6 +149,10 @@ export const useAuthStore = defineStore('auth', {
         clear() {
             this.token = null;
             this.user = null;
+
+            // Whatever the API remembered was answered to the person who just
+            // left; the next one must not read it.
+            forgetApiAnswers();
 
             const store = storage();
             store?.removeItem(STORAGE.token);

@@ -70,7 +70,7 @@
                     type="button"
                     class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
                     :class="activeTab === 'users' ? 'bg-white text-slate-900 shadow-sm dark:bg-surface-dark dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
-                    @click="activeTab = 'users'"
+                    @click="openTab('users')"
                 >
                     <Users class="h-4 w-4" />
                     Users & Roles
@@ -82,7 +82,7 @@
                     type="button"
                     class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
                     :class="activeTab === 'system' ? 'bg-white text-slate-900 shadow-sm dark:bg-surface-dark dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
-                    @click="activeTab = 'system'"
+                    @click="openTab('system')"
                 >
                     <Cpu class="h-4 w-4" />
                     Diagnostics & Entities
@@ -91,7 +91,7 @@
                     type="button"
                     class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
                     :class="activeTab === 'cache' ? 'bg-white text-slate-900 shadow-sm dark:bg-surface-dark dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
-                    @click="activeTab = 'cache'"
+                    @click="openTab('cache')"
                 >
                     <Terminal class="h-4 w-4" />
                     Cache Terminal
@@ -100,7 +100,7 @@
                     type="button"
                     class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
                     :class="activeTab === 'features' ? 'bg-white text-slate-900 shadow-sm dark:bg-surface-dark dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
-                    @click="activeTab = 'features'; fetchFeatures()"
+                    @click="openTab('features')"
                 >
                     <ToggleRight class="h-4 w-4" />
                     Function & Route Kill-Switch
@@ -112,7 +112,7 @@
                     type="button"
                     class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
                     :class="activeTab === 'audit' ? 'bg-white text-slate-900 shadow-sm dark:bg-surface-dark dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
-                    @click="activeTab = 'audit'; fetchAuditData()"
+                    @click="openTab('audit')"
                 >
                     <ShieldAlert class="h-4 w-4 text-rose-500" />
                     Audit & Attack Intelligence
@@ -124,7 +124,7 @@
                     type="button"
                     class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
                     :class="activeTab === 'defense' ? 'bg-white text-slate-900 shadow-sm dark:bg-surface-dark dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
-                    @click="activeTab = 'defense'; fetchDefenseData()"
+                    @click="openTab('defense')"
                 >
                     <ShieldCheck class="h-4 w-4 text-emerald-500" />
                     Firewall & Defense
@@ -3248,13 +3248,48 @@ const filteredBannedIps = computed(() => {
 });
 
 // ── Lifecycle ─────────────────────────────────────────────────────────────
+/**
+ * Tabs whose data has already been asked for.
+ *
+ * 'users' is the panel on screen when the page opens, and the threat counters
+ * next to 'audit' are read on mount too (see `loadAll`), so neither has to ask
+ * again when it is opened.
+ */
+const askedTabs = new Set(['users']);
+
+/**
+ * Open a tab, and ask for its data the first time it is shown.
+ *
+ * The page used to fill all five tabs in before it was even on screen - five
+ * requests, four of them for panels nobody had clicked - and the panel that
+ * was finally clicked then asked for its own data a second time. A tab now
+ * costs one request, the first time it is opened; each panel's own refresh
+ * button asks again when it is wanted.
+ */
+function openTab(tab) {
+    activeTab.value = tab;
+
+    if (askedTabs.has(tab)) return;
+    askedTabs.add(tab);
+
+    if (tab === 'system') fetchSystemInfo();
+    else if (tab === 'features') fetchFeatures();
+    else if (tab === 'audit') fetchAuditData();
+    else if (tab === 'defense') fetchDefenseData();
+}
+
 onMounted(() => {
     loadAll();
 });
 
+/**
+ * What the page shows before anything is clicked: the users table, and the
+ * threat count on the audit tab (a security number the super admin should see
+ * without hunting for it). Everything else waits to be opened.
+ */
 async function loadAll() {
     loading.value = true;
-    await Promise.all([fetchUsers(), fetchSystemInfo(), fetchFeatures(), fetchAuditStats(), fetchDefenseData()]);
+    await Promise.all([fetchUsers(), fetchAuditStats()]);
     loading.value = false;
 }
 

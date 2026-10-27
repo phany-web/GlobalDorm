@@ -50,6 +50,59 @@ export function isUnauthenticated(error) {
     return error?.status === 401 || error?.response?.status === 401;
 }
 
+/*
+|--------------------------------------------------------------------------
+| One answer per question
+|--------------------------------------------------------------------------
+| Nothing new is learned by asking the same thing twice, and the dashboard
+| used to ask: two components mounting together both wanted `/app-settings`, a
+| page remounted by a route change asked again while its first request was
+| still in the air, and a tab was filled in before anybody clicked it.
+|
+|   - an identical GET that is already in flight is joined, not repeated;
+|   - a GET that asked for `cacheFor` is answered from memory for that long.
+|     Only things that do not change per visitor should ask for it (the dorm's
+|     settings, whether Google sign-in is switched on);
+|   - anything that writes forgets what was remembered, so a save is never
+|     followed by a stale read;
+|   - the bearer token is part of the key, so signing out and in as somebody
+|     else never reads the previous person's answer.
+|
+| See scripts/check-api-cache.mjs for the checks that keep this honest.
+*/
+const inFlight = new Map(); // 'token /bills?page=1' -> Promise
+const remembered = new Map(); // 'token /app-settings' -> { at, value }
+
+/** Bumped by every write, so an answer that was already on its way is not remembered. */
+let generation = 0;
+
+function answerKey(path, query, token) {
+    const pairs = Object.keys(query || {})
+        .filter((key) => query[key] !== undefined && query[key] !== null)
+        .sort()
+        .map((key) => `${key}=${JSON.stringify(query[key])}`);
+
+    return `${token || 'anonymous'} ${path}${pairs.length ? `?${pairs.join('&')}` : ''}`;
+}
+
+/** A caller is free to change what it was given; what is kept must not move. */
+function copyOf(value) {
+    if (value === null || typeof value !== 'object') return value;
+
+    try {
+        return structuredClone(value);
+    } catch (error) {
+        return value;
+    }
+}
+
+/** Forget everything remembered - mainly for signing out. */
+export function forgetApiAnswers() {
+    generation += 1;
+    inFlight.clear();
+    remembered.clear();
+}
+
 export function useApi() {
     const config = useRuntimeConfig();
     const baseURL = config.public.apiBase;
@@ -58,27 +111,61 @@ export function useApi() {
      * One request. `path` is written from the API root: '/bills', not '/api/bills'.
      */
     async function request(path, options = {}) {
-        const { method = 'GET', body, query, headers, responseType, cache } = options;
+        const { method = 'GET', body, query, headers, responseType, cache, cacheFor = 0 } = options;
         const token = authToken();
+        const read = String(method).toUpperCase() === 'GET' && !body;
+        const key = read ? answerKey(path, query, token) : null;
 
-        try {
-            return await $fetch(path, {
-                baseURL,
-                method,
-                body,
-                query,
-                responseType,
-                cache,
-                headers: {
-                    Accept: 'application/json',
-                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                    ...headers,
-                },
-            });
-        } catch (error) {
-            await handleExpiredSession(error);
-            throw error;
+        if (read) {
+            const known = remembered.get(key);
+            if (cacheFor > 0 && known && Date.now() - known.at < cacheFor) {
+                return copyOf(known.value);
+            }
+
+            // Somebody is already asking this exact question: wait for their answer.
+            if (inFlight.has(key)) return inFlight.get(key);
+        } else {
+            forgetApiAnswers();
         }
+
+        const bornAt = generation;
+        const send = (async () => {
+            try {
+                return await $fetch(path, {
+                    baseURL,
+                    method,
+                    body,
+                    query,
+                    responseType,
+                    cache,
+                    headers: {
+                        Accept: 'application/json',
+                        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                        ...headers,
+                    },
+                });
+            } catch (error) {
+                await handleExpiredSession(error);
+                throw error;
+            }
+        })();
+
+        if (read) {
+            inFlight.set(key, send);
+
+            send.then(
+                (value) => {
+                    inFlight.delete(key);
+
+                    if (cacheFor > 0 && bornAt === generation) {
+                        remembered.set(key, { at: Date.now(), value: copyOf(value) });
+                    }
+                },
+                () => inFlight.delete(key),
+            );
+        }
+
+        return send;
     }
 
     /**

@@ -1315,8 +1315,10 @@ function handleClickOutside(e) {
 
 onMounted(() => {
     document.addEventListener('click', handleClickOutside);
+    // Overview only. Every other tab asks for its own numbers the first time it
+    // is opened (see `switchTab`), so a visitor who never leaves Overview never
+    // pays for them - the occupancy tab used to be preloaded here for nothing.
     fetchOverview();
-    fetchOccupancy(); // Preload occupancy stats
 });
 
 onUnmounted(() => {

@@ -7,6 +7,7 @@
         "dev": "vite",
         "check:i18n": "node scripts/check-i18n.mjs",
         "check:khqr": "node scripts/check-khqr-heartbeat.mjs",
+        "check:api": "node scripts/check-api-cache.mjs",
         "check:receipt": "node scripts/check-receipt-download.mjs",
         "check:register": "node scripts/check-register.mjs"
     },

@@ -40,9 +40,12 @@ const busy = ref(false);
 const disabled = ref(false);
 
 // Ask the API whether Google sign-in is configured, once, in the background.
+// The answer is a switch on the server, not something personal: five minutes of
+// memory means signing in and out, or moving between the two pages the button is
+// on, does not ask again.
 onMounted(async () => {
     try {
-        const status = await useApi().get('/auth/google/status');
+        const status = await useApi().get('/auth/google/status', { cacheFor: 300000 });
         if (!status?.enabled) {
             disabled.value = true;
             if (status?.message) error('Google sign-in is off', status.message, { timeout: 0 });

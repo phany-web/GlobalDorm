@@ -292,7 +292,9 @@ const creatingConv  = ref(false);
 const newError      = ref('');
 
 // Polling
+const POLL_MS = 4000;
 let pollTimer = null;
+let visibilityListener = null;
 let lastMsgId = null;
 
 // ── Computed ──────────────────────────────────────────────────────────────
@@ -345,26 +347,51 @@ async function selectConv(conv) {
 }
 
 // ── Polling ───────────────────────────────────────────────────────────────
+/**
+ * One poll: whatever arrived after the last message on screen.
+ *
+ * `after_id` means an idle conversation answers with an empty list instead of
+ * the whole history, which is what a four-second timer should cost.
+ */
+async function pollOnce() {
+    if (!activeConv.value) return;
+    try {
+        const url = lastMsgId
+            ? `/chat/conversations/${activeConv.value.id}/messages?after_id=${lastMsgId}`
+            : `/chat/conversations/${activeConv.value.id}/messages`;
+        const data = await api.get(url);
+        if (data && data.length) {
+            messages.value.push(...data);
+            lastMsgId = data[data.length - 1].id;
+            await markRead(activeConv.value.id);
+            await nextTick(scrollBottom);
+        }
+    } catch { /* silent */ }
+}
+
 function startPoll() {
-    pollTimer = setInterval(async () => {
-        if (!activeConv.value) return;
-        try {
-            const url = lastMsgId
-                ? `/chat/conversations/${activeConv.value.id}/messages?after_id=${lastMsgId}`
-                : `/chat/conversations/${activeConv.value.id}/messages`;
-            const data = await api.get(url);
-            if (data && data.length) {
-                messages.value.push(...data);
-                lastMsgId = data[data.length - 1].id;
-                await markRead(activeConv.value.id);
-                await nextTick(scrollBottom);
-            }
-        } catch { /* silent */ }
-    }, 4000);
+    stopPoll();
+
+    pollTimer = setInterval(() => {
+        // A chat left open in a background tab asks nothing until it is looked
+        // at again; four seconds is too often for a tab nobody can see.
+        if (document.visibilityState === 'hidden') return;
+        pollOnce();
+    }, POLL_MS);
+
+    // Coming back to the tab catches up straight away, instead of on the next beat.
+    visibilityListener = () => {
+        if (document.visibilityState === 'visible') pollOnce();
+    };
+    document.addEventListener('visibilitychange', visibilityListener);
 }
 
 function stopPoll() {
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (visibilityListener) {
+        document.removeEventListener('visibilitychange', visibilityListener);
+        visibilityListener = null;
+    }
 }
 
 async function markRead(convId) {
