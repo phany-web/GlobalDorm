@@ -1357,9 +1357,16 @@ between English and Khmer.
 
 ## 🌗 Theme & 🇰🇭 Language
 
-Switches live in the **sidebar footer** (and at the **top-right of the auth
-pages**). Both choices are stored in `localStorage` and applied before the
-first paint, so there is no flash.
+Switches live in the **top bar from md up** and in the **user menu on a phone**
+(on the auth pages: top-right of the card; on the public site: the header). Both
+choices are stored in `localStorage` and applied before the first paint, so
+there is no flash.
+
+The theme is a **dropdown menu** (`AppThemeSelect.vue`): it ticks the mode in
+force instead of cycling blind, and the button carries that mode's icon. The
+language switch is a **segmented pair with flags** (`common/AppLocaleSwitch.vue`,
+flags drawn by `common/AppFlag.vue` - the flag emoji prints as `GB` / `KH` on
+Windows).
 
 ### Dark / light / system
 

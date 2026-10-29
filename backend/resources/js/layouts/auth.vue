@@ -63,7 +63,7 @@
                             </NuxtLink>
 
                             <AppLocaleSwitch class="ml-auto" />
-                            <AppThemeToggle />
+                            <AppThemeSelect />
                         </div>
 
                         <div class="animate-rise">

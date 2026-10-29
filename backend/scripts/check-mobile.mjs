@@ -341,21 +341,21 @@ check(
 );
 
 // 9g. The top bar at 320px is already carrying the menu, the title, search, the
-// bell and the avatar. The currency and theme switches step into the user menu
-// below md - and they have to land somewhere, because a switch that only exists
-// on a desktop is a switch that is gone on the phone.
+// bell and the avatar. The currency and the theme step into the user menu below
+// md - and they have to land somewhere, because a control that only exists on a
+// desktop is one that is gone on the phone.
 const topbar = read('resources/js/components/AppTopbar.vue');
 const menu = read('resources/js/components/AppUserMenu.vue');
 
 check(
-    'the top bar drops the two switches on a phone',
+    'the top bar drops the two controls on a phone',
     /<AppCurrencyToggle class="hidden md:inline-flex" \/>/.test(topbar) &&
-        /<AppThemeToggle class="hidden md:inline-flex" \/>/.test(topbar),
+        /<AppThemeSelect class="hidden md:inline-flex" \/>/.test(topbar),
     'six icons and a title do not fit in 320px',
 );
 check(
     'and the user menu picks them up',
-    /<AppCurrencyToggle \/>/.test(menu) && /<AppThemeToggle \/>/.test(menu) && /md:hidden/.test(menu),
+    /<AppCurrencyToggle \/>/.test(menu) && /<AppThemeSelect \/>/.test(menu) && /md:hidden/.test(menu),
     'hidden below md, back from md up',
 );
 
@@ -476,6 +476,41 @@ check(
     'Khmer gets the extra line height its script needs',
     /:lang\(km\)/.test(css) && /line-height/.test(css),
     'the same rule that fixes the font fallback',
+);
+
+// 10g. Light / dark / system was one button that cycled through the three: the
+// only way to learn what the next press did was to press it, and on a phone
+// "dark because I chose dark" and "dark because the system is dark" looked the
+// same. It is a three-row menu now, and the language switch wears a flag for
+// each language.
+const themeSelect = read('resources/js/components/AppThemeSelect.vue');
+const localeSwitch = read('resources/js/components/common/AppLocaleSwitch.vue');
+const flag = read('resources/js/components/common/AppFlag.vue');
+
+check(
+    'the theme is a menu of the three modes, not a button that cycles',
+    /role="listbox"/.test(themeSelect) &&
+        ['Light', 'Dark', 'System'].every((mode) => themeSelect.includes(`tc('${mode}')`)) &&
+        /aria-selected/.test(themeSelect),
+    'the tick says which mode is in force without pressing anything',
+);
+check(
+    'it opens, closes and keeps its rows reachable without a mouse',
+    /aria-expanded/.test(themeSelect) &&
+        /keydown\.esc/.test(themeSelect) &&
+        /moveFocus/.test(themeSelect) &&
+        /nav-link/.test(themeSelect),
+    'Escape and the arrow keys, and .nav-link is a 44px row on a phone',
+);
+check(
+    'the language switch carries a flag per language',
+    /<AppFlag :code="option\.code" \/>/.test(localeSwitch) && /hidden sm:inline/.test(localeSwitch),
+    'a flag is read before a word, and the word steps aside at 320px',
+);
+check(
+    'the flags are drawn, not typed',
+    /viewBox="0 0 20 14"/.test(flag) && /code === 'en'/.test(flag) && /#E00025/.test(flag),
+    'Windows prints GB / KH for the flag emoji, which reads as a bug',
 );
 
 const failed = results.filter((entry) => !entry.ok);

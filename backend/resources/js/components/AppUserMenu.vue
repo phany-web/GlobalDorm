@@ -55,7 +55,7 @@
                         <span class="text-[11px] font-semibold text-slate-400">{{ tc('Display') }}</span>
                         <div class="flex items-center gap-1">
                             <AppCurrencyToggle />
-                            <AppThemeToggle />
+                            <AppThemeSelect />
                         </div>
                     </div>
                 </div>

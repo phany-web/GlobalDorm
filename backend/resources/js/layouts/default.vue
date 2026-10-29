@@ -18,8 +18,8 @@
 
                 <div class="flex items-center gap-2">
                     <!-- On a phone the row has the logo, the language and the way in:
-                         the theme switch is a desktop nicety, the language is not. -->
-                    <AppThemeToggle class="hidden sm:inline-flex" />
+                         the theme menu is a desktop nicety, the language is not. -->
+                    <AppThemeSelect class="hidden sm:inline-flex" />
                     <AppLocaleSwitch />
 
                     <NuxtLink to="/login" class="btn btn-primary btn-sm px-2.5 sm:px-3">

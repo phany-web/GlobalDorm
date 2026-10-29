@@ -56,7 +56,7 @@
                  the bell and the avatar, and six icons do not fit. -->
             <AppCurrencyToggle class="hidden md:inline-flex" />
 
-            <AppThemeToggle class="hidden md:inline-flex" />
+            <AppThemeSelect class="hidden md:inline-flex" />
 
             <AppLocaleSwitch class="hidden md:inline-flex" />
 
