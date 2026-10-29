@@ -3,11 +3,11 @@
         <AppPageHeader :title="title" :subtitle="subtitle" :currency="false" />
 
         <div class="card">
-            <AppEmpty :title="`${title} is not built yet`" :message="message" :icon="icon">
+            <AppEmpty :title="t('comingSoon.title', { title: tc(title) })" :message="message" :icon="icon">
                 <template #action>
                     <NuxtLink to="/dashboard" class="btn btn-secondary btn-sm">
                         <ArrowLeft class="h-4 w-4" />
-                        Back to the overview
+                        {{ tc('Back to the overview') }}
                     </NuxtLink>
                 </template>
             </AppEmpty>
@@ -41,4 +41,6 @@ defineProps({
     /** The @lucide/vue component to draw. */
     icon: { type: [Object, Function], required: true },
 });
+
+const { t, tc } = useLocale();
 </script>

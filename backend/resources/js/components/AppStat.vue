@@ -9,7 +9,7 @@
         <div class="relative z-10 flex items-start justify-between gap-4">
             <div class="min-w-0 flex-1">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">
-                    {{ label }}
+                    {{ tc(label) }}
                 </p>
 
                 <p class="mt-2.5 truncate text-2xl font-black tracking-tight text-slate-900 tabular-nums dark:text-white sm:text-[28px]">
@@ -17,7 +17,7 @@
                 </p>
 
                 <p v-if="hint" class="mt-1.5 truncate text-xs font-medium text-slate-500 dark:text-slate-400">
-                    {{ hint }}
+                    {{ tc(hint) }}
                 </p>
             </div>
 
@@ -60,6 +60,9 @@ const props = defineProps({
 
 const label = computed(() => props.label);
 const value = computed(() => props.value);
+
+/** 'Still owed' arrives from the page; the dictionary turns it into Khmer. */
+const { tc } = useLocale();
 
 const glowClass = computed(() => {
     const t = props.tone || '';

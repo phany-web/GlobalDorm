@@ -30,6 +30,92 @@ export default {
         close: 'បិទ',
     },
 
+    /* AppTable: the toolbar, the batch bar and the empty state. */
+    table: {
+        search: 'ស្វែងរក...',
+        selectedOf: 'បានជ្រើសពី {total} ជួរ',
+        selectAll: 'ជ្រើសទាំងអស់ ({total})',
+        clear: 'ជម្រះ',
+        exportExcel: 'នាំចេញ Excel',
+        exportSelected: 'នាំចេញ Excel ({count})',
+        exportHint: 'នាំចេញទិន្នន័យតារាងទៅ Excel (.xlsx)',
+        exportSelectedHint: 'នាំចេញជួរដែលបានជ្រើសទៅ Excel (.xlsx)',
+        compact: 'បង្រួម',
+        normal: 'ធម្មតា',
+        toCompact: 'ប្តូរទៅចន្លោះបង្រួម',
+        toComfortable: 'ប្តូរទៅចន្លោះធម្មតា',
+        selectAllRows: 'ជ្រើសគ្រប់ជួរនៅទំព័រនេះ',
+        actions: 'សកម្មភាព',
+        yes: 'បាទ/ចាស',
+        no: 'ទេ',
+    },
+
+    /* AppPagination: the row count line under every table. */
+    pagination: {
+        show: 'បង្ហាញ',
+        perPage: 'ក្នុងមួយទំព័រ',
+        showing: 'កំពុងបង្ហាញ',
+        of: 'ក្នុងចំណោម',
+        entries: 'ជួរ',
+        rowsPerPage: 'ជួរក្នុងមួយទំព័រ',
+        first: 'ទំព័រដំបូង',
+        previous: 'ទំព័រមុន',
+        next: 'ទំព័របន្ទាប់',
+        last: 'ទំព័រចុងក្រោយ',
+    },
+
+
+    /* AppTopbar: where you are, said under the page name. */
+    topbar: {
+        dashboard: 'ផ្ទាំងគ្រប់គ្រង',
+        workspace: '{role}',
+        unread: '{count} ការជូនដំណឹងមិនទាន់អាន',
+    },
+
+    /* AppComingSoon: a section of the dashboard with no screen behind it yet. */
+    comingSoon: {
+        title: '{title} មិនទាន់បានបង្កើតនៅឡើយទេ',
+    },
+
+    /* layouts/default.vue - the public header and footer. */
+    public: {
+        footer: '© {year} GSCDorm - អន្តេវាសិកដ្ឋាន វិក្កយបត្រ និងការជួសជុល នៅកន្លែងតែមួយ។',
+    },
+
+    /* layouts/auth.vue - the card behind /login and /register. */
+    authShell: {
+        heading: '{name} ចូលប្រើតែម្តង។',
+        body: 'បន្ទប់ និងគ្រែ វិក្កយបត្រប្រចាំខែ ការទូទាត់សាច់ប្រាក់ និង KHQR ការជួសជុល និងសេចក្តីជូនដំណឹងទាំងអស់ នៅកន្លែងតែមួយសម្រាប់ការិយាល័យ និងនិស្សិត។',
+    },
+
+    /* pages/login.vue */
+    login: {
+        title: 'ចូលប្រើ',
+        subtitle: '{name}។ បន្ទប់ វិក្កយបត្រ និងការទូទាត់ទាំងអស់ នៅចម្ងាយការចូលប្រើតែមួយ។',
+        password: 'ពាក្យសម្ងាត់',
+        passwordPlaceholder: 'ពាក្យសម្ងាត់របស់អ្នក',
+        showPassword: 'បង្ហាញពាក្យសម្ងាត់',
+        hidePassword: 'លាក់ពាក្យសម្ងាត់',
+        submit: 'ចូលប្រើ',
+        submitting: 'កំពុងចូល...',
+        google: 'បន្តដោយ Google',
+        or: 'ឬ',
+        noAccount: 'មិនទាន់មានគណនី? ការិយាល័យអន្តេវាសិកដ្ឋានអនុម័តគណនីថ្មីគ្រប់រូប។',
+        register: 'ចុះឈ្មោះជានិស្សិត',
+        welcome: 'សូមស្វាគមន៍ការត្រឡប់មកវិញ {name}',
+        badCredentials: 'ព័ត៌មានចូលប្រើមិនត្រូវនឹងគណនីណាមួយទេ។',
+        noReason: 'មិនបានផ្តល់មូលហេតុ',
+        furtherNotice: 'ដល់ការជូនដំណឹងបន្ទាប់',
+    },
+
+    /* pages/register.vue */
+    register: {
+        sentBody: '{name} បានទទួលព័ត៌មានរបស់អ្នក។ គណនីរបស់អ្នកនៅបិទ រហូតដល់មានអ្នកនៅការិយាល័យបញ្ជាក់។',
+        idBody: 'លេខដែលបោះពុម្ពលើវា និងរូបថតម្ខាងៗ - ការិយាល័យពិនិត្យមុនពេលបើកគណនី។ ពាក្យសម្ងាត់គឺចុងក្រោយ។',
+        idHint: 'សរសេរដូចនៅលើកាត ទាំងលេខ និងអក្សរ។',
+        yearsOld: 'អាយុ {age} ឆ្នាំ',
+    },
+
     /* pages/dashboard/system/index.vue - the developer console. */
     system: {
         eyebrow: 'អ្នកគ្រប់គ្រងប្រព័ន្ធជាន់ខ្ពស់',

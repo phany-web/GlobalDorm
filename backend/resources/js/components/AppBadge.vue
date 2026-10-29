@@ -22,7 +22,9 @@ const props = defineProps({
 });
 
 const tone = computed(() => props.tone || statusTone(props.status));
-const text = computed(() => props.label || humanise(props.status));
+/* 'Paid', 'Pending', 'Super admin' - the words the tables and filters pass in. */
+const { tc } = useLocale();
+const text = computed(() => tc(props.label || humanise(props.status)));
 
 const dotTone = computed(() => {
     const t = tone.value;

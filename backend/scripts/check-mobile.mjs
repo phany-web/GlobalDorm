@@ -444,6 +444,40 @@ check(
     'AppSelect keeps the `.input`/`.select` look, so it keeps the field size too',
 );
 
+// 10d. Khmer on every page, not just the console: the switch has to be
+// reachable wherever a visitor can land, and the copy has to follow it. The
+// dashboard's switch rides in its top bar; the public pages had none at all,
+// which is the bug this checks for.
+const publicShells = ['resources/js/layouts/auth.vue', 'resources/js/layouts/default.vue'];
+const standalone = ['resources/js/pages/checkin/[token].vue', 'resources/js/pages/scan/[token].vue'];
+
+check(
+    'the sign-in card, the public header and the two signed-out links carry the switch',
+    [...publicShells, ...standalone].every((file) => read(file).includes('AppLocaleSwitch')),
+    'a visitor who signs out keeps their language',
+);
+check(
+    'and the shell components translate what the pages hand them',
+    ['AppPageHeader', 'AppStat', 'AppTable', 'AppEmpty', 'AppBadge', 'AppSidebarNav', 'AppUserMenu', 'AppComingSoon'].every(
+        (name) => /\btc\(/.test(read(`resources/js/components/${name}.vue`)),
+    ),
+    'title / label / column props are English in the pages, Khmer on screen',
+);
+
+// 10e. The whole app, not one screen: a grid or a width that only fits a
+// laptop is how a page stops being usable on the phone it is used from.
+// (The arithmetic for that is 9b-9d, run over every .vue file in resources/js;
+// this file adds only the two things those cannot see: the switch, and whether
+// the shell components actually read the dictionary.)
+
+// 10f. Khmer needs more line height than Latin, which is what app.css already
+// does for the 10-11px labels the whole app is built out of.
+check(
+    'Khmer gets the extra line height its script needs',
+    /:lang\(km\)/.test(css) && /line-height/.test(css),
+    'the same rule that fixes the font fallback',
+);
+
 const failed = results.filter((entry) => !entry.ok);
 
 console.log(`\n${results.length - failed.length}/${results.length} passed`);

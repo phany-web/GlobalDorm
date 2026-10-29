@@ -5,26 +5,26 @@
     >
         <!-- Left: Per page selector -->
         <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span class="font-medium">Show</span>
+            <span class="font-medium">{{ t('pagination.show') }}</span>
             <AppSelect
                 v-if="perPage"
                 :model-value="perPage"
                 class="input select py-1 px-2.5 text-xs w-auto min-w-[70px] rounded-lg font-semibold bg-white dark:bg-white/5 border-slate-200/80 dark:border-white/10"
-                aria-label="Rows per page"
+                :aria-label="t('pagination.rowsPerPage')"
                 @update:model-value="$emit('update:perPage', Number($event))"
             >
                 <option v-for="opt in perPageOptions" :key="opt" :value="opt">{{ opt }}</option>
             </AppSelect>
-            <span class="font-medium">per page</span>
+            <span class="font-medium">{{ t('pagination.perPage') }}</span>
         </div>
 
         <!-- Center: Showing Range -->
         <p class="text-xs text-slate-500 dark:text-slate-400">
-            Showing
+            {{ t('pagination.showing') }}
             <span class="font-bold text-slate-900 dark:text-white tabular-nums">{{ range.from }}–{{ range.to }}</span>
-            of
+            {{ t('pagination.of') }}
             <span class="font-bold text-slate-900 dark:text-white tabular-nums">{{ number(total) }}</span>
-            entries
+            {{ t('pagination.entries') }}
         </p>
 
         <!-- Right: Modern Page Buttons -->
@@ -34,8 +34,8 @@
                 type="button"
                 class="btn btn-ghost btn-sm h-8 w-8 p-0 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white disabled:opacity-30"
                 :disabled="page <= 1"
-                aria-label="First page"
-                title="First page"
+                :aria-label="t('pagination.first')"
+                :title="t('pagination.first')"
                 @click="go(1)"
             >
                 <ChevronsLeft class="h-3.5 w-3.5" />
@@ -46,8 +46,8 @@
                 type="button"
                 class="btn btn-ghost btn-sm h-8 w-8 p-0 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white disabled:opacity-30"
                 :disabled="page <= 1"
-                aria-label="Previous page"
-                title="Previous page"
+                :aria-label="t('pagination.previous')"
+                :title="t('pagination.previous')"
                 @click="go(page - 1)"
             >
                 <ChevronLeft class="h-3.5 w-3.5" />
@@ -83,8 +83,8 @@
                 type="button"
                 class="btn btn-ghost btn-sm h-8 w-8 p-0 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white disabled:opacity-30"
                 :disabled="page >= pageCount"
-                aria-label="Next page"
-                title="Next page"
+                :aria-label="t('pagination.next')"
+                :title="t('pagination.next')"
                 @click="go(page + 1)"
             >
                 <ChevronRight class="h-3.5 w-3.5" />
@@ -95,8 +95,8 @@
                 type="button"
                 class="btn btn-ghost btn-sm h-8 w-8 p-0 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white disabled:opacity-30"
                 :disabled="page >= pageCount"
-                aria-label="Last page"
-                title="Last page"
+                :aria-label="t('pagination.last')"
+                :title="t('pagination.last')"
                 @click="go(pageCount)"
             >
                 <ChevronsRight class="h-3.5 w-3.5" />
@@ -104,6 +104,7 @@
         </div>
     </div>
 </template>
+
 
 <script setup>
 import { computed } from 'vue';
@@ -125,6 +126,9 @@ const props = defineProps({
 const emit = defineEmits(['update:page', 'update:perPage']);
 
 const { number } = useFormat();
+
+/** 'Show', 'per page', 'Showing … of … entries' - the words under every table. */
+const { t } = useLocale();
 
 function go(next) {
     const clamped = Math.min(Math.max(1, next), props.pageCount);

@@ -4,6 +4,12 @@
          the last thing on it. -->
     <div class="flex min-h-dvh flex-col items-center justify-center bg-slate-50 p-4 dark:bg-slate-950">
         <div class="w-full max-w-md">
+            <!-- The language first: these links are opened on a phone, often by
+                 someone who reads Khmer. -->
+            <div class="fixed top-3 right-3 z-50">
+                <AppLocaleSwitch />
+            </div>
+
             <!-- Header Brand -->
             <div class="mb-6 text-center">
                 <div class="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-lg shadow-brand-500/25 mb-3">

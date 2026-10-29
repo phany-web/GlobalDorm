@@ -30,11 +30,10 @@
 
                         <div class="relative">
                             <h2 class="text-2xl font-extrabold tracking-tight text-white text-pretty">
-                                {{ dormName }}, in one sign-in.
+                                {{ t('authShell.heading', { name: dormName }) }}
                             </h2>
                             <p class="mt-3 text-xs leading-relaxed text-slate-300">
-                                Rooms and beds, the monthly invoice, cash and KHQR payments, maintenance and
-                                every announcement - right where the office and the students both look.
+                                {{ t('authShell.body') }}
                             </p>
 
                             <ul class="mt-6 space-y-2.5">
@@ -44,7 +43,7 @@
                                     class="flex items-start gap-2.5 text-[11px] leading-relaxed text-slate-200"
                                 >
                                     <CircleCheckBig class="mt-px h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                                    <span>{{ line }}</span>
+                                    <span>{{ tc(line) }}</span>
                                 </li>
                             </ul>
                         </div>
@@ -63,7 +62,8 @@
                                 </span>
                             </NuxtLink>
 
-                            <AppThemeToggle class="ml-auto" />
+                            <AppLocaleSwitch class="ml-auto" />
+                            <AppThemeToggle />
                         </div>
 
                         <div class="animate-rise">
@@ -77,7 +77,7 @@
                 <span>{{ dormName }}</span>
                 <span aria-hidden="true">·</span>
                 <NuxtLink to="/" class="font-medium hover:text-slate-600 dark:hover:text-slate-200">
-                    Back to the site
+                    {{ tc('Back to the site') }}
                 </NuxtLink>
             </footer>
         </div>
@@ -98,6 +98,7 @@ import { CircleCheckBig } from '@lucide/vue';
 | serves /register, whose three short steps fit the right-hand column.
 */
 const { dormName } = useSettings();
+const { t, tc } = useLocale();
 
 const lines = [
     'Every invoice, payment and receipt in one ledger',

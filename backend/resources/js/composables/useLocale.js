@@ -1,6 +1,7 @@
 import { STORAGE } from '~/utils/constants';
 import en from '~/i18n/en.js';
 import km from '~/i18n/km.js';
+import content from '~/i18n/content.js';
 
 /*
 |--------------------------------------------------------------------------
@@ -29,6 +30,25 @@ import km from '~/i18n/km.js';
 */
 const MESSAGES = { en, km };
 
+/**
+ * The content lookup, one Map per language.
+ *
+ * i18n/content.js is keyed by the English sentence itself, because most of the
+ * app's copy is a prop (`title="Students"`) rather than something the page
+ * knows a key for. Whitespace is collapsed and case folded on both sides when
+ * the index is built, so a sentence written across two lines inside a template
+ * (`:subtitle="isStudent\r\n ? 'a'\r\n : 'b'"`) still matches the one-line
+ * entry here.
+ */
+const normalise = (text) => String(text ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+const CONTENT = Object.fromEntries(
+    Object.entries(content).map(([code, strings]) => [
+        code,
+        new Map(Object.entries(strings).map(([english, translated]) => [normalise(english), translated])),
+    ]),
+);
+
 /** What the switch offers, in the order it offers it. */
 export const LOCALES = [
     { code: 'en', short: 'EN', name: 'English' },
@@ -52,6 +72,13 @@ function lookup(messages, key) {
     return key.split('.').reduce((node, part) => (node && typeof node === 'object' ? node[part] : undefined), messages);
 }
 
+/** `{count}` in a sentence, from the object passed beside it. */
+function fill(message, params) {
+    if (!params) return message;
+
+    return message.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match));
+}
+
 export function useLocale() {
     const locale = useState('dormpay-locale', readStoredLocale);
 
@@ -64,9 +91,31 @@ export function useLocale() {
     function t(key, params) {
         const message = lookup(messages.value, key) ?? lookup(en, key);
         if (typeof message !== 'string') return key;
-        if (!params) return message;
 
-        return message.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match));
+        return fill(message, params);
+    }
+
+    /**
+     * A sentence that is its own key - the copy written in a template or handed
+     * to a component as a prop:
+     *
+     *   tc('Students')                      -> 'និស្សិត'
+     *   tc(column.label)                    -> whatever i18n/content.js says
+     *
+     * Anything that is not in the dictionary comes back untouched, so an
+     * untranslated line reads in English instead of disappearing or showing a
+     * key. Reading `locale` (through CONTENT below) keeps it reactive.
+     */
+    function tc(text, params) {
+        if (text === null || text === undefined) return '';
+
+        const source = String(text);
+        if (!source.trim()) return source;
+
+        const index = CONTENT[locale.value];
+        const message = (index && index.get(normalise(source))) ?? source;
+
+        return fill(message, params);
     }
 
     function apply() {
@@ -94,5 +143,5 @@ export function useLocale() {
         setLocale(locale.value === 'km' ? 'en' : 'km');
     }
 
-    return { locale, locales: LOCALES, messages, t, setLocale, toggle, apply };
+    return { locale, locales: LOCALES, messages, t, tc, setLocale, toggle, apply };
 }

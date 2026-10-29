@@ -2,12 +2,12 @@
     <header class="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4">
         <div class="min-w-0">
             <p v-if="eyebrow" class="text-[11px] font-semibold tracking-wider text-brand-600 uppercase dark:text-brand-300">
-                {{ eyebrow }}
+                {{ tc(eyebrow) }}
             </p>
             <h1 class="mt-1 truncate text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
-                {{ title }}
+                {{ tc(title) }}
             </h1>
-            <p v-if="subtitle" class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ subtitle }}</p>
+            <p v-if="subtitle" class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ tc(subtitle) }}</p>
         </div>
 
         <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto print:hidden">
@@ -47,5 +47,10 @@ defineProps({
 
 const emit = defineEmits(['refresh']);
 
-const { t } = useLocale();
+/*
+| The title and the line under it arrive as English props from the page
+| (`title="Students"`), so they are translated on the way out rather than at
+| every call site - see i18n/content.js and tc() in useLocale().
+*/
+const { t, tc } = useLocale();
 </script>

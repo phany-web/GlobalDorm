@@ -6,9 +6,9 @@
             <LogIn class="h-4 w-4" />
         </span>
 
-        <h1 class="mt-3 text-2xl font-extrabold tracking-tight">Sign in</h1>
+        <h1 class="mt-3 text-2xl font-extrabold tracking-tight">{{ t('login.title') }}</h1>
         <p class="mt-1.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-            {{ dormName }}. Your room, your invoice and every payment, one sign-in away.
+            {{ t('login.subtitle', { name: dormName }) }}
         </p>
 
         <!-- Account Suspended Warning Card -->
@@ -26,7 +26,7 @@
                         <span class="font-bold text-sm text-amber-950 dark:text-amber-100">
                             គណនីត្រូវបានផ្អាកជាបណ្ដោះអាសន្ន
                         </span>
-                        <span class="badge badge-amber text-[10px] font-bold tracking-wider uppercase">Suspended</span>
+                        <span class="badge badge-amber text-[10px] font-bold tracking-wider uppercase">{{ tc('Suspended') }}</span>
                     </div>
                     <p class="text-slate-600 dark:text-slate-300">
                         គណនីរបស់អ្នកត្រូវបានផ្អាកការចូលប្រើប្រាស់ជាបណ្ដោះអាសន្នដោយ Super Admin។
@@ -62,7 +62,7 @@
 
         <form class="mt-6 space-y-4" novalidate @submit.prevent="submit">
             <div>
-                <label class="label" for="email">Email</label>
+                <label class="label" for="email">{{ tc('Email') }}</label>
                 <div class="relative">
                     <Mail class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
@@ -81,7 +81,7 @@
             </div>
 
             <div>
-                <label class="label" for="password">Password</label>
+                <label class="label" for="password">{{ t('login.password') }}</label>
                 <div class="relative">
                     <Lock class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
@@ -91,14 +91,14 @@
                         :type="showPassword ? 'text' : 'password'"
                         name="password"
                         autocomplete="current-password"
-                        placeholder="Your password"
+                        :placeholder="t('login.passwordPlaceholder')"
                         required
                         :disabled="busy"
                     />
                     <button
                         type="button"
                         class="btn btn-ghost btn-icon !absolute top-1/2 right-1 !h-9 !w-9 -translate-y-1/2"
-                        :aria-label="showPassword ? 'Hide the password' : 'Show the password'"
+                        :aria-label="showPassword ? t('login.hidePassword') : t('login.showPassword')"
                         @click="showPassword = !showPassword"
                     >
                         <EyeOff v-if="showPassword" class="h-4 w-4" />
@@ -110,25 +110,25 @@
             <button type="submit" class="btn btn-primary w-full" :disabled="busy || !canSubmit">
                 <Loader2 v-if="busy" class="h-4 w-4 animate-spin" />
                 <LogIn v-else class="h-4 w-4" />
-                {{ busy ? 'Signing in…' : 'Sign in' }}
+                {{ busy ? t('login.submitting') : t('login.submit') }}
             </button>
         </form>
 
         <div class="my-6 flex items-center gap-3">
             <span class="h-px flex-1 bg-slate-200 dark:bg-white/10" />
-            <span class="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">or</span>
+            <span class="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">{{ t('login.or') }}</span>
             <span class="h-px flex-1 bg-slate-200 dark:bg-white/10" />
         </div>
 
-        <AppGoogleButton :next="next" label="Continue with Google" />
+        <AppGoogleButton :next="next" :label="t('login.google')" />
 
         <div
             class="mt-5 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/5"
         >
             <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                No account yet? The dorm office approves every new one.
+                {{ t('login.noAccount') }}
             </p>
-            <NuxtLink to="/register" class="btn btn-secondary btn-sm shrink-0">Register as a student</NuxtLink>
+            <NuxtLink to="/register" class="btn btn-secondary btn-sm shrink-0">{{ t('login.register') }}</NuxtLink>
         </div>
     </div>
 </template>
@@ -160,6 +160,7 @@ const auth = useAuthStore();
 const toast = useToast();
 /** The dorm's name, for the line under the heading (falls back to the app name). */
 const { dormName } = useSettings();
+const { t, tc } = useLocale();
 
 const form = reactive({ email: '', password: '' });
 const showPassword = ref(false);
@@ -215,19 +216,19 @@ async function submit() {
 
     try {
         const user = await auth.login(form.email.trim(), form.password);
-        toast.success(`Welcome back, ${user.name || 'there'}`);
+        toast.success(t('login.welcome', { name: user.name || tc('there') }));
         forgetRedirect();
         await navigateTo(next.value || ADMIN_BASE);
     } catch (e) {
         const resData = e?.data ?? e?.response?._data ?? null;
         if (resData?.code === 'account_suspended' || resData?.suspended) {
             suspensionData.value = {
-                reason: resData.suspended_reason || 'No specific reason provided',
-                until: resData.suspended_until_formatted || resData.suspended_until || 'Further notice',
+                reason: resData.suspended_reason || t('login.noReason'),
+                until: resData.suspended_until_formatted || resData.suspended_until || t('login.furtherNotice'),
                 diff: resData.suspended_until_diff || '',
             };
         } else {
-            error.value = apiErrorMessage(e, 'Those credentials did not match an account.');
+            error.value = apiErrorMessage(e, t('login.badCredentials'));
         }
         form.password = '';
     }

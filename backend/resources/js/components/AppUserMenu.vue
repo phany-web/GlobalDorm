@@ -42,7 +42,7 @@
                     @click="open = false"
                 >
                     <component :is="item.icon" class="h-4 w-4 text-slate-400" />
-                    {{ item.label }}
+                    {{ tc(item.label) }}
                 </NuxtLink>
 
                 <!-- The three switches the top bar cannot afford on a phone. -->
@@ -52,7 +52,7 @@
                         <AppLocaleSwitch />
                     </div>
                     <div class="flex items-center justify-between gap-2 px-2">
-                        <span class="text-[11px] font-semibold text-slate-400">Display</span>
+                        <span class="text-[11px] font-semibold text-slate-400">{{ tc('Display') }}</span>
                         <div class="flex items-center gap-1">
                             <AppCurrencyToggle />
                             <AppThemeToggle />
@@ -67,7 +67,7 @@
                     @click="signOut"
                 >
                     <LogOut class="h-4 w-4" />
-                    Sign out
+                    {{ tc('Sign out') }}
                 </button>
             </div>
         </Transition>
@@ -85,7 +85,7 @@ const auth = useAuthStore();
 const notifications = useNotificationsStore();
 
 const open = ref(false);
-const { t } = useLocale();
+const { t, tc } = useLocale();
 
 const items = computed(() => {
     const list = [

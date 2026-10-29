@@ -41,7 +41,7 @@
                 <AppCurrencyToggle />
                 <button type="button" class="btn btn-secondary btn-sm" :disabled="loading" @click="load">
                     <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
-                    <span class="hidden sm:inline">Refresh</span>
+                    <span class="hidden sm:inline">{{ tc('Refresh') }}</span>
                 </button>
                 <NuxtLink
                     v-if="!isAdmin && !isLeader && balance > 0"
@@ -65,8 +65,8 @@
                 </span>
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="text-sm font-bold text-slate-900 dark:text-white">Developer Super Admin Console</span>
-                        <span class="badge badge-rose text-[10px] font-extrabold tracking-wider uppercase">Master Controller</span>
+                        <span class="text-sm font-bold text-slate-900 dark:text-white">{{ tc('Developer Super Admin Console') }}</span>
+                        <span class="badge badge-rose text-[10px] font-extrabold tracking-wider uppercase">{{ tc('Master Controller') }}</span>
                     </div>
                     <p class="text-xs text-slate-600 dark:text-slate-300">
                         You have master-level control over all estate entities, user accounts, roles, system diagnostics, and cache management.
@@ -76,7 +76,7 @@
             <div class="flex items-center gap-2">
                 <NuxtLink to="/dashboard/system" class="btn btn-primary btn-sm bg-gradient-to-r from-rose-600 to-brand-600 hover:from-rose-500 hover:to-brand-500 border-none text-white shadow-md">
                     <Terminal class="h-4 w-4" />
-                    Manage System & Roles
+                    {{ tc('Manage System & Roles') }}
                 </NuxtLink>
             </div>
         </div>
@@ -88,12 +88,12 @@
                     <AlertTriangle class="h-5 w-5" />
                 </span>
                 <div class="min-w-0">
-                    <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">This page could not be loaded</p>
+                    <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ tc('This page could not be loaded') }}</p>
                     <p class="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{{ error }}</p>
                 </div>
             </div>
 
-            <button type="button" class="btn btn-primary btn-sm" @click="load">Try again</button>
+            <button type="button" class="btn btn-primary btn-sm" @click="load">{{ tc('Try again') }}</button>
         </div>
 
         <!-- The first answer, on its way. -->
@@ -174,8 +174,8 @@
                 <section class="card animate-rise xl:col-span-2" :style="stagger(4)">
                     <div class="card-header">
                         <div class="min-w-0">
-                            <p class="card-title">Billed and collected</p>
-                            <p class="card-subtitle">The last six months, month by month</p>
+                            <p class="card-title">{{ tc('Billed and collected') }}</p>
+                            <p class="card-subtitle">{{ tc('The last six months, month by month') }}</p>
                         </div>
 
                         <AppBadge tone="emerald" :label="`${money(collectedSixMonths)} in`" />
@@ -196,7 +196,7 @@
                 <section class="card animate-rise" :style="stagger(5)">
                     <div class="card-header">
                         <div class="min-w-0">
-                            <p class="card-title">Beds</p>
+                            <p class="card-title">{{ tc('Beds') }}</p>
                             <p class="card-subtitle">
                                 {{ number(bedTotal) }} beds in {{ number(dorms.length) }}
                                 {{ dorms.length === 1 ? 'dormitory' : 'dormitories' }}
@@ -213,8 +213,8 @@
                 <section class="card animate-rise" :style="stagger(6)">
                     <div class="card-header">
                         <div class="min-w-0">
-                            <p class="card-title">Invoices</p>
-                            <p class="card-subtitle">Every invoice on file, by status</p>
+                            <p class="card-title">{{ tc('Invoices') }}</p>
+                            <p class="card-subtitle">{{ tc('Every invoice on file, by status') }}</p>
                         </div>
                     </div>
 
@@ -231,12 +231,12 @@
                 <section class="card animate-rise" :style="stagger(7)">
                     <div class="card-header">
                         <div class="min-w-0">
-                            <p class="card-title">Maintenance</p>
-                            <p class="card-subtitle">Repairs reported by students</p>
+                            <p class="card-title">{{ tc('Maintenance') }}</p>
+                            <p class="card-subtitle">{{ tc('Repairs reported by students') }}</p>
                         </div>
 
                         <NuxtLink to="/dashboard/maintenance" class="btn btn-ghost btn-sm">
-                            All
+                            {{ tc('All') }}
                             <ArrowRight class="h-4 w-4" />
                         </NuxtLink>
                     </div>
@@ -254,12 +254,12 @@
                 <section class="card animate-rise" :style="stagger(8)">
                     <div class="card-header">
                         <div class="min-w-0">
-                            <p class="card-title">How they paid</p>
-                            <p class="card-subtitle">Every completed payment, by method</p>
+                            <p class="card-title">{{ tc('How they paid') }}</p>
+                            <p class="card-subtitle">{{ tc('Every completed payment, by method') }}</p>
                         </div>
 
                         <NuxtLink to="/dashboard/payments" class="btn btn-ghost btn-sm">
-                            All
+                            {{ tc('All') }}
                             <ArrowRight class="h-4 w-4" />
                         </NuxtLink>
                     </div>
@@ -288,7 +288,7 @@
                     title="Students"
                     singular="student"
                     plural="students"
-                    search-placeholder="Search a name, a student number or a room…"
+                    search-:placeholder="tc('Search a name, a student number or a room…')"
                     empty-title="No students yet"
                     empty-message="Students appear here once the office registers them."
                     :empty-icon="Users"
@@ -363,14 +363,14 @@
                 <section class="card animate-rise lg:col-span-2" :style="stagger(4)">
                     <div class="card-header">
                         <div class="min-w-0">
-                            <p class="card-title">My floors</p>
+                            <p class="card-title">{{ tc('My floors') }}</p>
                             <p class="card-subtitle">
                                 {{ number(floors.length) }} {{ floors.length === 1 ? 'floor' : 'floors' }} in your care
                             </p>
                         </div>
 
                         <NuxtLink to="/dashboard/rooms" class="btn btn-ghost btn-sm">
-                            Occupancy
+                            {{ tc('Occupancy') }}
                             <ArrowRight class="h-4 w-4" />
                         </NuxtLink>
                     </div>
@@ -417,12 +417,12 @@
                 <section class="card animate-rise" :style="stagger(5)">
                     <div class="card-header">
                         <div class="min-w-0">
-                            <p class="card-title">Pending maintenance</p>
+                            <p class="card-title">{{ tc('Pending maintenance') }}</p>
                             <p class="card-subtitle">{{ number(pendingMaintenance.length) }} still to be fixed</p>
                         </div>
 
                         <NuxtLink to="/dashboard/maintenance" class="btn btn-ghost btn-sm">
-                            All
+                            {{ tc('All') }}
                             <ArrowRight class="h-4 w-4" />
                         </NuxtLink>
                     </div>
@@ -460,7 +460,7 @@
                     title="Students on my floors"
                     singular="student"
                     plural="students"
-                    search-placeholder="Search a name, a student number or a room…"
+                    search-:placeholder="tc('Search a name, a student number or a room…')"
                     empty-title="No students on your floors yet"
                     :empty-icon="Users"
                     :loading="loading"
@@ -514,7 +514,7 @@
                 </div>
 
                 <NuxtLink to="/dashboard/profile" class="btn btn-secondary btn-sm shrink-0">
-                    Complete it
+                    {{ tc('Complete it') }}
                     <ArrowRight class="h-3.5 w-3.5" />
                 </NuxtLink>
             </div>
@@ -587,7 +587,7 @@
                         <AppBadge v-if="currentBill" :status="currentBill.status" />
                         <span v-else class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                             <CheckCircle2 class="h-3.5 w-3.5" />
-                            Good Standing
+                            {{ tc('Good Standing') }}
                         </span>
                     </div>
 
@@ -596,7 +596,7 @@
                             <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
                                 <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/5 dark:bg-white/5">
                                     <dt class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                                        Total Billed
+                                        {{ tc('Total Billed') }}
                                     </dt>
                                     <dd class="mt-1 text-lg font-extrabold text-slate-900 dark:text-white">
                                         {{ money(currentBill.total_due) }}
@@ -604,7 +604,7 @@
                                 </div>
                                 <div class="rounded-xl border border-emerald-100 bg-emerald-50/40 p-3.5 dark:border-emerald-500/10 dark:bg-emerald-500/5">
                                     <dt class="text-[10px] font-bold tracking-wider text-emerald-600 dark:text-emerald-400 uppercase">
-                                        Amount Paid
+                                        {{ tc('Amount Paid') }}
                                     </dt>
                                     <dd class="mt-1 text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
                                         {{ money(currentBill.amount_paid) }}
@@ -612,7 +612,7 @@
                                 </div>
                                 <div class="rounded-xl border border-amber-100 bg-amber-50/40 p-3.5 dark:border-amber-500/10 dark:bg-amber-500/5">
                                     <dt class="text-[10px] font-bold tracking-wider text-amber-600 dark:text-amber-400 uppercase">
-                                        Remaining
+                                        {{ tc('Remaining') }}
                                     </dt>
                                     <dd class="mt-1 text-lg font-extrabold text-slate-900 dark:text-white">
                                         {{ money(currentBill.remaining_balance) }}
@@ -620,7 +620,7 @@
                                 </div>
                                 <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/5 dark:bg-white/5">
                                     <dt class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                                        Due Date
+                                        {{ tc('Due Date') }}
                                     </dt>
                                     <dd class="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-200">
                                         {{ formatDate(currentBill.due_date) }}
@@ -631,7 +631,7 @@
                             <!-- Progress Indicator -->
                             <div class="mt-4 rounded-xl border border-slate-100 bg-slate-50/50 p-3 dark:border-white/5 dark:bg-white/5">
                                 <div class="flex items-center justify-between text-xs text-slate-500 mb-1.5">
-                                    <span class="font-medium text-slate-700 dark:text-slate-300">Payment Fulfillment</span>
+                                    <span class="font-medium text-slate-700 dark:text-slate-300">{{ tc('Payment Fulfillment') }}</span>
                                     <span class="font-bold text-slate-900 dark:text-white">{{ percent(paidShare(currentBill)) }} Complete</span>
                                 </div>
                                 <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
@@ -654,12 +654,12 @@
 
                                 <NuxtLink :to="`/dashboard/billing/${currentBill.id}`" class="btn btn-secondary btn-sm">
                                     <ReceiptText class="h-4 w-4" />
-                                    <span>View Detailed Invoice</span>
+                                    <span>{{ tc('View Detailed Invoice') }}</span>
                                 </NuxtLink>
 
                                 <NuxtLink to="/dashboard/payments" class="btn btn-ghost btn-sm text-slate-600 dark:text-slate-300">
                                     <Wallet class="h-4 w-4" />
-                                    <span>Payment Receipts</span>
+                                    <span>{{ tc('Payment Receipts') }}</span>
                                 </NuxtLink>
                             </div>
                         </template>
@@ -670,7 +670,7 @@
                                 <CheckCircle2 class="h-7 w-7" />
                             </div>
                             <h3 class="mt-3.5 text-base font-bold text-slate-900 dark:text-white">
-                                All Caught Up! No Bills Pending
+                                {{ tc('All Caught Up! No Bills Pending') }}
                             </h3>
                             <p class="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                                 You have zero outstanding invoices. When the dorm office generates your upcoming monthly utilities or room statement, it will appear right here.
@@ -678,11 +678,11 @@
                             <div class="mt-5 flex items-center justify-center gap-2">
                                 <NuxtLink to="/dashboard/billing" class="btn btn-secondary btn-sm">
                                     <Receipt class="h-4 w-4" />
-                                    <span>Billing History</span>
+                                    <span>{{ tc('Billing History') }}</span>
                                 </NuxtLink>
                                 <NuxtLink to="/dashboard/payments" class="btn btn-ghost btn-sm">
                                     <Wallet class="h-4 w-4" />
-                                    <span>Payment Receipts</span>
+                                    <span>{{ tc('Payment Receipts') }}</span>
                                 </NuxtLink>
                             </div>
                         </div>
@@ -700,8 +700,8 @@
                                 <Sparkles class="h-4.5 w-4.5" />
                             </span>
                             <div>
-                                <p class="card-title text-sm font-bold text-slate-800 dark:text-slate-100">Resident Services</p>
-                                <p class="card-subtitle text-[11px] text-slate-400">Helpful dorm tools & shortcuts</p>
+                                <p class="card-title text-sm font-bold text-slate-800 dark:text-slate-100">{{ tc('Resident Services') }}</p>
+                                <p class="card-subtitle text-[11px] text-slate-400">{{ tc('Helpful dorm tools & shortcuts') }}</p>
                             </div>
                         </div>
                     </div>
@@ -716,9 +716,9 @@
                             </span>
                             <div class="min-w-0 flex-1">
                                 <p class="truncate text-xs font-bold text-slate-800 group-hover:text-emerald-600 dark:text-slate-100 dark:group-hover:text-emerald-400">
-                                    Meeting Check-in QR
+                                    {{ tc('Meeting Check-in QR') }}
                                 </p>
-                                <p class="truncate text-[11px] text-slate-400">Scan QR codes for dorm attendance</p>
+                                <p class="truncate text-[11px] text-slate-400">{{ tc('Scan QR codes for dorm attendance') }}</p>
                             </div>
                             <ArrowRight class="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-500 dark:text-slate-600" />
                         </NuxtLink>
@@ -732,9 +732,9 @@
                             </span>
                             <div class="min-w-0 flex-1">
                                 <p class="truncate text-xs font-bold text-slate-800 group-hover:text-rose-600 dark:text-slate-100 dark:group-hover:text-rose-400">
-                                    Report Maintenance
+                                    {{ tc('Report Maintenance') }}
                                 </p>
-                                <p class="truncate text-[11px] text-slate-400">Fix taps, lights, AC, or door locks</p>
+                                <p class="truncate text-[11px] text-slate-400">{{ tc('Fix taps, lights, AC, or door locks') }}</p>
                             </div>
                             <ArrowRight class="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-rose-500 dark:text-slate-600" />
                         </NuxtLink>
@@ -748,9 +748,9 @@
                             </span>
                             <div class="min-w-0 flex-1">
                                 <p class="truncate text-xs font-bold text-slate-800 group-hover:text-brand-600 dark:text-slate-100 dark:group-hover:text-brand-400">
-                                    Room & Facilities
+                                    {{ tc('Room & Facilities') }}
                                 </p>
-                                <p class="truncate text-[11px] text-slate-400">View room specs, beds & amenities</p>
+                                <p class="truncate text-[11px] text-slate-400">{{ tc('View room specs, beds & amenities') }}</p>
                             </div>
                             <ArrowRight class="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-500 dark:text-slate-600" />
                         </NuxtLink>
@@ -764,9 +764,9 @@
                             </span>
                             <div class="min-w-0 flex-1">
                                 <p class="truncate text-xs font-bold text-slate-800 group-hover:text-violet-600 dark:text-slate-100 dark:group-hover:text-violet-400">
-                                    Dorm Rules & Guides
+                                    {{ tc('Dorm Rules & Guides') }}
                                 </p>
-                                <p class="truncate text-[11px] text-slate-400">Community rules & agreements</p>
+                                <p class="truncate text-[11px] text-slate-400">{{ tc('Community rules & agreements') }}</p>
                             </div>
                             <ArrowRight class="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-violet-500 dark:text-slate-600" />
                         </NuxtLink>
@@ -787,7 +787,7 @@
                                 <Users class="h-4.5 w-4.5" />
                             </span>
                             <div>
-                                <p class="card-title text-sm font-bold text-slate-800 dark:text-slate-100">Roommates</p>
+                                <p class="card-title text-sm font-bold text-slate-800 dark:text-slate-100">{{ tc('Roommates') }}</p>
                                 <p class="card-subtitle text-[11px] text-slate-400">
                                     {{ number(roommates.length) }} {{ roommates.length === 1 ? 'roommate' : 'roommates' }} sharing your room
                                 </p>
@@ -817,7 +817,7 @@
                             </div>
 
                             <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                                Roommate
+                                {{ tc('Roommate') }}
                             </span>
                         </div>
 
@@ -831,7 +831,7 @@
 
                     <div v-if="student?.bed?.room" class="mt-auto border-t border-slate-100/80 p-3.5 bg-slate-50/50 dark:border-white/5 dark:bg-white/5">
                         <div class="flex items-center justify-between text-xs">
-                            <span class="font-medium text-slate-600 dark:text-slate-300">Room Space</span>
+                            <span class="font-medium text-slate-600 dark:text-slate-300">{{ tc('Room Space') }}</span>
                             <span class="font-semibold text-brand-600 dark:text-brand-400">Room {{ student.bed.room.room_number }} · Bed {{ student.bed.bed_number }}</span>
                         </div>
                     </div>
@@ -848,13 +848,13 @@
                                 <Megaphone class="h-4.5 w-4.5" />
                             </span>
                             <div>
-                                <p class="card-title text-sm font-bold text-slate-800 dark:text-slate-100">Noticeboard & Updates</p>
-                                <p class="card-subtitle text-[11px] text-slate-400">Important messages from dorm administration</p>
+                                <p class="card-title text-sm font-bold text-slate-800 dark:text-slate-100">{{ tc('Noticeboard & Updates') }}</p>
+                                <p class="card-subtitle text-[11px] text-slate-400">{{ tc('Important messages from dorm administration') }}</p>
                             </div>
                         </div>
 
                         <NuxtLink to="/dashboard/announcements" class="btn btn-ghost btn-sm text-xs font-semibold">
-                            View All
+                            {{ tc('View All') }}
                             <ArrowRight class="h-3.5 w-3.5" />
                         </NuxtLink>
                     </div>
@@ -899,14 +899,14 @@
                                 <Wrench class="h-4.5 w-4.5" />
                             </span>
                             <div>
-                                <p class="card-title text-sm font-bold text-slate-800 dark:text-slate-100">My Maintenance & Repair Requests</p>
-                                <p class="card-subtitle text-[11px] text-slate-400">Track fixes for your room or report a new problem</p>
+                                <p class="card-title text-sm font-bold text-slate-800 dark:text-slate-100">{{ tc('My Maintenance & Repair Requests') }}</p>
+                                <p class="card-subtitle text-[11px] text-slate-400">{{ tc('Track fixes for your room or report a new problem') }}</p>
                             </div>
                         </div>
 
                         <NuxtLink to="/dashboard/maintenance" class="btn btn-primary btn-sm">
                             <Wrench class="h-4 w-4" />
-                            <span>Report a Problem</span>
+                            <span>{{ tc('Report a Problem') }}</span>
                         </NuxtLink>
                     </div>
 
@@ -917,7 +917,7 @@
                             title=""
                             singular="report"
                             plural="reports"
-                            search-placeholder="Search your reports…"
+                            search-:placeholder="tc('Search your reports…')"
                             empty-title="No repair requests yet"
                             empty-message="Need something fixed in your room? Report taps, AC, lighting or furniture here."
                             :empty-icon="Wrench"
@@ -944,7 +944,7 @@
 
                             <template #actions="{ row }">
                                 <NuxtLink to="/dashboard/maintenance" class="btn btn-ghost btn-xs font-semibold">
-                                    View
+                                    {{ tc('View') }}
                                     <ArrowRight class="h-3.5 w-3.5" />
                                 </NuxtLink>
                             </template>
@@ -1007,6 +1007,9 @@ const auth = useAuthStore();
 const api = useApi();
 const { money, moneyBoth, number, percent, formatDate, monthLabel, timeAgo, greeting, isKhr, khrRate } =
     useFormat();
+
+/** The copy in the template is English; tc() is the dictionary lookup. */
+const { tc } = useLocale();
 
 const loading = ref(true);
 const error = ref('');

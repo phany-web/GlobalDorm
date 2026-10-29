@@ -31,13 +31,12 @@
             </div>
 
             <h1 class="text-center text-2xl font-extrabold tracking-tight">
-                Application sent
+                {{ tc('Application sent') }}
             </h1>
             <p
                 class="mt-2 text-center text-sm leading-relaxed text-slate-500 dark:text-slate-400"
             >
-                {{ dormName }} has your details. Your account stays closed until
-                somebody in the office confirms it.
+                {{ t('register.sentBody', { name: dormName }) }}
             </p>
 
             <div
@@ -46,7 +45,7 @@
                 <p
                     class="text-xs font-bold tracking-wide text-slate-400 uppercase"
                 >
-                    What happens next
+                    {{ tc('What happens next') }}
                 </p>
                 <ol class="mt-3 space-y-3">
                     <li
@@ -75,7 +74,7 @@
                     <p
                         class="text-[11px] leading-relaxed text-amber-800 dark:text-amber-200"
                     >
-                        Sign in with
+                        {{ tc('Sign in with') }}
                         <span class="font-semibold break-all">{{
                             submittedEmail
                         }}</span>
@@ -88,14 +87,14 @@
             <div class="mt-5 space-y-2">
                 <NuxtLink to="/login" class="btn btn-primary w-full">
                     <LogIn class="h-4 w-4" />
-                    Back to sign in
+                    {{ tc('Back to sign in') }}
                 </NuxtLink>
                 <button
                     type="button"
                     class="btn btn-ghost w-full text-xs"
                     @click="registerAnother"
                 >
-                    Register another student
+                    {{ tc('Register another student') }}
                 </button>
             </div>
         </div>
@@ -103,7 +102,7 @@
         <!-- ------------------------------------------------------------ The form -->
         <template v-else>
             <h1 class="text-2xl font-extrabold tracking-tight">
-                Create an account
+                {{ tc('Create an account') }}
             </h1>
 
             <!-- Which step you are on, and what is still ahead. -->
@@ -179,7 +178,7 @@
                             <h2
                                 class="text-sm font-bold tracking-tight text-slate-800 dark:text-slate-100"
                             >
-                                Your account
+                                {{ tc('Your account') }}
                             </h2>
                         </div>
                     </header>
@@ -196,7 +195,7 @@
                             <p
                                 class="text-xs font-semibold text-slate-700 dark:text-slate-200"
                             >
-                                A photo of you
+                                {{ tc('A photo of you') }}
                                 <span class="font-normal text-slate-400"
                                     >(optional)</span
                                 >
@@ -224,7 +223,7 @@
                                     class="btn btn-ghost btn-sm"
                                     @click="clearFile('photo')"
                                 >
-                                    Remove
+                                    {{ tc('Remove') }}
                                 </button>
                             </div>
                         </div>
@@ -233,7 +232,7 @@
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div id="field-full_name" class="sm:col-span-2">
                             <label class="label" for="reg-full_name"
-                                >Full name</label
+                                >{{ tc('Full name') }}</label
                             >
                             <input
                                 id="reg-full_name"
@@ -253,7 +252,7 @@
                         </div>
 
                         <div id="field-email">
-                            <label class="label" for="reg-email">Email</label>
+                            <label class="label" for="reg-email">{{ tc('Email') }}</label>
                             <input
                                 id="reg-email"
                                 v-model="form.email"
@@ -272,7 +271,7 @@
                         </div>
 
                         <div id="field-phone">
-                            <label class="label" for="reg-phone">Phone</label>
+                            <label class="label" for="reg-phone">{{ tc('Phone') }}</label>
                             <input
                                 id="reg-phone"
                                 v-model="form.phone"
@@ -291,15 +290,15 @@
                         </div>
 
                         <div id="field-gender">
-                            <label class="label" for="reg-gender">Gender</label>
+                            <label class="label" for="reg-gender">{{ tc('Gender') }}</label>
                             <AppSelect
                                 id="reg-gender"
                                 v-model="form.gender"
                                 class="input"
                                 :disabled="busy"
                             >
-                                <option value="male">Male</option>
-                                <option value="female">Female</option>
+                                <option value="male">{{ tc('Male') }}</option>
+                                <option value="female">{{ tc('Female') }}</option>
                             </AppSelect>
                             <p
                                 v-if="errors.gender"
@@ -311,7 +310,7 @@
 
                         <div id="field-date_of_birth">
                             <label class="label" for="reg-date_of_birth"
-                                >Date of birth</label
+                                >{{ tc('Date of birth') }}</label
                             >
                             <input
                                 id="reg-date_of_birth"
@@ -331,7 +330,7 @@
                                 v-else-if="age !== null"
                                 class="mt-1 text-[11px] text-slate-400"
                             >
-                                {{ age }} years old
+                                {{ t('register.yearsOld', { age }) }}
                             </p>
                         </div>
                     </div>
@@ -349,14 +348,14 @@
                             <h2
                                 class="text-sm font-bold tracking-tight text-slate-800 dark:text-slate-100"
                             >
-                                Studies and what you keep here
+                                {{ tc('Studies and what you keep here') }}
                             </h2>
                         </div>
                     </header>
 
                     <div id="field-study_type">
-                        <span class="label">What you do</span>
-                        <div class="grid grid-cols-3 gap-2">
+                        <span class="label">{{ tc('What you do') }}</span>
+                        <div class="grid gap-2 sm:grid-cols-3">
                             <button
                                 v-for="option in STUDY_TYPES"
                                 :key="option.key"
@@ -370,7 +369,7 @@
                                 :disabled="busy"
                                 @click="chooseStudyType(option.key)"
                             >
-                                {{ option.label }}
+                                {{ tc(option.label) }}
                             </button>
                         </div>
                         <p
@@ -392,7 +391,7 @@
                     -->
                     <div v-if="studiesAt(form)" class="grid gap-4 sm:grid-cols-2">
                         <div id="field-university">
-                            <label class="label" for="reg-university">University</label>
+                            <label class="label" for="reg-university">{{ tc('University') }}</label>
                             <input
                                 id="reg-university"
                                 v-model="form.university"
@@ -410,7 +409,7 @@
                         </div>
 
                         <div id="field-major">
-                            <label class="label" for="reg-major">Major</label>
+                            <label class="label" for="reg-major">{{ tc('Major') }}</label>
                             <input
                                 id="reg-major"
                                 v-model="form.major"
@@ -428,14 +427,14 @@
                         </div>
 
                         <div id="field-year_of_study">
-                            <label class="label" for="reg-year_of_study">Year of study</label>
+                            <label class="label" for="reg-year_of_study">{{ tc('Year of study') }}</label>
                             <AppSelect
                                 id="reg-year_of_study"
                                 v-model="form.year_of_study"
                                 class="input"
                                 :disabled="busy"
                             >
-                                <option value="">Choose a year</option>
+                                <option value="">{{ tc('Choose a year') }}</option>
                                 <option
                                     v-for="year in STUDY_YEARS"
                                     :key="year"
@@ -461,7 +460,7 @@
                     <div v-if="worksAt(form)" class="grid gap-4 sm:grid-cols-2">
                         <div id="field-workplace">
                             <label class="label" for="reg-workplace">
-                                Workplace
+                                {{ tc('Workplace') }}
                                 <span class="font-normal text-slate-400"
                                     >(optional)</span
                                 >
@@ -471,7 +470,7 @@
                                 v-model="form.workplace"
                                 class="input"
                                 type="text"
-                                placeholder="Company, shop or factory"
+                                :placeholder="tc('Company, shop or factory')"
                                 :disabled="busy"
                             />
                             <p
@@ -484,7 +483,7 @@
 
                         <div id="field-position">
                             <label class="label" for="reg-position">
-                                Position
+                                {{ tc('Position') }}
                                 <span class="font-normal text-slate-400"
                                     >(optional)</span
                                 >
@@ -494,7 +493,7 @@
                                 v-model="form.position"
                                 class="input"
                                 type="text"
-                                placeholder="Barista, cashier, intern…"
+                                :placeholder="tc('Barista, cashier, intern…')"
                                 :disabled="busy"
                             />
                             <p
@@ -514,13 +513,13 @@
                             <p
                                 class="text-[11px] font-bold tracking-wide text-slate-400 uppercase"
                             >
-                                Vehicle at the dorm
+                                {{ tc('Vehicle at the dorm') }}
                             </p>
                         </div>
 
                         <div
                             id="field-vehicle_type"
-                            class="mt-2.5 grid grid-cols-3 gap-2"
+                            class="mt-2.5 grid gap-2 sm:grid-cols-3"
                         >
                             <button
                                 v-for="option in VEHICLE_TYPES"
@@ -535,7 +534,7 @@
                                 :disabled="busy"
                                 @click="chooseVehicle(option.key)"
                             >
-                                {{ option.label }}
+                                {{ tc(option.label) }}
                             </button>
                         </div>
                         <p
@@ -552,7 +551,7 @@
                                     id="field-vehicle_plate"
                                 >
                                     <label class="label" for="reg-vehicle_plate"
-                                        >Plate number</label
+                                        >{{ tc('Plate number') }}</label
                                     >
                                     <input
                                         id="reg-vehicle_plate"
@@ -572,7 +571,7 @@
 
                                 <div id="field-vehicle_model">
                                     <label class="label" for="reg-vehicle_model"
-                                        >Model and colour</label
+                                        >{{ tc('Model and colour') }}</label
                                     >
                                     <input
                                         id="reg-vehicle_model"
@@ -649,7 +648,7 @@
                                             class="btn btn-ghost btn-sm"
                                             @click="clearFile(photo.key)"
                                         >
-                                            Remove
+                                            {{ tc('Remove') }}
                                         </button>
                                     </div>
 
@@ -664,7 +663,7 @@
                         </template>
                     </div>
 
-                    <p class="label">In an emergency</p>
+                    <p class="label">{{ tc('In an emergency') }}</p>
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div id="field-emergency_contact_name">
@@ -672,14 +671,14 @@
                                 class="label"
                                 for="reg-emergency_contact_name"
                             >
-                                Person to call
+                                {{ tc('Person to call') }}
                             </label>
                             <input
                                 id="reg-emergency_contact_name"
                                 v-model="form.emergency_contact_name"
                                 class="input"
                                 type="text"
-                                placeholder="Parent or guardian"
+                                :placeholder="tc('Parent or guardian')"
                                 :disabled="busy"
                             />
                             <p
@@ -695,7 +694,7 @@
                                 class="label"
                                 for="reg-emergency_contact_phone"
                             >
-                                Their phone
+                                {{ tc('Their phone') }}
                             </label>
                             <input
                                 id="reg-emergency_contact_phone"
@@ -727,21 +726,19 @@
                             <h2
                                 class="text-sm font-bold tracking-tight text-slate-800 dark:text-slate-100"
                             >
-                                Your identity card and sign-in
+                                {{ tc('Your identity card and sign-in') }}
                             </h2>
                             <p
                                 class="text-[11px] leading-relaxed text-slate-400"
                             >
-                                The number printed on it and a photo of each
-                                side - the office checks them before the account
-                                opens. The password comes last.
+                                {{ t('register.idBody') }}
                             </p>
                         </div>
                     </header>
 
                     <div id="field-identity_card_number">
                         <label class="label" for="reg-identity_card_number"
-                            >Identity card number</label
+                            >{{ tc('Identity card number') }}</label
                         >
                         <input
                             id="reg-identity_card_number"
@@ -762,8 +759,7 @@
                             v-else
                             class="mt-1 text-[11px] leading-relaxed text-slate-400"
                         >
-                            Exactly as it is written on the card, digits and
-                            letters.
+                            {{ t('register.idHint') }}
                         </p>
                     </div>
 
@@ -823,7 +819,7 @@
                                     class="btn btn-ghost btn-sm"
                                     @click="clearFile(side.key)"
                                 >
-                                    Remove
+                                    {{ tc('Remove') }}
                                 </button>
                             </div>
 
@@ -838,7 +834,7 @@
 
                     <div id="field-facebook">
                         <label class="label" for="reg-facebook"
-                            >Facebook account</label
+                            >{{ tc('Facebook account') }}</label
                         >
                         <input
                             id="reg-facebook"
@@ -872,13 +868,13 @@
                             <p
                                 class="text-[11px] font-bold tracking-wide text-slate-400 uppercase"
                             >
-                                Your sign-in details
+                                {{ tc('Your sign-in details') }}
                             </p>
                         </div>
 
                         <div id="field-password">
                             <label class="label" for="reg-password"
-                                >Password</label
+                                >{{ tc('Password') }}</label
                             >
                             <input
                                 id="reg-password"
@@ -886,7 +882,7 @@
                                 class="input"
                                 type="password"
                                 autocomplete="new-password"
-                                placeholder="At least 6 characters"
+                                :placeholder="tc('At least 6 characters')"
                                 :disabled="busy"
                             />
                             <p
@@ -899,7 +895,7 @@
 
                         <div id="field-password_confirmation">
                             <label class="label" for="reg-password_confirmation"
-                                >Password again</label
+                                >{{ tc('Password again') }}</label
                             >
                             <input
                                 id="reg-password_confirmation"
@@ -907,7 +903,7 @@
                                 class="input"
                                 type="password"
                                 autocomplete="new-password"
-                                placeholder="Repeat the password"
+                                :placeholder="tc('Repeat the password')"
                                 :disabled="busy"
                             />
                             <p
@@ -944,7 +940,7 @@
                         @click="previous"
                     >
                         <ArrowLeft class="h-3.5 w-3.5" />
-                        Back
+                        {{ tc('Back') }}
                     </button>
                     <span v-else class="text-[11px] font-medium text-slate-400"
                         >Step 1 of {{ steps.length }}</span
@@ -965,7 +961,7 @@
                             :disabled="busy"
                             @click="nextStep"
                         >
-                            Continue
+                            {{ tc('Continue') }}
                             <ArrowRight class="h-3.5 w-3.5" />
                         </button>
 
@@ -992,10 +988,10 @@
                 <p
                     class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400"
                 >
-                    Already have an account?
+                    {{ tc('Already have an account?') }}
                 </p>
                 <NuxtLink to="/login" class="btn btn-secondary btn-sm shrink-0"
-                    >Sign in</NuxtLink
+                    >{{ tc('Sign in') }}</NuxtLink
                 >
             </div>
         </template>
@@ -1062,6 +1058,7 @@ useSeoMeta({
 const api = useApi();
 const toast = useToast();
 const { dormName } = useSettings();
+const { t, tc } = useLocale();
 
 const form = reactive(emptyRegistration());
 const errors = ref({});
@@ -1333,7 +1330,7 @@ async function submit() {
 
     const firstProblem = Object.keys(found)[0];
     if (firstProblem) {
-        // The field may sit on a step that is not on screen: show that step first.
+
         await showProblem(firstProblem);
         return;
     }

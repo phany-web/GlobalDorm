@@ -4,8 +4,8 @@
             <component :is="icon" class="h-5 w-5" />
         </span>
 
-        <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ title }}</p>
-        <p v-if="message" class="mt-1 max-w-sm text-xs leading-relaxed text-slate-500 dark:text-slate-400">{{ message }}</p>
+        <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ tc(title) }}</p>
+        <p v-if="message" class="mt-1 max-w-sm text-xs leading-relaxed text-slate-500 dark:text-slate-400">{{ tc(message) }}</p>
 
         <div v-if="$slots.action" class="mt-5">
             <slot name="action" />
@@ -31,4 +31,7 @@ const props = defineProps({
     */
     icon: { type: [Object, Function], default: () => Info },
 });
+
+/** The title and the reason are English props from the page. */
+const { tc } = useLocale();
 </script>

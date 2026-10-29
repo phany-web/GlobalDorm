@@ -5,7 +5,7 @@
             <button
                 type="button"
                 class="btn btn-ghost btn-icon lg:hidden"
-                aria-label="Open the menu"
+                :aria-label="tc('Open the menu')"
                 @click="toggleSidebar"
             >
                 <Menu class="h-5 w-5" />
@@ -15,7 +15,7 @@
             <button
                 type="button"
                 class="btn btn-ghost btn-icon hidden lg:inline-flex"
-                :aria-label="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+                :aria-label="sidebarCollapsed ? tc('Expand sidebar') : tc('Collapse sidebar')"
                 @click="toggleCollapsed"
             >
                 <component :is="sidebarCollapsed ? PanelLeftOpen : PanelLeftClose" class="h-5 w-5" />
@@ -23,7 +23,7 @@
 
             <!-- Where we are -->
             <div class="min-w-0 flex-1">
-                <p class="truncate text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">{{ title }}</p>
+                <p class="truncate text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">{{ tc(title) }}</p>
                 <p class="hidden truncate text-[11px] text-slate-500 sm:block dark:text-slate-400">{{ subtitle }}</p>
             </div>
 
@@ -34,7 +34,7 @@
                 @click="openPalette"
             >
                 <Search class="h-4 w-4 shrink-0 text-slate-400" />
-                <span class="text-slate-400">Jump to…</span>
+                <span class="text-slate-400">{{ tc('Jump to…') }}</span>
                 <kbd
                     class="ml-auto hidden rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 lg:block dark:border-white/10"
                 >
@@ -45,7 +45,7 @@
             <button
                 type="button"
                 class="btn btn-ghost btn-icon md:hidden"
-                aria-label="Jump to a page"
+                :aria-label="tc('Jump to a page')"
                 @click="openPalette"
             >
                 <Search class="h-4.5 w-4.5" />
@@ -98,21 +98,26 @@ const { roleLabel } = useRoles();
 
 const route = useRoute();
 
+/* Menu labels, greetings and role names arrive in English; tc() reads them. */
+const { t, tc } = useLocale();
+
 /** The page's name, taken from the menus so it is never spelled out twice. */
 const title = computed(() => {
     const all = [...(MENUS[auth.role] || []), ...ACCOUNT_MENU];
     const match = all.find((item) => isAtPath(route.path, item.to));
 
-    return route.meta?.title || match?.label || 'Dashboard';
+    return route.meta?.title || match?.label || t('topbar.dashboard');
 });
 
 const subtitle = computed(() =>
     route.path === ADMIN_BASE
-        ? `${greeting()}, ${auth.displayName?.split(' ')[0] || 'there'}`
-        : `${roleLabel(auth.role)} workspace`,
+        ? `${tc(greeting())}, ${auth.displayName?.split(' ')[0] || tc('there')}`
+        : t('topbar.workspace', { role: tc(roleLabel(auth.role)) }),
 );
 
 const bellLabel = computed(() =>
-    notifications.hasUnread ? `${notifications.unread} unread notifications` : 'Notifications',
+    notifications.hasUnread
+        ? t('topbar.unread', { count: notifications.unread })
+        : tc('Notifications'),
 );
 </script>

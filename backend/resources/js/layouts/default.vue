@@ -10,18 +10,21 @@
                     </span>
                 </NuxtLink>
 
-                <nav class="hidden items-center gap-1 md:flex" aria-label="Sections">
+                <nav class="hidden items-center gap-1 md:flex" :aria-label="tc('Sections')">
                     <a v-for="item in sections" :key="item.href" :href="item.href" class="btn btn-ghost btn-sm">
-                        {{ item.label }}
+                        {{ tc(item.label) }}
                     </a>
                 </nav>
 
                 <div class="flex items-center gap-2">
-                    <AppThemeToggle />
+                    <!-- On a phone the row has the logo, the language and the way in:
+                         the theme switch is a desktop nicety, the language is not. -->
+                    <AppThemeToggle class="hidden sm:inline-flex" />
+                    <AppLocaleSwitch />
 
-                    <NuxtLink to="/login" class="btn btn-primary btn-sm">
-                        Sign in
-                        <ArrowRight class="h-4 w-4" />
+                    <NuxtLink to="/login" class="btn btn-primary btn-sm px-2.5 sm:px-3">
+                        {{ tc('Sign in') }}
+                        <ArrowRight class="hidden h-4 w-4 sm:block" />
                     </NuxtLink>
                 </div>
             </div>
@@ -46,7 +49,7 @@
                 </div>
 
                 <p class="text-xs text-slate-500 dark:text-slate-400">
-                    &copy; {{ year }} GSCDorm. Student housing, bills and maintenance in one place.
+                    {{ t('public.footer', { year }) }}
                 </p>
             </div>
         </footer>
@@ -65,6 +68,7 @@ import { ArrowRight } from '@lucide/vue';
 */
 const year = new Date().getFullYear();
 const { dormName } = useSettings();
+const { t, tc } = useLocale();
 
 const sections = [
     { label: 'Features', href: '/#features' },

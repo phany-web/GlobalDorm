@@ -9,9 +9,9 @@
             <div class="flex flex-wrap items-center gap-3 mr-auto min-w-0">
                 <div v-if="title" class="min-w-0">
                     <div class="flex items-center gap-2">
-                        <p class="truncate text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">{{ title }}</p>
+                        <p class="truncate text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">{{ tc(title) }}</p>
                         <span class="badge badge-slate text-[10px] font-bold">
-                            {{ number(total) }} {{ number(total) === 1 ? singular : plural }}
+                            {{ number(total) }} {{ tc(number(total) === 1 ? singular : plural) }}
                         </span>
                     </div>
                 </div>
@@ -28,8 +28,8 @@
                         v-model="searchProxy"
                         type="search"
                         class="input py-2 pl-9 pr-8 text-xs sm:text-sm rounded-xl bg-white dark:bg-white/5 border-slate-200/80 dark:border-white/10"
-                        :placeholder="searchPlaceholder"
-                        :aria-label="searchPlaceholder"
+                        :placeholder="tc(searchPlaceholder)"
+                        :aria-label="tc(searchPlaceholder)"
                     />
                     <button
                         v-if="searchProxy"
@@ -46,11 +46,11 @@
                     v-if="densityToggle"
                     type="button"
                     class="btn btn-secondary btn-sm h-9 px-2.5 rounded-xl text-slate-600 dark:text-slate-300"
-                    :title="density === 'compact' ? 'Switch to comfortable spacing' : 'Switch to compact spacing'"
+                    :title="density === 'compact' ? t('table.toComfortable') : t('table.toCompact')"
                     @click="toggleDensity"
                 >
                     <component :is="density === 'compact' ? Rows4 : Rows3" class="h-4 w-4" />
-                    <span class="hidden md:inline text-xs font-semibold">{{ density === 'compact' ? 'Compact' : 'Normal' }}</span>
+                    <span class="hidden md:inline text-xs font-semibold">{{ density === 'compact' ? t('table.compact') : t('table.normal') }}</span>
                 </button>
 
                 <!-- Export Excel Button -->
@@ -58,11 +58,11 @@
                     v-if="exportable && total > 0"
                     type="button"
                     class="btn btn-secondary btn-sm h-9 px-2.5 rounded-xl text-slate-700 dark:text-slate-200"
-                    title="Export table data to Excel (.xlsx)"
+                    :title="t('table.exportHint')"
                     @click="exportExcel"
                 >
                     <FileSpreadsheet class="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                    <span class="hidden md:inline text-xs font-semibold">Export Excel</span>
+                    <span class="hidden md:inline text-xs font-semibold">{{ t('table.exportExcel') }}</span>
                 </button>
 
                 <slot name="toolbar" />
@@ -83,13 +83,13 @@
             >
                 <div class="flex items-center gap-2">
                     <span class="font-bold tabular-nums">{{ selectedKeys.length }}</span>
-                    <span>selected of {{ total }}</span>
+                    <span>{{ t('table.selectedOf', { total }) }}</span>
                     <button
                         type="button"
                         class="text-brand-600 dark:text-brand-400 font-semibold underline underline-offset-2 hover:opacity-80 ml-2"
                         @click="selectAllFiltered"
                     >
-                        Select all ({{ total }})
+                        {{ t('table.selectAll', { total }) }}
                     </button>
                 </div>
 
@@ -99,11 +99,11 @@
                     <button
                         type="button"
                         class="btn btn-secondary btn-sm h-7 px-2 text-[11px] rounded-lg"
-                        title="Export selected rows to Excel (.xlsx)"
+                        :title="t('table.exportSelectedHint')"
                         @click="exportSelectedExcel"
                     >
                         <FileSpreadsheet class="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                        <span>Export Excel ({{ selectedKeys.length }})</span>
+                        <span>{{ t('table.exportSelected', { count: selectedKeys.length }) }}</span>
                     </button>
 
                     <button
@@ -111,7 +111,7 @@
                         class="btn btn-ghost btn-sm h-7 px-2 text-[11px] rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-white"
                         @click="clearSelection"
                     >
-                        Clear
+                        {{ t('table.clear') }}
                     </button>
                 </div>
             </div>
@@ -151,7 +151,7 @@
                                 @click="table.toggleSort(column.key)"
                             >
                                 <span class="group-hover:text-slate-900 dark:group-hover:text-white transition-colors">
-                                    {{ column.label || (isActionCol(column) ? 'Actions' : '') }}
+                                    {{ tc(column.label) || (isActionCol(column) ? t('table.actions') : '') }}
                                 </span>
                                 <span class="inline-flex items-center justify-center h-4 w-4">
                                     <ArrowUpDown
@@ -168,7 +168,7 @@
                                     />
                                 </span>
                             </button>
-                            <span v-else>{{ column.label || (isActionCol(column) ? 'Actions' : '') }}</span>
+                            <span v-else>{{ tc(column.label) || (isActionCol(column) ? t('table.actions') : '') }}</span>
                         </th>
                     </tr>
                 </thead>
@@ -294,6 +294,8 @@ const props = defineProps({
 const emit = defineEmits(['selection-change']);
 
 const { number } = useFormat();
+/* Titles, column labels and the empty state all arrive as English props. */
+const { t, tc } = useLocale();
 
 const density = ref('normal'); // 'normal' | 'compact'
 function toggleDensity() {
@@ -330,7 +332,7 @@ function valueFor(row, column) {
 
     if (typeof column.format === 'function') return column.format(raw, row);
     if (raw === null || raw === undefined || raw === '') return '—';
-    if (typeof raw === 'boolean') return raw ? 'Yes' : 'No';
+    if (typeof raw === 'boolean') return raw ? t('table.yes') : t('table.no');
 
     return raw;
 }

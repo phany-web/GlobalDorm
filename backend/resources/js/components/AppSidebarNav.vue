@@ -30,7 +30,7 @@
         <nav class="flex-1 overflow-y-auto overflow-x-hidden py-3" style="scrollbar-width: none; -ms-overflow-style: none;">
             <!-- MAIN section -->
             <div v-if="!collapsed" class="px-4 pt-1 pb-1">
-                <p class="text-[9px] font-bold tracking-[0.16em] text-slate-500 uppercase">Main</p>
+                <p class="text-[10px] font-bold tracking-[0.16em] text-slate-500 uppercase">{{ tc('Main') }}</p>
             </div>
             <ul class="space-y-0.5 px-2">
                 <li v-for="item in mainItems" :key="item.to">
@@ -70,7 +70,7 @@
             <!-- MANAGEMENT section -->
             <template v-if="managementItems.length">
                 <div class="px-4 pt-4 pb-1">
-                    <p v-if="!collapsed" class="text-[9px] font-bold tracking-[0.16em] text-slate-500 uppercase">Management</p>
+                    <p v-if="!collapsed" class="text-[10px] font-bold tracking-[0.16em] text-slate-500 uppercase">{{ tc('Management') }}</p>
                     <div v-else class="mx-auto h-px w-5 bg-white/15" />
                 </div>
                 <ul class="space-y-0.5 px-2">
@@ -110,7 +110,7 @@
             <!-- COMMUNICATION section -->
             <template v-if="communicationItems.length">
                 <div class="px-4 pt-4 pb-1">
-                    <p v-if="!collapsed" class="text-[9px] font-bold tracking-[0.16em] text-slate-500 uppercase">Communication</p>
+                    <p v-if="!collapsed" class="text-[10px] font-bold tracking-[0.16em] text-slate-500 uppercase">{{ tc('Communication') }}</p>
                     <div v-else class="mx-auto h-px w-5 bg-white/15" />
                 </div>
                 <ul class="space-y-0.5 px-2">
@@ -149,7 +149,7 @@
 
             <!-- ACCOUNT section -->
             <div class="px-4 pt-4 pb-1">
-                <p v-if="!collapsed" class="text-[9px] font-bold tracking-[0.16em] text-slate-500 uppercase">Account</p>
+                <p v-if="!collapsed" class="text-[10px] font-bold tracking-[0.16em] text-slate-500 uppercase">{{ tc('Account') }}</p>
                 <div v-else class="mx-auto h-px w-5 bg-white/15" />
             </div>
             <ul class="space-y-0.5 px-2">
@@ -203,7 +203,7 @@
                 type="button"
                 class="flex w-full items-center gap-2.5 rounded-xl p-2 text-slate-400 transition-colors hover:bg-white/8 hover:text-white"
                 :class="collapsed ? 'justify-center' : ''"
-                :title="collapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+                :title="collapsed ? tc('Expand sidebar') : tc('Collapse sidebar')"
                 @click="toggleCollapsed"
             >
                 <component :is="icon(collapsed ? 'PanelLeftOpen' : 'PanelLeftClose')" class="h-4.5 w-4.5 shrink-0" />
@@ -213,7 +213,7 @@
                     leave-active-class="transition duration-100 ease-in"
                     leave-to-class="opacity-0"
                 >
-                    <span v-if="!collapsed" class="text-[13px] font-medium">Collapse</span>
+                    <span v-if="!collapsed" class="text-[13px] font-medium">{{ tc('Collapse') }}</span>
                 </Transition>
             </button>
         </div>
@@ -235,7 +235,7 @@
                 >
                     <div v-if="!collapsed" class="min-w-0 flex-1">
                         <p class="truncate text-[13px] font-semibold text-white">
-                            {{ auth.displayName || 'Signed in' }}
+                            {{ auth.displayName || tc('Signed in') }}
                         </p>
                         <p class="truncate text-[11px] text-slate-400">{{ auth.user?.email }}</p>
                     </div>
@@ -273,6 +273,16 @@ const collapsed = computed(() => props.forceExpanded ? false : sidebarCollapsed.
 
 const { unread } = storeToRefs(notifications);
 
+/*
+| The menu labels live in utils/constants.js in English ('Occupancy',
+| 'Announcements'). They are translated here, once, on the way to the
+| template - six `{{ item.label }}` spots would otherwise each need the
+| lookup, and the badges compare against the English label before this runs.
+*/
+const { tc } = useLocale();
+
+const named = (items) => items.map((item) => ({ ...item, label: tc(item.label) }));
+
 /** The role decides the menu. */
 const allItems = computed(() => MENUS[auth.role] || MENUS[ROLES.STUDENT]);
 
@@ -299,18 +309,20 @@ function filterItems(routes) {
     return allItems.value.filter((item) => routes.includes(item.to));
 }
 
-const mainItems = computed(() => filterItems(MAIN_ROUTES));
-const managementItems = computed(() => filterItems(MANAGEMENT_ROUTES));
+const mainItems = computed(() => named(filterItems(MAIN_ROUTES)));
+const managementItems = computed(() => named(filterItems(MANAGEMENT_ROUTES)));
 const communicationItems = computed(() => {
     // Any items not in main or management go here (covers settings + future items)
     const known = [...MAIN_ROUTES, ...MANAGEMENT_ROUTES];
-    return allItems.value.filter((item) => !known.includes(item.to));
+    return named(allItems.value.filter((item) => !known.includes(item.to)));
 });
 
 /** The bell carries its number. */
 const accountItems = computed(() =>
-    ACCOUNT_MENU.map((item) =>
-        item.label === 'Notifications' ? { ...item, badge: unread.value } : item,
+    named(
+        ACCOUNT_MENU.map((item) =>
+            item.label === 'Notifications' ? { ...item, badge: unread.value } : item,
+        ),
     ),
 );
 
