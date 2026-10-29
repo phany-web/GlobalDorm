@@ -42,6 +42,27 @@ check(
     '92dvh, not 92vh: the phone browser bar is not part of the screen',
 );
 
+// 2b. A payment is a job, not a question: three steps, a KHQR code and a whole
+// receipt. On a phone it takes the screen instead of 92% of it, and hands the
+// 8% of backdrop back to the content; from `sm` up it is the capped card the
+// other dialogs are. The opt-in matters as much as the class - a full-screen
+// "Delete this?" would be heavier than the question.
+const panelClass = (/class="([^"]*card card-sheen[^"]*)"/.exec(modal) || [, ''])[1];
+
+check(
+    'a paying sheet can take the whole screen on a phone, and only there',
+    /fullOnPhone \? fullPanel : sheetPanel/.test(modal) &&
+        /const fullPanel = 'h-\[100dvh\] max-h-none rounded-none sm:h-auto'/.test(modal) &&
+        /const sheetPanel = 'max-h-\[92dvh\] rounded-t-\[28px\]'/.test(modal) &&
+        /sm:max-h-\[92dvh\] sm:rounded-\[28px\]/.test(panelClass),
+    'h-[100dvh] below sm, the 92dvh card from sm up',
+);
+check(
+    'and the payment sheet is the one that asks for it',
+    /size="lg" full-on-phone/.test(sheet),
+    'PaySheet opts in; every other dialog keeps the sheet',
+);
+
 // 3. A bare `padding-bottom: env(safe-area-inset-bottom)` is 0 on a phone with no
 // home bar, so a helper built on it silently cancelled the padding beside it - the
 // footer states its own max() instead.
@@ -149,6 +170,37 @@ check(
     'the four receipt actions sit two-up on a phone',
     /class="grid grid-cols-2 gap-2 pt-2 sm:flex/.test(sheet),
     'grid-cols-2, one row from sm up',
+);
+
+// 7b. The slip itself. A phone gives the paper 256px (320 less the sheet's 32
+// and the paper's own 32), and the four columns used to pin 56 + 64 + 64 = 184
+// of them, leaving the item name 72 - the one column that has to say what was
+// paid for. Below sm the two middle columns step aside.
+const tableHead = (/<div class="flex items-center justify-between border-b border-slate-200[\s\S]*?<\/div>/.exec(sheet) || [''])[0];
+
+check(
+    'the receipt gives the item name the width a phone has',
+    /min-w-0 flex-1">Item Description/.test(tableHead) &&
+        /hidden w-12 text-center sm:block">Qty/.test(tableHead) &&
+        /hidden w-16 text-right sm:block">Price/.test(tableHead) &&
+        /w-16 shrink-0 text-right">Total/.test(tableHead),
+    'Qty and Price return at 640px; the name keeps flex-1 and the total 64px',
+);
+
+// 7c. The six rows above the table (receipt no, invoice, date, resident, room,
+// period) are label-and-value pairs. A long Khmer name or a period such as
+// "September 2026" must truncate the value, not widen the paper.
+const metaRows = [
+    ...(/<!-- POS Transaction Meta[\s\S]*?<!-- Dashed Cut Line/.exec(sheet) || [''])[0].matchAll(
+        /<div class="flex items-center justify-between">([\s\S]*?)<\/div>/g,
+    ),
+];
+const looseRows = metaRows.filter(({ 1: inner }) => !/min-w-0 truncate text-right/.test(inner) || !/shrink-0/.test(inner));
+
+check(
+    'a long name truncates its value instead of stretching the slip',
+    metaRows.length >= 6 && looseRows.length === 0,
+    looseRows.length ? `${looseRows.length} of ${metaRows.length} rows can grow` : `${metaRows.length} rows`,
 );
 
 // 8. Nothing in these two files may be sized in vh, or the browser bar is back.

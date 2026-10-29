@@ -1,6 +1,6 @@
 <template>
 
-    <AppModal :open="open" :title="heading" :subtitle="period" size="lg" @close="close">
+    <AppModal :open="open" :title="heading" :subtitle="period" size="lg" full-on-phone @close="close">
 
         <!-- Step Rail Indicator (Steps 1 to 3) -->
 
@@ -765,9 +765,11 @@
 
                         </p>
 
-                        <div class="mt-2 inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 uppercase dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+                        <div class="mt-2 inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 uppercase dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
 
-                            <span>POS Terminal #01 · Cashier Receipt</span>
+                            <span>POS Terminal #01</span>
+
+                            <span class="hidden sm:inline">· Cashier Receipt</span>
 
                         </div>
 
@@ -777,11 +779,13 @@
 
                     <div class="my-4 flex items-center justify-center">
 
-                        <div class="inline-flex items-center gap-2 rounded-xl border-2 border-dashed border-emerald-500 bg-emerald-50/80 px-4 py-1.5 font-mono text-xs font-black tracking-widest text-emerald-700 uppercase shadow-xs dark:bg-emerald-500/10 dark:text-emerald-300">
+                        <div class="inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-xl border-2 border-dashed border-emerald-500 bg-emerald-50/80 px-4 py-1.5 font-mono text-xs font-black tracking-widest text-emerald-700 uppercase shadow-xs dark:bg-emerald-500/10 dark:text-emerald-300">
 
-                            <Check class="h-4 w-4 stroke-[3]" />
+                            <Check class="h-4 w-4 shrink-0 stroke-[3]" />
 
-                            <span>PAID IN FULL · បង់រួចរាល់</span>
+                            <span>PAID IN FULL</span>
+
+                            <span class="tracking-normal">· បង់រួចរាល់</span>
 
                         </div>
 
@@ -797,49 +801,49 @@
 
                         <div class="flex items-center justify-between">
 
-                            <span class="text-slate-400 uppercase">Receipt No:</span>
+                            <span class="shrink-0 text-slate-400 uppercase">Receipt No:</span>
 
-                            <span class="font-bold text-slate-900 dark:text-white">{{ receipt?.payment_number || 'PAY-CONFIRMED' }}</span>
-
-                        </div>
-
-                        <div class="flex items-center justify-between">
-
-                            <span class="text-slate-400 uppercase">Invoice No:</span>
-
-                            <span class="font-semibold text-slate-700 dark:text-slate-300">{{ receiptBill?.bill_number || bill?.bill_number || '—' }}</span>
+                            <span class="min-w-0 truncate text-right font-bold text-slate-900 dark:text-white">{{ receipt?.payment_number || 'PAY-CONFIRMED' }}</span>
 
                         </div>
 
                         <div class="flex items-center justify-between">
 
-                            <span class="text-slate-400 uppercase">Date / Time:</span>
+                            <span class="shrink-0 text-slate-400 uppercase">Invoice No:</span>
 
-                            <span class="text-slate-700 dark:text-slate-300">{{ formatDateTime(receipt?.paid_at || new Date()) }}</span>
-
-                        </div>
-
-                        <div class="flex items-center justify-between">
-
-                            <span class="text-slate-400 uppercase">Resident:</span>
-
-                            <span class="font-bold text-slate-900 dark:text-white">{{ receiptStudent }}</span>
+                            <span class="min-w-0 truncate text-right font-semibold text-slate-700 dark:text-slate-300">{{ receiptBill?.bill_number || bill?.bill_number || '—' }}</span>
 
                         </div>
 
                         <div class="flex items-center justify-between">
 
-                            <span class="text-slate-400 uppercase">Room & Bed:</span>
+                            <span class="shrink-0 text-slate-400 uppercase">Date / Time:</span>
 
-                            <span class="text-slate-700 dark:text-slate-300">{{ receiptRoomLabel }}</span>
+                            <span class="min-w-0 truncate text-right text-slate-700 dark:text-slate-300">{{ formatDateTime(receipt?.paid_at || new Date()) }}</span>
 
                         </div>
 
                         <div class="flex items-center justify-between">
 
-                            <span class="text-slate-400 uppercase">Billing Period:</span>
+                            <span class="shrink-0 text-slate-400 uppercase">Resident:</span>
 
-                            <span class="text-slate-700 dark:text-slate-300">{{ period || 'Monthly Rent' }}</span>
+                            <span class="min-w-0 truncate text-right font-bold text-slate-900 dark:text-white">{{ receiptStudent }}</span>
+
+                        </div>
+
+                        <div class="flex items-center justify-between">
+
+                            <span class="shrink-0 text-slate-400 uppercase">Room & Bed:</span>
+
+                            <span class="min-w-0 truncate text-right text-slate-700 dark:text-slate-300">{{ receiptRoomLabel }}</span>
+
+                        </div>
+
+                        <div class="flex items-center justify-between">
+
+                            <span class="shrink-0 text-slate-400 uppercase">Billing Period:</span>
+
+                            <span class="min-w-0 truncate text-right text-slate-700 dark:text-slate-300">{{ period || 'Monthly Rent' }}</span>
 
                         </div>
 
@@ -849,7 +853,13 @@
 
                     <div class="border-b-2 border-dashed border-slate-200 dark:border-white/10" />
 
-                    <!-- Itemized POS Table -->
+                    <!-- Itemized POS Table. A phone slip is 256px wide inside
+                         its card (320 less the sheet's 32 and the paper's 32),
+                         and the old 56 + 64 + 64px of Qty/Price/Total left the
+                         item name 72 of them - so below sm the two middle
+                         columns step aside and the name keeps the width, the
+                         way a narrow thermal receipt prints it. The full four
+                         columns are back from sm up. -->
 
                     <div class="my-3">
 
@@ -857,13 +867,13 @@
 
                         <div class="flex items-center justify-between border-b border-slate-200 pb-1.5 font-mono text-[10px] font-black tracking-wider text-slate-400 uppercase dark:border-white/10">
 
-                            <span class="w-1/2">Item Description</span>
+                            <span class="min-w-0 flex-1">Item Description</span>
 
-                            <span class="w-14 text-center">Qty</span>
+                            <span class="hidden w-12 text-center sm:block">Qty</span>
 
-                            <span class="w-16 text-right">Price</span>
+                            <span class="hidden w-16 text-right sm:block">Price</span>
 
-                            <span class="w-16 text-right">Total</span>
+                            <span class="w-16 shrink-0 text-right">Total</span>
 
                         </div>
 
@@ -881,7 +891,7 @@
 
                             >
 
-                                <div class="w-1/2 pr-2">
+                                <div class="min-w-0 flex-1 pr-2">
 
                                     <p class="font-bold text-slate-900 dark:text-white truncate">{{ item.label }}</p>
 
@@ -893,15 +903,15 @@
 
                                 </div>
 
-                                <span class="w-14 text-center text-slate-500">1</span>
+                                <span class="hidden w-12 text-center text-slate-500 sm:block">1</span>
 
-                                <span class="w-16 text-right text-slate-500 tabular-nums">
+                                <span class="hidden w-16 text-right text-slate-500 tabular-nums sm:block">
 
                                     {{ money(item.amount || item.net) }}
 
                                 </span>
 
-                                <span class="w-16 text-right font-bold text-slate-900 tabular-nums dark:text-white">
+                                <span class="w-16 shrink-0 text-right font-bold text-slate-900 tabular-nums dark:text-white">
 
                                     {{ money(item.net) }}
 
@@ -949,17 +959,17 @@
 
                     <!-- High Contrast Total Paid Box -->
 
-                    <div class="my-3 rounded-2xl bg-slate-900 p-4 text-white shadow-md dark:bg-white dark:text-slate-950">
+                    <div class="my-3 rounded-2xl bg-slate-900 p-3.5 text-white shadow-md sm:p-4 dark:bg-white dark:text-slate-950">
 
-                        <div class="flex items-baseline justify-between">
+                        <div class="flex items-baseline justify-between gap-2">
 
-                            <span class="text-xs font-black tracking-wider uppercase opacity-85">
+                            <span class="text-xs font-black tracking-wide uppercase opacity-85 sm:tracking-wider">
 
                                 Total Settled (USD)
 
                             </span>
 
-                            <span class="text-2xl font-black tabular-nums tracking-tight">
+                            <span class="shrink-0 text-xl font-black tabular-nums tracking-tight sm:text-2xl">
 
                                 {{ money(receiptTotalSettled) }}
 
@@ -967,11 +977,11 @@
 
                         </div>
 
-                        <div class="mt-1 flex items-center justify-between border-t border-white/20 pt-1.5 text-xs dark:border-black/10">
+                        <div class="mt-1 flex items-center justify-between gap-2 border-t border-white/20 pt-1.5 text-xs dark:border-black/10">
 
                             <span class="text-[11px] opacity-75">KHR Equivalent (@ {{ number(khrRate) }}៛)</span>
 
-                            <span class="font-bold tabular-nums text-emerald-400 dark:text-emerald-700">
+                            <span class="shrink-0 font-bold tabular-nums text-emerald-400 dark:text-emerald-700">
 
                                 {{ money(receiptTotalSettled * khrRate, 'KHR') }}
 
@@ -987,9 +997,9 @@
 
                         <div class="flex items-center justify-between">
 
-                            <span class="uppercase">Payment Channel:</span>
+                            <span class="shrink-0 uppercase">Payment Channel:</span>
 
-                            <span class="inline-flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
+                            <span class="inline-flex min-w-0 items-center gap-1.5 font-bold text-slate-900 dark:text-white">
 
                                 <span v-if="method === 'aba'" class="rounded bg-[#E12328] px-1 text-[9px] font-black text-white">KH</span>
 
@@ -1001,9 +1011,9 @@
 
                         <div v-if="receipt?.reference_number" class="flex items-center justify-between">
 
-                            <span class="uppercase">Txn Reference:</span>
+                            <span class="shrink-0 uppercase">Txn Reference:</span>
 
-                            <span class="max-w-[200px] font-mono text-[10px] text-slate-700 truncate dark:text-slate-300">
+                            <span class="min-w-0 font-mono text-[10px] text-slate-700 truncate dark:text-slate-300">
 
                                 {{ receipt.reference_number }}
 
@@ -1158,7 +1168,9 @@
             <!-- Receipt Actions -->
 
             <!-- Two up on a phone - four buttons in a wrapping row turn into a
-                 ragged staircase at 360px - one row from sm up. -->
+                 ragged staircase at 360px - one row from sm up. Two-up leaves
+                 a button 140px, so "Print Slip (80mm)" loses its width below
+                 sm rather than wrapping to a second line. -->
             <div class="grid grid-cols-2 gap-2 pt-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center">
 
                 <button
@@ -1205,7 +1217,7 @@
 
                     <Printer class="h-4 w-4" />
 
-                    <span>Print Slip (80mm)</span>
+                    <span>Print Slip<span class="hidden sm:inline"> (80mm)</span></span>
 
                 </button>
 
@@ -1213,7 +1225,7 @@
 
                     <Copy class="h-4 w-4" />
 
-                    <span>Copy Receipt #</span>
+                    <span>Copy Receipt<span class="hidden sm:inline"> #</span></span>
 
                 </button>
 

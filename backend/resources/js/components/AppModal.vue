@@ -20,8 +20,8 @@
                 >
                     <div
                         v-if="open"
-                        class="card card-sheen relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] border border-slate-200/80 bg-white/95 shadow-2xl backdrop-blur-2xl sm:rounded-[28px] dark:border-white/10 dark:bg-slate-900/95"
-                        :class="widths[size]"
+                        class="card card-sheen relative flex w-full flex-col overflow-hidden border border-slate-200/80 bg-white/95 shadow-2xl backdrop-blur-2xl sm:max-h-[92dvh] sm:rounded-[28px] dark:border-white/10 dark:bg-slate-900/95"
+                        :class="[widths[size], fullOnPhone ? fullPanel : sheetPanel]"
                     >
                         <!-- Grabber: the phone-only handle. Tapping it dismisses the
                              sheet - nothing here drags, so it promises only what it
@@ -69,12 +69,20 @@ import { X } from '@lucide/vue';
 | One dialog for the whole app: bottom sheet on a phone, centred box on a
 | desktop, Escape and the backdrop close it, and the page behind cannot scroll
 | while it is open.
+|
+| `full-on-phone` is for the screens that are a job rather than a question - the
+| three-step payment sheet, with a KHQR code and a whole receipt inside it. On a
+| phone those get the entire screen (100dvh, no rounded corners, no 8% of
+| backdrop lost to nothing); from `sm` up they are the same capped card as
+| everything else. A one-line confirm keeps the sheet, because a full-screen
+| takeover for "Delete this?" is heavier than the question.
 */
 const props = defineProps({
     open: { type: Boolean, default: true },
     title: { type: String, default: '' },
     subtitle: { type: String, default: '' },
     size: { type: String, default: 'md' },
+    fullOnPhone: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['close']);
@@ -85,6 +93,13 @@ const widths = {
     lg: 'sm:max-w-3xl',
     xl: 'sm:max-w-5xl',
 };
+
+/* 92dvh: the phone browser bar is not part of the screen, so a sheet sized in
+   the whole height puts its last row behind it. */
+const sheetPanel = 'max-h-[92dvh] rounded-t-[28px]';
+
+/* The whole screen on a phone, and back to a capped card beside a desktop. */
+const fullPanel = 'h-[100dvh] max-h-none rounded-none sm:h-auto';
 
 function onKeydown(event) {
     if (event.key === 'Escape') emit('close');
