@@ -92,15 +92,20 @@ class AuthController extends Controller
             'date_of_birth' => 'required|date|before:today|after:1900-01-01',
 
             /*
-            | The studies and the workplace. All optional: a student may not know
-            | their faculty yet on the day they register, and the office can add
-            | it later - `profile_completion` keeps asking until it is there.
+            | The studies and the workplace. Somebody who studies is asked
+            | where, what and in which year, and the three are required exactly
+            | then: the office files students by university and by year, and
+            | cannot place a blank one. Somebody who only works is asked for
+            | none of them, and the workplace and the position stay optional -
+            | a student may be between jobs on the day they register. The
+            | faculty is not part of the application any more; the office adds
+            | it from the profile page.
             */
             'study_type' => 'nullable|in:study,work,work_study',
-            'university' => 'nullable|string|max:255',
+            'university' => 'required_if:study_type,study,work_study|nullable|string|max:255',
             'faculty' => 'nullable|string|max:255',
-            'major' => 'nullable|string|max:255',
-            'year_of_study' => 'nullable|string|max:50',
+            'major' => 'required_if:study_type,study,work_study|nullable|string|max:255',
+            'year_of_study' => 'required_if:study_type,study,work_study|nullable|string|max:50',
             'workplace' => 'nullable|string|max:255',
             'position' => 'nullable|string|max:255',
 

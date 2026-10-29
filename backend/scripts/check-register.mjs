@@ -12,7 +12,10 @@
  *
  * The form comes in three steps: the account, the studies and what the student
  * keeps at the dorm, then the identity card, the Facebook account and the
- * password. Anything left blank is still asked for afterwards, so this also
+ * password. The second step follows one answer - study, work, or both - and
+ * asks for the university, the major and the year only of somebody who
+ * studies, leaving the workplace and the position optional for anybody who
+ * works. Whatever is left blank is still asked for afterwards, so this also
  * checks that the profile and the dashboard say so.
  *
  * So this runs the real module - not a copy - and reads the pages as text:
@@ -49,12 +52,16 @@ const {
     IDENTITY_CARD_SIDES,
     registrationFieldErrors,
     registrationFormData,
+    studiesAt,
+    STUDY_FIELDS,
     STUDY_TYPES,
     STUDY_YEARS,
     validateRegistration,
     VEHICLE_PHOTOS,
     VEHICLE_TYPES,
     wantsVehicle,
+    WORK_FIELDS,
+    worksAt,
 } = await import(new URL('../resources/js/utils/registration.js', import.meta.url));
 
 /* ------------------------------------------------------------------ fixtures */
@@ -67,6 +74,10 @@ function validApplication(overrides = {}) {
         email: 'dara@example.com',
         phone: '012 345 678',
         date_of_birth: '2005-03-14',
+        // The three a student who studies is asked for, answered.
+        university: 'RUPP',
+        major: 'Information Technology',
+        year_of_study: 'Year 2',
         password: 'secret123',
         password_confirmation: 'secret123',
         emergency_contact_name: 'Sok Chanthou',
@@ -76,6 +87,9 @@ function validApplication(overrides = {}) {
         ...overrides,
     };
 }
+
+/** The three a student who studies is asked for, left blank. */
+const blankStudies = () => ({ university: '', major: '', year_of_study: '' });
 
 /** A photo, as a file input would hand it over. */
 function photo(name) {
@@ -151,7 +165,6 @@ check(
     [
         'study_type',
         'university',
-        'faculty',
         'major',
         'year_of_study',
         'workplace',
@@ -163,6 +176,11 @@ check(
         'emergency_contact_phone',
     ].every((field) => field in emptyRegistration()),
     `${Object.keys(emptyRegistration()).length} fields`,
+);
+
+check(
+    'the faculty is no longer asked for on the register',
+    !('faculty' in emptyRegistration()) && !registrationFormData(validApplication(), {}).has('faculty'),
 );
 
 check("the register number stays the API's to give", !('student_id' in emptyRegistration()));
@@ -240,10 +258,66 @@ check(
     'a bicycle still needs both photographs',
     VEHICLE_PHOTOS.every((slot) => slot.key in validateRegistration(bicycle(), twoSides())),
 );
+/* ------------------------------------- what the student said they do */
+
+/*
+| The form asks one question first - study, work, or both - and the sections
+| that follow are read off the answer. These checks hold the three answers
+| apart: somebody who works alone is never asked where they study, and somebody
+| who studies is asked for all three of the university, the major and the year.
+*/
 check(
-    'the studies and the workplace are still optional',
-    ['university', 'faculty', 'major', 'year_of_study', 'workplace', 'position'].every(
-        (field) => !(field in validateRegistration(validApplication(), twoSides())),
+    'studiesAt() is study or both, and nothing else',
+    studiesAt({ study_type: 'study' }) &&
+        studiesAt({ study_type: 'work_study' }) &&
+        !studiesAt({ study_type: 'work' }),
+);
+check(
+    'worksAt() is work or both, and nothing else',
+    worksAt({ study_type: 'work' }) &&
+        worksAt({ study_type: 'work_study' }) &&
+        !worksAt({ study_type: 'study' }),
+);
+
+const workingOnly = validApplication({ study_type: 'work' });
+const workingOnlyErrors = validateRegistration(workingOnly, twoSides());
+
+check(
+    'a student who only works is asked for no university, major or year',
+    STUDY_FIELDS.every((field) => !(field in workingOnlyErrors)),
+    fieldsOf(workingOnlyErrors).join(', ') || 'no errors',
+);
+check(
+    'study only has to name all three',
+    STUDY_FIELDS.every(
+        (field) => field in validateRegistration(validApplication({ study_type: 'study', ...blankStudies() }), twoSides()),
+    ),
+    fieldsOf(validateRegistration(validApplication({ study_type: 'study', ...blankStudies() }), twoSides())).join(', '),
+);
+check(
+    'study and work has to name all three as well',
+    STUDY_FIELDS.every(
+        (field) =>
+            field in validateRegistration(validApplication({ study_type: 'work_study', ...blankStudies() }), twoSides()),
+    ),
+);
+check(
+    'one blank among the three is still refused',
+    STUDY_FIELDS.every(
+        (field) => field in validateRegistration(validApplication({ [field]: '   ' }), twoSides()),
+    ),
+);
+check(
+    'the three answered are accepted',
+    Object.keys(validateRegistration(validApplication(), twoSides())).length === 0,
+    fieldsOf(validateRegistration(validApplication(), twoSides())).join(', ') || 'no errors',
+);
+check(
+    'the workplace and the position are optional for anybody who works',
+    ['work', 'work_study'].every((studyType) =>
+        WORK_FIELDS.every(
+            (field) => !(field in validateRegistration(validApplication({ study_type: studyType }), twoSides())),
+        ),
     ),
 );
 check(
@@ -319,8 +393,40 @@ check(
     ['vehicle_plate', 'vehicle_model', 'vehicle_photo_1', 'vehicle_photo_2'].every((key) => !payload.has(key)),
 );
 check(
-    'the studies travel, answered or not',
-    payload.has('study_type') && payload.has('university') && payload.has('year_of_study'),
+    'the studies travel with the application',
+    payload.has('study_type') &&
+        payload.has('university') &&
+        payload.has('major') &&
+        payload.has('year_of_study'),
+);
+check(
+    'a student who only works sends no university, major or year',
+    STUDY_FIELDS.every(
+        (field) => !registrationFormData(validApplication({ study_type: 'work' }), twoSides()).has(field),
+    ),
+);
+check(
+    'a student who only studies sends no workplace and no position',
+    WORK_FIELDS.every(
+        (field) => !registrationFormData(validApplication({ study_type: 'study' }), twoSides()).has(field),
+    ),
+);
+check(
+    'study and work sends both halves of the record',
+    [...STUDY_FIELDS, ...WORK_FIELDS].every((field) =>
+        registrationFormData(
+            validApplication({ study_type: 'work_study', workplace: 'ABC Construction', position: 'Intern' }),
+            twoSides(),
+        ).has(field),
+    ),
+);
+check(
+    'the answer to "what you do" always travels, whatever it is',
+    ['study', 'work', 'work_study'].every(
+        (studyType) =>
+            registrationFormData(validApplication({ study_type: studyType }), twoSides()).get('study_type') ===
+            studyType,
+    ),
 );
 check(
     'the emergency contact travels',
@@ -398,7 +504,6 @@ check('signing in is one link away', page.includes('to="/login"'));
     'facebook',
     'study_type',
     'university',
-    'faculty',
     'major',
     'year_of_study',
     'workplace',
@@ -410,8 +515,11 @@ check('signing in is one link away', page.includes('to="/login"'));
     'emergency_contact_phone',
 ].forEach((field) => check(`the form asks for ${field}`, page.includes(`form.${field}`)));
 
-/* The five the office cannot work without are drawn without "(optional)"; the
-   studies keep theirs, because a student may not know their faculty yet. The
+check('the form asks for no faculty', !page.includes('faculty') && !page.includes('field-faculty'));
+
+/* The five the office cannot work without are drawn without "(optional)", and
+   so are the three a student who studies is asked for. The workplace and the
+   position keep their mark: nobody has to have a job to live in the dorm. The
    closing tag is written as `</label\n>`, so the pattern allows the space. */
 const labelFor = (field) => {
     const found = page.match(new RegExp(`<label[^>]*for="reg-${field}"[\\s\\S]*?</label\\s*>`));
@@ -428,12 +536,29 @@ const labelFor = (field) => {
         ),
 );
 
-/* The studies were not part of the change: a student may still not know their
-   faculty on the day they register. */
 check(
-    'the studies keep their optional mark',
-    labelFor('university').includes('(optional)'),
-    labelFor('university') || 'no label found',
+    'the studies are required, so their labels carry no optional mark',
+    STUDY_FIELDS.every((field) => Boolean(labelFor(field)) && !labelFor(field).includes('(optional)')),
+    STUDY_FIELDS.map((field) => labelFor(field) || 'no label found').join(' · '),
+);
+check(
+    'the workplace and the position keep their optional mark',
+    WORK_FIELDS.every((field) => labelFor(field).includes('(optional)')),
+    WORK_FIELDS.map((field) => labelFor(field) || 'no label found').join(' · '),
+);
+check(
+    'the studies are drawn only for a student who studies',
+    page.includes('v-if="studiesAt(form)"') && page.includes('v-if="worksAt(form)"'),
+);
+check(
+    'choosing what you do drops the errors of the questions that left',
+    page.includes('@click="chooseStudyType(option.key)"') &&
+        /function chooseStudyType\(type\)[\s\S]{0,600}STUDY_FIELDS[\s\S]{0,200}WORK_FIELDS/.test(page),
+);
+check(
+    'the year of study is picked from the app list, not the system one',
+    page.includes('<AppSelect') && !/<select[\s>]/.test(page),
+    /<select[\s>]/.test(page) ? 'a native select is left on the page' : 'no native select',
 );
 
 check(
@@ -534,6 +659,18 @@ check(
         controller.includes("'vehicle_plate' => 'required_if:vehicle_type,motorcycle") &&
         controller.includes("'vehicle_photo_1' => 'required_unless:vehicle_type,none"),
 );
+check(
+    'the API insists on the studies exactly when the student studies',
+    STUDY_FIELDS.every((field) =>
+        controller.includes(`'${field}' => 'required_if:study_type,study,work_study`),
+    ),
+    STUDY_FIELDS.map((field) => `'${field}'`).join(', '),
+);
+check(
+    'the API leaves the workplace and the position optional',
+    WORK_FIELDS.every((field) => controller.includes(`'${field}' => 'nullable|string|max:255'`)),
+);
+
 check(
     'the studies, the vehicle and the contact reach the student row',
     controller.includes("'university' => $request->university") &&

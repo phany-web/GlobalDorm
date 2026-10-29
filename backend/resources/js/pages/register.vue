@@ -11,9 +11,10 @@
 |
 | The phone, the date of birth, the person to call with their phone and the
 | Facebook account are required - the office cannot run the dorm without them.
-| The studies and the workplace may be left blank: they are still asked for
-| later, because the profile page and the dashboard both read
-| `profile_completion` (see App\Models\Student).
+| So are the university, the major and the year, but only for a student who
+| says they study: somebody who only works is asked where and what they do
+| instead, and may leave both blank. The two sections follow that answer, and
+| utils/registration.js decides what each answer costs.
 |
 | The rules live in utils/registration.js, so the page is markup and one
 | submit. Photos travel as multipart, which is why the payload is FormData and
@@ -291,7 +292,7 @@
 
                         <div id="field-gender">
                             <label class="label" for="reg-gender">Gender</label>
-                            <select
+                            <AppSelect
                                 id="reg-gender"
                                 v-model="form.gender"
                                 class="input"
@@ -299,7 +300,7 @@
                             >
                                 <option value="male">Male</option>
                                 <option value="female">Female</option>
-                            </select>
+                            </AppSelect>
                             <p
                                 v-if="errors.gender"
                                 class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
@@ -367,7 +368,7 @@
                                         : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 dark:border-white/10 dark:bg-white/5 dark:text-slate-400'
                                 "
                                 :disabled="busy"
-                                @click="form.study_type = option.key"
+                                @click="chooseStudyType(option.key)"
                             >
                                 {{ option.label }}
                             </button>
@@ -380,14 +381,18 @@
                         </p>
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <!--
+                      | What is asked here follows what the student said they do.
+                      | Somebody who studies is asked where, what and which year,
+                      | and all three are required - the office files students by
+                      | university and by year. Somebody who only works is not
+                      | asked any of them (see studiesAt() in
+                      | utils/registration.js, which the rules and the payload
+                      | read too).
+                    -->
+                    <div v-if="studiesAt(form)" class="grid gap-4 sm:grid-cols-2">
                         <div id="field-university">
-                            <label class="label" for="reg-university">
-                                University
-                                <span class="font-normal text-slate-400"
-                                    >(optional)</span
-                                >
-                            </label>
+                            <label class="label" for="reg-university">University</label>
                             <input
                                 id="reg-university"
                                 v-model="form.university"
@@ -404,36 +409,8 @@
                             </p>
                         </div>
 
-                        <div id="field-faculty">
-                            <label class="label" for="reg-faculty">
-                                Faculty
-                                <span class="font-normal text-slate-400"
-                                    >(optional)</span
-                                >
-                            </label>
-                            <input
-                                id="reg-faculty"
-                                v-model="form.faculty"
-                                class="input"
-                                type="text"
-                                placeholder="Faculty of Engineering"
-                                :disabled="busy"
-                            />
-                            <p
-                                v-if="errors.faculty"
-                                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
-                            >
-                                {{ errors.faculty }}
-                            </p>
-                        </div>
-
                         <div id="field-major">
-                            <label class="label" for="reg-major">
-                                Major
-                                <span class="font-normal text-slate-400"
-                                    >(optional)</span
-                                >
-                            </label>
+                            <label class="label" for="reg-major">Major</label>
                             <input
                                 id="reg-major"
                                 v-model="form.major"
@@ -451,19 +428,14 @@
                         </div>
 
                         <div id="field-year_of_study">
-                            <label class="label" for="reg-year_of_study">
-                                Year of study
-                                <span class="font-normal text-slate-400"
-                                    >(optional)</span
-                                >
-                            </label>
-                            <select
+                            <label class="label" for="reg-year_of_study">Year of study</label>
+                            <AppSelect
                                 id="reg-year_of_study"
                                 v-model="form.year_of_study"
                                 class="input"
                                 :disabled="busy"
                             >
-                                <option value="">Not sure yet</option>
+                                <option value="">Choose a year</option>
                                 <option
                                     v-for="year in STUDY_YEARS"
                                     :key="year"
@@ -471,7 +443,7 @@
                                 >
                                     {{ year }}
                                 </option>
-                            </select>
+                            </AppSelect>
                             <p
                                 v-if="errors.year_of_study"
                                 class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
@@ -480,7 +452,13 @@
                             </p>
                         </div>
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
+
+                    <!--
+                      | Somebody who works is asked where and what they do, and
+                      | neither is required: a student may be between jobs on the
+                      | day they register. Nobody who only studies is asked.
+                    -->
+                    <div v-if="worksAt(form)" class="grid gap-4 sm:grid-cols-2">
                         <div id="field-workplace">
                             <label class="label" for="reg-workplace">
                                 Workplace
@@ -1051,12 +1029,16 @@ import {
     IDENTITY_CARD_SIDES,
     registrationFieldErrors,
     registrationFormData,
+    studiesAt,
+    STUDY_FIELDS,
     STUDY_TYPES,
     STUDY_YEARS,
     validateRegistration,
     VEHICLE_PHOTOS,
     VEHICLE_TYPES,
     wantsVehicle,
+    WORK_FIELDS,
+    worksAt,
 } from "~/utils/registration";
 
 /*
@@ -1141,7 +1123,6 @@ const steps = [
         fields: [
             "study_type",
             "university",
-            "faculty",
             "major",
             "year_of_study",
             "workplace",
@@ -1259,6 +1240,27 @@ function clearFile(key) {
 }
 
 /**
+ * Pick study / work / both.
+ *
+ * The questions that follow depend on the answer, so the complaints about a
+ * question that is no longer on screen leave with it: switching to "Work only"
+ * must not leave a red university field behind an error nobody can see any
+ * more. The answers themselves are kept - they are still there if the student
+ * switches back - and registrationFormData() leaves the hidden ones out of the
+ * payload.
+ */
+function chooseStudyType(type) {
+    form.study_type = type;
+
+    const next = { ...errors.value };
+
+    if (!studiesAt(form)) STUDY_FIELDS.forEach((field) => delete next[field]);
+    if (!worksAt(form)) WORK_FIELDS.forEach((field) => delete next[field]);
+
+    errors.value = next;
+}
+
+/**
  * Pick none / motorcycle / bicycle.
  *
  * Choosing "none" drops the plate, the model and the two photographs with it:
@@ -1297,7 +1299,9 @@ function focusField(field) {
     if (!host) return;
 
     host.scrollIntoView({ behavior: "smooth", block: "center" });
-    host.querySelector("input, select, textarea")?.focus({
+
+    // A pill group and the app's own option list are buttons, not inputs.
+    host.querySelector("input, select, textarea, button")?.focus({
         preventScroll: true,
     });
 }
