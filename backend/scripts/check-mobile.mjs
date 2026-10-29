@@ -380,6 +380,70 @@ check(
     'px-4 on a phone, px-5 from sm up',
 );
 
+// 10. The super admin console put six tab pills in a flex row that could not
+// wrap and would not scroll: at 320px the row was wider than the card holding
+// it, so "Firewall & Defense" sat outside the card and the page itself scrolled
+// sideways under the thumb. On a phone the strip now scrolls inside itself and
+// the pill that was tapped is scrolled back into view.
+const consolePage = read('resources/js/pages/dashboard/system/index.vue');
+
+check(
+    'the console tabs scroll sideways on a phone instead of spilling out of the card',
+    /overflow-x-auto/.test(consolePage) && /sm:overflow-visible/.test(consolePage) && /scrollbar-hide/.test(consolePage),
+    'overflow-x-auto below sm, wrapping from sm up, no bar in the way',
+);
+check(
+    'and every pill keeps its label on one line',
+    (consolePage.match(/whitespace-nowrap/g) || []).length >= 6 && (consolePage.match(/shrink-0/g) || []).length >= 6,
+    'no "Function & Route / Kill-Switch" staircase',
+);
+check(
+    'the pill that was tapped is scrolled into view',
+    /const strip = tabStrip\.value/.test(consolePage) &&
+        /strip\?\.querySelector\(`\[data-tab=/.test(consolePage) &&
+        /strip\.scrollTo\(\{\s*left/.test(consolePage),
+    'the strip moves, the page behind it does not',
+);
+
+// 10b. A native <select> popup is drawn by the operating system: over a dark
+// page it opens as a white sheet - which is the screenshot in the issue. The
+// pages in it now draw their own list.
+const select = read('resources/js/components/AppSelect.vue');
+
+check(
+    'the option list is drawn by the app, not the operating system',
+    /role="listbox"/.test(select) && /<Teleport to="body">/.test(select),
+    'the OS popup ignored the dark theme entirely',
+);
+check(
+    'it opens above a dialog and scrolls inside itself',
+    /z-\[60\]/.test(select) && /overflow-y-auto/.test(select) && /maxHeight/.test(select),
+    'z-50 is the dialog; a long list scrolls in the panel, not off the screen',
+);
+check(
+    'every row is a 44px tap target with the chosen one ticked',
+    /min-h-11/.test(select) && /aria-selected/.test(select),
+    'a 38px row is a coin toss with a thumb',
+);
+check(
+    'and the two screens in the screenshots no longer render a native select',
+    !/<select\b/.test(read('resources/js/pages/dashboard/students/index.vue')) && !/<select\b/.test(consolePage),
+    'students (Add student) and the console both use AppSelect',
+);
+
+// 10c. Khmer / English: a switch that only exists on a desktop is a switch that
+// is gone on the phone, so it sits where the currency and the theme do.
+check(
+    'the language switch is in the top bar and in the user menu',
+    /<AppLocaleSwitch class="hidden md:inline-flex" \/>/.test(topbar) && /<AppLocaleSwitch \/>/.test(menu),
+    'EN / ខ្មែរ, beside the other two switches',
+);
+check(
+    'and a field is still 16px on a phone now that it is a button',
+    /button\.select,\s*button\.input\s*\{\s*font-size:\s*16px;/.test(css),
+    'AppSelect keeps the `.input`/`.select` look, so it keeps the field size too',
+);
+
 const failed = results.filter((entry) => !entry.ok);
 
 console.log(`\n${results.length - failed.length}/${results.length} passed`);

@@ -1,9 +1,9 @@
 <template>
     <div>
         <AppPageHeader
-            title="System & Users Console"
-            subtitle="Developer master controller: roles, credentials, database breakdown, and system operations."
-            eyebrow="Developer Super Admin"
+            :title="t('system.title')"
+            :subtitle="t('system.subtitle')"
+            :eyebrow="t('system.eyebrow')"
             :refresh="true"
             :busy="loading"
             @refresh="loadAll"
@@ -17,7 +17,7 @@
                     @click="downloadDatabaseBackup"
                 >
                     <Download class="h-4 w-4" :class="{ 'animate-pulse': backupBusy }" />
-                    {{ backupBusy ? 'Preparing…' : 'Save All Data' }}
+                    {{ backupBusy ? t('system.actions.saving') : t('system.actions.save') }}
                 </button>
                 <button
                     type="button"
@@ -26,7 +26,7 @@
                     @click="runClearCache('all')"
                 >
                     <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': cacheBusy }" />
-                    Clear Cache
+                    {{ t('system.actions.cache') }}
                 </button>
                 <button
                     type="button"
@@ -34,7 +34,7 @@
                     @click="showQuickRoleModal = true"
                 >
                     <Zap class="h-4 w-4 text-rose-600 dark:text-rose-400" />
-                    <span>Quick Role Billing</span>
+                    <span>{{ t('system.actions.billing') }}</span>
                 </button>
                 <button
                     type="button"
@@ -42,7 +42,7 @@
                     @click="openCreateModal"
                 >
                     <UserPlus class="h-4 w-4" />
-                    New Account
+                    {{ t('system.actions.account') }}
                 </button>
             </template>
         </AppPageHeader>
@@ -54,82 +54,97 @@
                     <ShieldAlert class="h-5 w-5" />
                 </span>
                 <div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-sm font-bold text-slate-900 dark:text-white">Full System Access Active</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-sm font-bold text-slate-900 dark:text-white">{{ t('system.banner.title') }}</span>
                         <span class="badge badge-rose text-[10px] font-bold tracking-wider uppercase">super_admin</span>
                     </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                        You have unrestricted control across database records, user permissions, and cache memory.
+                        {{ t('system.banner.body') }}
                     </p>
                 </div>
             </div>
 
-            <!-- Tab Buttons -->
-            <div class="flex items-center rounded-xl bg-slate-100 p-1 dark:bg-white/5">
+            <!-- Tab Buttons: six pills carrying English and Khmer labels are
+                 wider than a 320px card, and this row used to be a plain flex
+                 row - so the last tabs sat outside the card and the page itself
+                 scrolled sideways under the thumb instead of the strip. On a
+                 phone the strip now takes a row of its own and scrolls inside
+                 itself; from sm up it is the same inline group as before, and
+                 it may use two lines rather than run off the edge. -->
+            <div
+                ref="tabStrip"
+                class="scrollbar-hide flex w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 sm:w-auto sm:flex-wrap sm:overflow-visible dark:bg-white/5"
+            >
                 <button
                     type="button"
-                    class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+                    data-tab="users"
+                    class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition"
                     :class="activeTab === 'users' ? 'bg-white text-slate-900 shadow-sm dark:bg-surface-dark dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
                     @click="openTab('users')"
                 >
                     <Users class="h-4 w-4" />
-                    Users & Roles
+                    {{ t('system.tabs.users') }}
                     <span v-if="counts.total" class="rounded-full bg-slate-200/80 px-1.5 py-0.2 text-[10px] dark:bg-white/10">
                         {{ counts.total }}
                     </span>
                 </button>
                 <button
                     type="button"
-                    class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+                    data-tab="system"
+                    class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition"
                     :class="activeTab === 'system' ? 'bg-white text-slate-900 shadow-sm dark:bg-surface-dark dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
                     @click="openTab('system')"
                 >
                     <Cpu class="h-4 w-4" />
-                    Diagnostics & Entities
+                    {{ t('system.tabs.system') }}
                 </button>
                 <button
                     type="button"
-                    class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+                    data-tab="cache"
+                    class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition"
                     :class="activeTab === 'cache' ? 'bg-white text-slate-900 shadow-sm dark:bg-surface-dark dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
                     @click="openTab('cache')"
                 >
                     <Terminal class="h-4 w-4" />
-                    Cache Terminal
+                    {{ t('system.tabs.cache') }}
                 </button>
                 <button
                     type="button"
-                    class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+                    data-tab="features"
+                    class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition"
                     :class="activeTab === 'features' ? 'bg-white text-slate-900 shadow-sm dark:bg-surface-dark dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
                     @click="openTab('features')"
                 >
                     <ToggleRight class="h-4 w-4" />
-                    Function & Route Kill-Switch
+                    {{ t('system.tabs.features') }}
                     <span v-if="featureCounts.disabled > 0" class="rounded-full bg-rose-500/20 text-rose-600 px-1.5 py-0.2 text-[10px] font-bold dark:text-rose-400">
-                        {{ featureCounts.disabled }} OFF
+                        {{ t('system.tabs.off', { count: featureCounts.disabled }) }}
                     </span>
                 </button>
                 <button
                     type="button"
-                    class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+                    data-tab="audit"
+                    class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition"
                     :class="activeTab === 'audit' ? 'bg-white text-slate-900 shadow-sm dark:bg-surface-dark dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
                     @click="openTab('audit')"
                 >
                     <ShieldAlert class="h-4 w-4 text-rose-500" />
-                    Audit & Attack Intelligence
+                    {{ t('system.tabs.audit') }}
                     <span v-if="auditStats.total_attacks > 0" class="rounded-full bg-rose-600 text-white px-1.5 py-0.2 text-[10px] font-bold animate-pulse">
-                        {{ auditStats.total_attacks }} THREATS
+                        {{ t('system.tabs.threats', { count: auditStats.total_attacks }) }}
                     </span>
                 </button>
                 <button
                     type="button"
-                    class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+                    data-tab="defense"
+                    class="flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition"
                     :class="activeTab === 'defense' ? 'bg-white text-slate-900 shadow-sm dark:bg-surface-dark dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
                     @click="openTab('defense')"
                 >
                     <ShieldCheck class="h-4 w-4 text-emerald-500" />
-                    Firewall & Defense
+                    {{ t('system.tabs.defense') }}
                     <span v-if="defenseStats.total_active_bans > 0" class="rounded-full bg-rose-600 text-white px-1.5 py-0.2 text-[10px] font-bold animate-pulse">
-                        {{ defenseStats.total_active_bans }} JAILED
+                        {{ t('system.tabs.jailed', { count: defenseStats.total_active_bans }) }}
                     </span>
                 </button>
             </div>
@@ -1143,7 +1158,7 @@
                     <!-- Role Filter -->
                     <div class="flex items-center gap-1.5 text-xs">
                         <span class="font-semibold text-slate-500 dark:text-slate-400">Role:</span>
-                        <select
+                        <AppSelect
                             v-model="auditRoleFilter"
                             class="input py-1 text-xs w-auto"
                             @change="auditPagination.current_page = 1; fetchAuditLogs()"
@@ -1154,13 +1169,13 @@
                             <option value="admin">Admin (អ្នកគ្រប់គ្រង)</option>
                             <option value="super_admin">Super Admin (អ្នកអភិវឌ្ឍន៍)</option>
                             <option value="guest">Guest / Attacker</option>
-                        </select>
+                        </AppSelect>
                     </div>
 
                     <!-- Attack Type Filter (when in threats stream) -->
                     <div v-if="auditStream === 'threats'" class="flex items-center gap-1.5 text-xs">
                         <span class="font-semibold text-slate-500 dark:text-slate-400">Attack Type:</span>
-                        <select
+                        <AppSelect
                             v-model="auditAttackTypeFilter"
                             class="input py-1 text-xs w-auto font-mono text-[11px]"
                             @change="auditPagination.current_page = 1; fetchAuditLogs()"
@@ -1172,13 +1187,13 @@
                             <option value="BRUTE_FORCE">Brute Force / Credential Stuffing</option>
                             <option value="MALICIOUS_SCANNER">Malicious Vulnerability Scanner</option>
                             <option value="UNAUTHORIZED_ACCESS">Privilege Escalation / IDOR</option>
-                        </select>
+                        </AppSelect>
                     </div>
 
                     <!-- Category Filter (when in all operations stream) -->
                     <div v-if="auditStream === 'all'" class="flex items-center gap-1.5 text-xs">
                         <span class="font-semibold text-slate-500 dark:text-slate-400">Category:</span>
-                        <select
+                        <AppSelect
                             v-model="auditCategoryFilter"
                             class="input py-1 text-xs w-auto"
                             @change="auditPagination.current_page = 1; fetchAuditLogs()"
@@ -1191,13 +1206,13 @@
                             <option value="facility">Facility & Maintenance</option>
                             <option value="communication">Communication</option>
                             <option value="system">System & Settings</option>
-                        </select>
+                        </AppSelect>
                     </div>
 
                     <!-- Severity Filter -->
                     <div class="flex items-center gap-1.5 text-xs">
                         <span class="font-semibold text-slate-500 dark:text-slate-400">Severity:</span>
-                        <select
+                        <AppSelect
                             v-model="auditSeverityFilter"
                             class="input py-1 text-xs w-auto"
                             @change="auditPagination.current_page = 1; fetchAuditLogs()"
@@ -1207,7 +1222,7 @@
                             <option value="high">High (ខ្ពស់)</option>
                             <option value="warning">Warning (ការព្រមាន)</option>
                             <option value="info">Info (ទូទៅ)</option>
-                        </select>
+                        </AppSelect>
                     </div>
 
                     <!-- Reset Filters Button -->
@@ -2144,12 +2159,12 @@
 
                 <div>
                     <label class="label">System Role</label>
-                    <select v-model="createForm.role" class="input">
+                    <AppSelect v-model="createForm.role" class="input">
                         <option value="super_admin">Super Admin (Universal Root)</option>
                         <option value="admin">Administrator (Office Manager)</option>
                         <option value="leader">Floor Leader (Supervisor)</option>
                         <option value="student">Student (Resident)</option>
-                    </select>
+                    </AppSelect>
                 </div>
 
                 <div>
@@ -2340,12 +2355,12 @@
 
                 <div>
                     <label class="label">Role</label>
-                    <select v-model="editForm.role" class="input">
+                    <AppSelect v-model="editForm.role" class="input">
                         <option value="super_admin">Super Admin</option>
                         <option value="admin">Administrator</option>
                         <option value="leader">Floor Leader</option>
                         <option value="student">Student</option>
-                    </select>
+                    </AppSelect>
                 </div>
 
                 <p v-if="modalError" class="text-xs font-semibold text-rose-600">{{ modalError }}</p>
@@ -2581,13 +2596,13 @@
 
                 <div>
                     <label class="label">HTTP Method</label>
-                    <select v-model="newRuleForm.method" class="input">
+                    <AppSelect v-model="newRuleForm.method" class="input">
                         <option value="ALL">ALL (GET, POST, PUT, DELETE, PATCH)</option>
                         <option value="GET">GET Only</option>
                         <option value="POST">POST Only</option>
                         <option value="PUT">PUT Only</option>
                         <option value="DELETE">DELETE Only</option>
-                    </select>
+                    </AppSelect>
                 </div>
 
                 <div>
@@ -2762,13 +2777,13 @@
 
                 <div>
                     <label class="label font-bold">ជ្រើសរើសប្រភេទនៃការវាយប្រហារ (Select Threat Scenario):</label>
-                    <select v-model="simulateType" class="input font-semibold text-xs">
+                    <AppSelect v-model="simulateType" class="input font-semibold text-xs">
                         <option value="SQL_INJECTION">1. SQL Injection (SQLi) - UNION SELECT / Database Extraction</option>
                         <option value="XSS">2. Cross-Site Scripting (XSS) - Stored Token Theft Script</option>
                         <option value="PATH_TRAVERSAL">3. Path Traversal / LFI - Dot-Dot-Slash to /.env</option>
                         <option value="BRUTE_FORCE">4. Brute Force Login Attack - Rapid Credential Stuffing</option>
                         <option value="MALICIOUS_SCANNER">5. Malicious Vulnerability Scanner - sqlmap/1.8#stable Probe</option>
-                    </select>
+                    </AppSelect>
                 </div>
 
                 <!-- Simulation Preview Box -->
@@ -2823,12 +2838,12 @@
 
                 <div>
                     <label class="label">លុបកំណត់ត្រាចាស់ជាង (Retention Days):</label>
-                    <select v-model.number="clearLogsForm.older_than_days" class="input text-xs">
+                    <AppSelect v-model.number="clearLogsForm.older_than_days" class="input text-xs">
                         <option :value="0">លុបកំណត់ត្រាទាំងអស់ (All records except attacks)</option>
                         <option :value="7">ចាស់ជាង 7 ថ្ងៃ (Older than 7 days)</option>
                         <option :value="30">ចាស់ជាង 30 ថ្ងៃ (Older than 30 days)</option>
                         <option :value="90">ចាស់ជាង 90 ថ្ងៃ (Older than 90 days)</option>
-                    </select>
+                    </AppSelect>
                 </div>
             </div>
 
@@ -2938,14 +2953,14 @@
 
                 <div>
                     <label class="label font-bold">ថិរវេលាឃាត់ទុក (Jail Term / Duration):</label>
-                    <select v-model.number="banIpForm.hours" class="input text-xs font-semibold">
+                    <AppSelect v-model.number="banIpForm.hours" class="input text-xs font-semibold">
                         <option :value="1">1 ម៉ោង (1 Hour temporary cooldown)</option>
                         <option :value="6">6 ម៉ោង (6 Hours cooldown)</option>
                         <option :value="24">24 ម៉ោង (24 Hours / 1 Day ban)</option>
                         <option :value="168">7 ថ្ងៃ (7 Days / 1 Week ban)</option>
                         <option :value="720">30 ថ្ងៃ (30 Days / 1 Month ban)</option>
                         <option :value="0">អចិន្ត្រៃយ៍ (Permanent Ban / Lifetime Jail)</option>
-                    </select>
+                    </AppSelect>
                 </div>
 
                 <p v-if="banIpError" class="text-xs font-semibold text-rose-600">{{ banIpError }}</p>
@@ -3035,9 +3050,12 @@ const api = useApi();
 const toast = useToast();
 const confirm = useConfirm();
 const { formatDate } = useFormat();
+const { t } = useLocale();
 
 // ── Tabs & Loading ────────────────────────────────────────────────────────
 const activeTab = ref('users');
+/** The row of tab pills: it scrolls sideways on a phone. */
+const tabStrip = ref(null);
 const showQuickRoleModal = ref(false);
 const loading = ref(false);
 const loadingUsers = ref(false);
@@ -3268,6 +3286,16 @@ const askedTabs = new Set(['users']);
  */
 function openTab(tab) {
     activeTab.value = tab;
+
+    // Six pills in a 320px strip: bring the one that was tapped into view, and
+    // only the strip - not the page behind it - has to move.
+    const strip = tabStrip.value;
+    const pill = strip?.querySelector(`[data-tab="${tab}"]`);
+
+    if (strip && pill) {
+        const target = pill.offsetLeft - (strip.clientWidth - pill.offsetWidth) / 2;
+        strip.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+    }
 
     if (askedTabs.has(tab)) return;
     askedTabs.add(tab);

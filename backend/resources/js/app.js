@@ -9,6 +9,7 @@ import { useAuthStore } from './stores/auth';
 import { useNotificationsStore } from './stores/notifications';
 import { useSettings } from './composables/useSettings';
 import { useTheme } from './composables/useTheme';
+import { useLocale } from './composables/useLocale';
 
 setCompatRouter(router);
 
@@ -30,6 +31,7 @@ auth.hydrate();
 
 useSettings().restoreCurrency();
 useTheme().watchSystem();
+useLocale().apply();
 
 if (auth.isAuthenticated) {
     const settings = useSettings();

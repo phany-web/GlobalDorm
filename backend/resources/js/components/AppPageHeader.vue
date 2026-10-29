@@ -15,7 +15,7 @@
             <AppCurrencyToggle v-if="currency" />
             <button v-if="refresh" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="emit('refresh')">
                 <RefreshCw class="h-4 w-4" :class="busy ? 'animate-spin' : ''" />
-                Refresh
+                {{ t('common.refresh') }}
             </button>
         </div>
     </header>
@@ -46,4 +46,6 @@ defineProps({
 });
 
 const emit = defineEmits(['refresh']);
+
+const { t } = useLocale();
 </script>

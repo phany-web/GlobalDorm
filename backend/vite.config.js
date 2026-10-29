@@ -69,6 +69,7 @@ export default defineConfig({
                     '~/composables/useConfirm': ['useConfirm'],
                     '~/composables/useFormat': ['useFormat'],
                     '~/composables/useLayout': ['useLayout'],
+                    '~/composables/useLocale': ['useLocale'],
                     '~/composables/usePageTitle': ['usePageTitle'],
                     '~/composables/useResource': ['useResource'],
                     '~/composables/useRoles': ['useRoles'],

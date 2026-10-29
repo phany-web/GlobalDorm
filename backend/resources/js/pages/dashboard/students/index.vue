@@ -220,38 +220,38 @@
             >
                 <template #filters>
                     <!-- Filter by Registration Month (សិស្សចុះឈ្មោះតាមខែ) -->
-                    <select v-model="regMonth" class="input w-full py-2 sm:w-44" aria-label="Filter by registration month">
+                    <AppSelect v-model="regMonth" class="input w-full py-2 sm:w-44" aria-label="Filter by registration month">
                         <option value="">All months (គ្រប់ខែចុះឈ្មោះ)</option>
                         <option v-for="opt in monthOptions" :key="opt.value" :value="opt.value">
                             {{ opt.label }}
                         </option>
-                    </select>
+                    </AppSelect>
 
-                    <select v-model="gender" class="input w-full py-2 sm:w-32" aria-label="Filter by gender">
+                    <AppSelect v-model="gender" class="input w-full py-2 sm:w-32" aria-label="Filter by gender">
                         <option value="">All genders</option>
                         <option value="male">Male</option>
                         <option value="female">Female</option>
-                    </select>
+                    </AppSelect>
 
-                    <select v-model="state" class="input w-full py-2 sm:w-36" aria-label="Filter by status">
+                    <AppSelect v-model="state" class="input w-full py-2 sm:w-36" aria-label="Filter by status">
                         <option value="">All states</option>
                         <option v-for="option in STATUSES" :key="option" :value="option">
                             {{ humanise(option) }}
                         </option>
-                    </select>
+                    </AppSelect>
 
-                    <select v-model="housing" class="input w-full py-2 sm:w-36" aria-label="Filter by housing">
+                    <AppSelect v-model="housing" class="input w-full py-2 sm:w-36" aria-label="Filter by housing">
                         <option value="">Any housing</option>
                         <option value="assigned">Has a bed</option>
                         <option value="unassigned">No bed yet</option>
-                    </select>
+                    </AppSelect>
 
-                    <select v-model="vehicle" class="input w-full py-2 sm:w-36" aria-label="Filter by vehicle">
+                    <AppSelect v-model="vehicle" class="input w-full py-2 sm:w-36" aria-label="Filter by vehicle">
                         <option value="">Any vehicle</option>
                         <option value="motorcycle">Motorbike</option>
                         <option value="bicycle">Bicycle</option>
                         <option value="none">No vehicle</option>
-                    </select>
+                    </AppSelect>
                 </template>
 
                 <!-- 1. Student ID -->
@@ -716,10 +716,10 @@
 
                     <div>
                         <label class="label" for="student-gender">Gender</label>
-                        <select id="student-gender" v-model="form.gender" class="input">
+                        <AppSelect id="student-gender" v-model="form.gender" class="input">
                             <option value="male">Male</option>
                             <option value="female">Female</option>
-                        </select>
+                        </AppSelect>
                     </div>
 
                     <div>
@@ -754,11 +754,11 @@
 
                     <div>
                         <label class="label" for="student-study">Studies or work</label>
-                        <select id="student-study" v-model="form.study_type" class="input">
+                        <AppSelect id="student-study" v-model="form.study_type" class="input">
                             <option v-for="option in STUDY_TYPES" :key="option.value" :value="option.value">
                                 {{ option.label }}
                             </option>
-                        </select>
+                        </AppSelect>
                     </div>
 
                     <!-- Only asked for when the student is at work as well as at university. -->
@@ -786,12 +786,12 @@
 
                     <div class="sm:col-span-2">
                         <label class="label" for="student-bed">Bed</label>
-                        <select id="student-bed" v-model="form.bed_id" class="input">
+                        <AppSelect id="student-bed" v-model="form.bed_id" class="input">
                             <option value="">No bed yet</option>
                             <option v-for="option in bedOptions" :key="option.value" :value="String(option.value)">
                                 {{ option.label }}
                             </option>
-                        </select>
+                        </AppSelect>
                         <p class="mt-1 text-[11px] leading-relaxed text-slate-400">
                             <template v-if="!beds.length">
                                 No bed is free just now: every bed in the estate is taken. The student can be added
@@ -806,11 +806,11 @@
                     <!-- Only the office may move a student on or off the register. -->
                     <div v-if="editing">
                         <label class="label" for="student-status">State</label>
-                        <select id="student-status" v-model="form.status" class="input">
+                        <AppSelect id="student-status" v-model="form.status" class="input">
                             <option v-for="option in STATUSES" :key="option" :value="option">
                                 {{ humanise(option) }}
                             </option>
-                        </select>
+                        </AppSelect>
                     </div>
                 </section>
 
@@ -825,11 +825,11 @@
 
                     <div>
                         <label class="label" for="student-vehicle">Vehicle</label>
-                        <select id="student-vehicle" v-model="form.vehicle_type" class="input">
+                        <AppSelect id="student-vehicle" v-model="form.vehicle_type" class="input">
                             <option v-for="option in VEHICLES" :key="option.value" :value="option.value">
                                 {{ option.label }}
                             </option>
-                        </select>
+                        </AppSelect>
                     </div>
 
                     <template v-if="form.vehicle_type !== 'none'">
@@ -1455,7 +1455,7 @@ const formError = ref('');
 
 /*
 | One form for the whole record: the login account, the profile, the bed and
-| the bike. `bed_id` is held as a string because that is what a <select>
+| the bike. `bed_id` is held as a string because that is what an option's
 | reads - the empty string means 'no bed yet'.
 */
 const form = reactive({

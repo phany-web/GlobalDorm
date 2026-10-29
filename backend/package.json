@@ -6,6 +6,7 @@
         "build": "vite build",
         "dev": "vite",
         "check:i18n": "node scripts/check-i18n.mjs",
+        "check:select": "node scripts/check-select.mjs",
         "check:khqr": "node scripts/check-khqr-heartbeat.mjs",
         "check:api": "node scripts/check-api-cache.mjs",
         "check:receipt": "node scripts/check-receipt-download.mjs",

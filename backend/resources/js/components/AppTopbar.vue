@@ -58,6 +58,8 @@
 
             <AppThemeToggle class="hidden md:inline-flex" />
 
+            <AppLocaleSwitch class="hidden md:inline-flex" />
+
             <!-- The bell, with its number -->
             <NuxtLink
                 to="/dashboard/notifications"

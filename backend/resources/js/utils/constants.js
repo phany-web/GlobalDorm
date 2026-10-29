@@ -356,5 +356,6 @@ export const STORAGE = {
     user: 'dormpay_fe_user',
     theme: 'dormpay_fe_theme',
     currency: 'dormpay_fe_currency',
+    locale: 'dormpay_fe_locale',
     redirect: 'dormpay_fe_redirect',
 };

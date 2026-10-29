@@ -6,14 +6,15 @@
         <!-- Left: Per page selector -->
         <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             <span class="font-medium">Show</span>
-            <select
+            <AppSelect
                 v-if="perPage"
-                :value="perPage"
+                :model-value="perPage"
                 class="input select py-1 px-2.5 text-xs w-auto min-w-[70px] rounded-lg font-semibold bg-white dark:bg-white/5 border-slate-200/80 dark:border-white/10"
-                @change="$emit('update:perPage', Number($event.target.value))"
+                aria-label="Rows per page"
+                @update:model-value="$emit('update:perPage', Number($event))"
             >
                 <option v-for="opt in perPageOptions" :key="opt" :value="opt">{{ opt }}</option>
-            </select>
+            </AppSelect>
             <span class="font-medium">per page</span>
         </div>
 

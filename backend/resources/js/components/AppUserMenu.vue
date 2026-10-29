@@ -45,14 +45,18 @@
                     {{ item.label }}
                 </NuxtLink>
 
-                <!-- The two switches the top bar cannot afford on a phone. -->
-                <div
-                    class="flex items-center justify-between gap-2 border-t border-slate-100 px-2 pt-2 mt-1.5 md:hidden dark:border-white/5"
-                >
-                    <span class="text-[11px] font-semibold text-slate-400">Display</span>
-                    <div class="flex items-center gap-1">
-                        <AppCurrencyToggle />
-                        <AppThemeToggle />
+                <!-- The three switches the top bar cannot afford on a phone. -->
+                <div class="mt-1.5 space-y-1 border-t border-slate-100 pt-2 md:hidden dark:border-white/5">
+                    <div class="flex items-center justify-between gap-2 px-2">
+                        <span class="text-[11px] font-semibold text-slate-400">{{ t('locale.label') }}</span>
+                        <AppLocaleSwitch />
+                    </div>
+                    <div class="flex items-center justify-between gap-2 px-2">
+                        <span class="text-[11px] font-semibold text-slate-400">Display</span>
+                        <div class="flex items-center gap-1">
+                            <AppCurrencyToggle />
+                            <AppThemeToggle />
+                        </div>
                     </div>
                 </div>
 
@@ -81,6 +85,7 @@ const auth = useAuthStore();
 const notifications = useNotificationsStore();
 
 const open = ref(false);
+const { t } = useLocale();
 
 const items = computed(() => {
     const list = [
