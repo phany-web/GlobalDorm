@@ -481,11 +481,12 @@ check(
 // 10g. Light / dark / system was one button that cycled through the three: the
 // only way to learn what the next press did was to press it, and on a phone
 // "dark because I chose dark" and "dark because the system is dark" looked the
-// same. It is a three-row menu now, and the language switch wears a flag for
-// each language.
+// same. It is a three-row menu now - and the language switch is the same menu
+// with two rows, each wearing its own flag.
 const themeSelect = read('resources/js/components/AppThemeSelect.vue');
 const localeSwitch = read('resources/js/components/common/AppLocaleSwitch.vue');
 const flag = read('resources/js/components/common/AppFlag.vue');
+const dropdown = read('resources/js/composables/useDropdown.js');
 
 check(
     'the theme is a menu of the three modes, not a button that cycles',
@@ -503,9 +504,28 @@ check(
     'Escape and the arrow keys, and .nav-link is a 44px row on a phone',
 );
 check(
-    'the language switch carries a flag per language',
-    /<AppFlag :code="option\.code" \/>/.test(localeSwitch) && /hidden sm:inline/.test(localeSwitch),
-    'a flag is read before a word, and the word steps aside at 320px',
+    'the language is a menu of two, each row a flag and a name',
+    /role="listbox"/.test(localeSwitch) &&
+        /<AppFlag :code="option\.code" \/>/.test(localeSwitch) &&
+        /aria-selected/.test(localeSwitch) &&
+        /nav-link/.test(localeSwitch),
+    'the flag is read before the word, and the tick says which language is in force',
+);
+check(
+    'the button says which language is showing, beside the word',
+    /<AppFlag :code="locale" \/>/.test(localeSwitch) && /current\.short/.test(localeSwitch),
+    'a flag and EN on the button, so the corner never hides the answer',
+);
+check(
+    'both menus are one behaviour, not two copies of a keyboard',
+    /useDropdown\(\)/.test(themeSelect) &&
+        /useDropdown\(\)/.test(localeSwitch) &&
+        !/querySelectorAll/.test(themeSelect) &&
+        !/querySelectorAll/.test(localeSwitch) &&
+        /export function useDropdown/.test(dropdown) &&
+        /moveFocus/.test(dropdown) &&
+        /openAt/.test(dropdown),
+    'opening, ticking, Escape and the arrow keys live in composables/useDropdown.js',
 );
 check(
     'the flags are drawn, not typed',

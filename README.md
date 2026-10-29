@@ -1364,9 +1364,14 @@ there is no flash.
 
 The theme is a **dropdown menu** (`AppThemeSelect.vue`): it ticks the mode in
 force instead of cycling blind, and the button carries that mode's icon. The
-language switch is a **segmented pair with flags** (`common/AppLocaleSwitch.vue`,
-flags drawn by `common/AppFlag.vue` - the flag emoji prints as `GB` / `KH` on
-Windows).
+language switch is a menu too (`common/AppLocaleSwitch.vue`) - the button shows
+the flag and the letters of the language in force (`🇬🇧 EN`), the list names both
+(`English` / `អង់គ្លេស`) and ticks the one in force. The flags are drawn by
+`common/AppFlag.vue`, not typed: the flag emoji prints as `GB` / `KH` on Windows.
+
+Both menus are the same behaviour, `composables/useDropdown.js` (open, arrow
+keys, Home/End, Escape, focus-out) - the components keep only their markup and
+their contents, so a phone answers the same keys in the corner of every page.
 
 ### Dark / light / system
 

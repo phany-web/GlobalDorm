@@ -54,7 +54,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref } from 'vue';
+import { computed } from 'vue';
 import { Check, Monitor, Moon, Sun } from '@lucide/vue';
 
 /*
@@ -70,15 +70,15 @@ import { Check, Monitor, Moon, Sun } from '@lucide/vue';
 | paint by the inline script in nuxt.config.ts) - this file is only the control.
 | The icon on the button shows the mode in force; the menu says it in words.
 |
+| Opening, ticking, the keyboard and closing are useDropdown()'s, the same
+| behaviour the language switch next to it uses.
+|
 | It sits in the top bar from md up and in the user menu on a phone, beside the
 | currency and language switches (see the note in AppTopbar.vue).
 */
 const { mode, setMode } = useTheme();
 const { tc } = useLocale();
-
-const open = ref(false);
-const triggerRef = ref(null);
-const panelRef = ref(null);
+const { open, triggerRef, panelRef, onFocusOut, close, focusRow, moveFocus, openAt } = useDropdown();
 
 const options = computed(() => [
     { mode: 'light', icon: Sun, label: tc('Light') },
@@ -90,50 +90,6 @@ const current = computed(() => options.value.find((option) => option.mode === mo
 
 /** "Theme — Dark": what the button opens, and what is showing now. */
 const summary = computed(() => `${tc('Theme')} — ${current.value.label}`);
-
-/** Tabbing away from the last row closes the menu, the way the user menu does. */
-function onFocusOut(event) {
-    if (!event.currentTarget.contains(event.relatedTarget)) open.value = false;
-}
-
-function close(refocus = false) {
-    open.value = false;
-
-    if (refocus) triggerRef.value?.focus();
-}
-
-function rows() {
-    return [...(panelRef.value?.querySelectorAll('[role="option"]') || [])];
-}
-
-function focusRow(index) {
-    const list = rows();
-    if (!list.length) return;
-
-    list[index < 0 ? list.length - 1 : index % list.length]?.focus();
-}
-
-/** Up / Down walk the three rows without closing the menu. */
-function moveFocus(step) {
-    const list = rows();
-    if (!list.length) return;
-
-    const at = list.indexOf(document.activeElement);
-    if (at < 0) return focusRow(step > 0 ? 0 : -1);
-
-    return focusRow(at + step);
-}
-
-/** Opened from the keyboard: land on the mode in force, so Enter re-picks it. */
-async function openAt(step) {
-    open.value = true;
-    await nextTick();
-
-    const list = rows();
-    const chosen = list.findIndex((row) => row.getAttribute('aria-selected') === 'true');
-
-    (list[chosen] || list[step > 0 ? 0 : list.length - 1])?.focus();
-}
 
 function choose(next) {
     setMode(next);
