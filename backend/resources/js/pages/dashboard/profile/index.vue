@@ -112,7 +112,7 @@
                                     id="profile-photo"
                                     ref="photoInput"
                                     type="file"
-                                    accept="image/*"
+                                    accept="image/*,.heic,.heif"
                                     class="input file:mr-3 file:rounded-full file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-brand-700"
                                     @change="pickPhoto"
                                 />
@@ -313,7 +313,7 @@
                                     <input
                                         :id="`profile-${slot.key}`"
                                         type="file"
-                                        accept="image/*"
+                                        accept="image/*,.heic,.heif"
                                         class="input py-1.5 text-xs"
                                         @change="pickIdentityPhoto(slot.key, $event)"
                                     />
@@ -526,7 +526,7 @@
                                     <input
                                         :id="`profile-${slot.key}`"
                                         type="file"
-                                        accept="image/*"
+                                        accept="image/*,.heic,.heif"
                                         class="input py-1.5 text-xs"
                                         @change="pickVehiclePhoto(slot.key, $event)"
                                     />

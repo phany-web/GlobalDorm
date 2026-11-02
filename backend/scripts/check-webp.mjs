@@ -97,11 +97,22 @@ const maintenance = read('app/Http/Controllers/Api/MaintenanceController.php');
 const register = read('resources/js/pages/register.vue');
 check(
     'every photo field takes a 10 MB file',
-    (auth.match(/image\|max:10240/g) || []).length === 5 &&
-        (profile.match(/image\|max:10240/g) || []).length === 5 &&
-        (maintenance.match(/image\|max:10240/g) || []).length === 1 &&
-        !/image\|max:(4096|5120|2048)/.test(auth + profile + maintenance),
-    'registration, profile and maintenance photos share one ceiling',
+    (auth.match(/file\|max:10240\|photo/g) || []).length === 5 &&
+        (profile.match(/file\|max:10240\|photo/g) || []).length === 5 &&
+        (maintenance.match(/file\|max:10240\|photo/g) || []).length === 1 &&
+        !/image\|max:/.test(auth + profile + maintenance),
+    'registration, profile and maintenance photos share one ceiling and one rule',
+);
+const provider = read('app/Providers/AppServiceProvider.php');
+check(
+    'HEIC is a photo to the API, which the image rule never agreed with',
+    /Validator::extend\(\s*'photo'/.test(provider) && /ftyp\(heic\|heix\|heif\|hevc\|hevx\|mif1\|msf1\)/.test(provider),
+    'the iPhone container is recognised from its ftyp box, not from GD',
+);
+check(
+    'the register page lets HEIC through too, whatever mime the picker reports',
+    register.includes('.heic,.heif') && /\.\(heic\|heif\)\$\/i\.test\(file\.name\)/.test(register),
+    'the picker offers it and the page reads the extension when the type is empty',
 );
 check(
     'the register page stops the same 10 MB, said the same way',
@@ -113,6 +124,11 @@ check(
     'the encoder caps the longest side at 1600 px',
     /MAX_EDGE = 1600/.test(webpImage) && /imagescale/.test(webpImage),
     'a 12 MP photo is shrunk before it is uploaded, whatever the phone sent',
+);
+check(
+    'and Cloudinary turns HEIC into a WebP every browser can draw',
+    storage.includes("'heic', 'heif'") && storage.includes("'$1/f_webp,q_auto/'"),
+    'the stored URL carries the transcode, so <img> works on every device',
 );
 const phpIni = read('../docker/php/php.ini');
 const nginxConf = read('../docker/nginx/default.conf');

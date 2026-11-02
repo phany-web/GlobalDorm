@@ -375,7 +375,7 @@ const CATEGORIES = [
 ];
 
 /** What a camera roll holds, and what a spreadsheet holds. */
-const IMAGE_TYPES = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'bmp', 'tiff'];
+const IMAGE_TYPES = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'bmp', 'tiff'];
 const SHEET_TYPES = ['xls', 'xlsx', 'csv', 'ods'];
 
 const api = useApi();

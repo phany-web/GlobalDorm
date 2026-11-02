@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 
@@ -26,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Schema::defaultStringLength(191);
 
+        $this->registerPhotoRule();
+
         $this->defineRateLimits();
 
         $clearDashboard = function () {
@@ -40,6 +44,41 @@ class AppServiceProvider extends ServiceProvider
         \App\Models\Student::deleted($clearDashboard);
         \App\Models\MaintenanceRequest::saved($clearDashboard);
         \App\Models\MaintenanceRequest::deleted($clearDashboard);
+    }
+
+    /**
+     * The `photo` rule: what the image rule accepts, plus what an iPhone
+     * hands over.
+     *
+     * The stock image rule asks GD for the dimensions, and GD cannot read a
+     * HEIC / HEIF file - so every iPhone photo was refused with "must be an
+     * image". Those are recognised from the container's `ftyp` box instead,
+     * the same four characters a browser reads when it decides what a file
+     * is. Everything else is judged exactly the way the image rule judged it:
+     * by the pixels GD can actually see.
+     *
+     * The file itself stays HEIC in storage; Cloudinary turns it into a WebP
+     * at delivery (MediaStorage), so the stored URL draws in every browser.
+     */
+    private function registerPhotoRule(): void
+    {
+        Validator::extend(
+            'photo',
+            function (string $attribute, mixed $value): bool {
+                if (! $value instanceof UploadedFile || ! is_string($value->getRealPath()) || ! is_file($value->getRealPath())) {
+                    return false;
+                }
+
+                if (in_array(strtolower((string) $value->getClientOriginalExtension()), ['heic', 'heif'], true)) {
+                    $box = (string) @file_get_contents($value->getRealPath(), false, null, 4, 12);
+
+                    return (bool) preg_match('/^ftyp(heic|heix|heif|hevc|hevx|mif1|msf1)/', $box);
+                }
+
+                return @getimagesize($value->getRealPath()) !== false;
+            },
+            'The :attribute must be an image.',
+        );
     }
 
     /**

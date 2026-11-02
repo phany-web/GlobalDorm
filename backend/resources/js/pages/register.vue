@@ -212,7 +212,7 @@
                                     }}
                                     <input
                                         type="file"
-                                        accept="image/*"
+                                        accept="image/*,.heic,.heif"
                                         class="sr-only"
                                         @change="pick($event, 'photo')"
                                     />
@@ -635,7 +635,7 @@
                                             }}
                                             <input
                                                 type="file"
-                                                accept="image/*"
+                                                accept="image/*,.heic,.heif"
                                                 class="sr-only"
                                                 @change="
                                                     pick($event, photo.key)
@@ -808,7 +808,7 @@
                                     }}
                                     <input
                                         type="file"
-                                        accept="image/*"
+                                        accept="image/*,.heic,.heif"
                                         class="sr-only"
                                         @change="pick($event, side.key)"
                                     />
@@ -1203,7 +1203,11 @@ function pick(event, key) {
     event.target.value = "";
     if (!file) return;
 
-    if (!String(file.type).startsWith("image/")) {
+    // Some browsers do not report a mime for HEIC (Android's picker, for
+    // instance), so the iPhone's extension is accepted on its own.
+    const isImage = String(file.type).startsWith("image/") || /\.(heic|heif)$/i.test(file.name);
+
+    if (!isImage) {
         toast.error(
             "That file is not a photo",
             "Choose a JPG, PNG or HEIC image.",

@@ -161,6 +161,45 @@ class PhotoUploadTest extends TestCase
             ->assertJsonValidationErrors(['photo']);
     }
 
+    public function test_an_iphone_heic_photo_is_accepted_and_kept_under_its_own_extension(): void
+    {
+        $user = $this->student();
+
+        $heic = UploadedFile::fake()->createWithContent(
+            'IMG_0001.HEIC',
+            "\x00\x00\x00\x18ftypheic\x00\x00\x00\x00heicmif1heic",
+        );
+
+        $this->withToken($user->createToken('test')->plainTextToken)
+            ->post('/api/profile', [
+                'name' => 'Photo Person',
+                'email' => $user->email,
+                'photo' => $heic,
+            ])
+            ->assertOk();
+
+        $path = MediaStorage::localPath($user->fresh()->photo);
+
+        $this->assertNotNull($path, 'Expected a file on the local disk.');
+        $this->assertStringEndsWith('.heic', $path, 'GD cannot re-encode it, so it keeps its own extension.');
+
+        Storage::disk('public')->assertExists($path);
+    }
+
+    public function test_a_file_that_only_renames_itself_heic_is_refused(): void
+    {
+        $user = $this->student();
+
+        $this->withToken($user->createToken('test')->plainTextToken)
+            ->post('/api/profile', [
+                'name' => 'Photo Person',
+                'email' => $user->email,
+                'photo' => UploadedFile::fake()->createWithContent('trick.HEIC', 'plain text, not a picture'),
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['photo']);
+    }
+
     public function test_a_document_that_is_not_a_photo_is_stored_exactly_as_it_arrived(): void
     {
         $user = $this->student();
@@ -177,6 +216,17 @@ class PhotoUploadTest extends TestCase
         $this->assertSame('pdf', $document->file_type, 'A PDF keeps its own type.');
         $this->assertStringEndsWith('.pdf', $document->file_path);
         Storage::disk('public')->assertExists((string) MediaStorage::localPath($document->file_path));
+    }
+
+    public function test_a_heic_url_with_the_webp_transform_still_parses_back_to_its_public_id(): void
+    {
+        $url = 'https://res.cloudinary.com/demo/image/upload/f_webp,q_auto/v1700000000/dormpay/avatars/IMG_0001';
+
+        $this->assertSame(
+            ['resource_type' => 'image', 'public_id' => 'dormpay/avatars/IMG_0001'],
+            MediaStorage::parse($url),
+            'Deleting a HEIC photo has to find the file behind the transform.',
+        );
     }
 
     /* ---------------------------------------------------------------------

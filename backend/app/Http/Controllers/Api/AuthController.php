@@ -86,7 +86,7 @@ class AuthController extends Controller
             'email' => 'required|email|unique:users',
             'password' => 'required|min:6',
             'phone' => 'required|string|max:50',
-            'photo' => 'nullable|image|max:10240',
+            'photo' => 'nullable|file|max:10240|photo',
             'full_name' => 'required|string|max:255',
             'gender' => 'required|in:male,female',
             'date_of_birth' => 'required|date|before:today|after:1900-01-01',
@@ -117,8 +117,8 @@ class AuthController extends Controller
             'vehicle_type' => 'required|in:none,motorcycle,bicycle',
             'vehicle_plate' => 'required_if:vehicle_type,motorcycle|nullable|string|max:50',
             'vehicle_model' => 'required_unless:vehicle_type,none|nullable|string|max:255',
-            'vehicle_photo_1' => 'required_unless:vehicle_type,none|nullable|image|max:10240',
-            'vehicle_photo_2' => 'required_unless:vehicle_type,none|nullable|image|max:10240',
+            'vehicle_photo_1' => 'required_unless:vehicle_type,none|nullable|file|max:10240|photo',
+            'vehicle_photo_2' => 'required_unless:vehicle_type,none|nullable|file|max:10240|photo',
 
             // The person to call is part of the record, not a nice-to-have: the
             // office needs a name and a number the night something happens.
@@ -129,8 +129,8 @@ class AuthController extends Controller
             // number printed on it, and a photograph of each side. The office
             // reads all three in Approvals before the account is let in.
             'identity_card_number' => 'required|string|max:50|unique:students,identity_card_number',
-            'identity_card_front' => 'required|image|max:10240',
-            'identity_card_back' => 'required|image|max:10240',
+            'identity_card_front' => 'required|file|max:10240|photo',
+            'identity_card_back' => 'required|file|max:10240|photo',
             // The account the office writes to when the phone does not answer.
             'facebook' => 'required|string|max:255',
         ]);

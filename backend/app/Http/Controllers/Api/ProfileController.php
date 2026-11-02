@@ -25,7 +25,7 @@ class ProfileController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,'.$user->id,
             'phone' => 'nullable|string|max:50',
-            'photo' => 'nullable|image|max:10240',
+            'photo' => 'nullable|file|max:10240|photo',
         ];
 
         if ($isStudent) {
@@ -50,14 +50,14 @@ class ProfileController extends Controller
                     'max:50',
                     Rule::unique('students', 'identity_card_number')->ignore($user->student?->id ?? 0),
                 ],
-                'identity_card_front' => 'nullable|image|max:10240',
-                'identity_card_back' => 'nullable|image|max:10240',
+                'identity_card_front' => 'nullable|file|max:10240|photo',
+                'identity_card_back' => 'nullable|file|max:10240|photo',
                 'facebook' => 'nullable|string|max:255',
                 'vehicle_type' => 'sometimes|in:none,motorcycle,bicycle',
                 'vehicle_plate' => 'nullable|string|max:50',
                 'vehicle_model' => 'nullable|string|max:255',
-                'vehicle_photo_1' => 'nullable|image|max:10240',
-                'vehicle_photo_2' => 'nullable|image|max:10240',
+                'vehicle_photo_1' => 'nullable|file|max:10240|photo',
+                'vehicle_photo_2' => 'nullable|file|max:10240|photo',
             ]);
         }
 

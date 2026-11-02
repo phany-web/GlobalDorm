@@ -153,8 +153,22 @@ class MediaStorage
             throw new \RuntimeException('Cloudinary did not return a URL for '.$originalName);
         }
 
+        $url = (string) $result['secure_url'];
+
+        // A HEIC / HEIF photo is stored as it arrived (GD cannot re-encode it,
+        // and it is already small), but most browsers cannot draw it. The URL
+        // is written with Cloudinary's transcode baked in, so every <img> on
+        // every device renders the same WebP.
+        if (in_array(strtolower(pathinfo((string) $originalName, PATHINFO_EXTENSION)), ['heic', 'heif'], true)) {
+            $url = preg_replace(
+                '#^(https://res\.cloudinary\.com/[^/]+/image/upload)/#',
+                '$1/f_webp,q_auto/',
+                $url,
+            );
+        }
+
         return [
-            'url' => $result['secure_url'],
+            'url' => $url,
             'bytes' => (int) ($result['bytes'] ?? 0),
         ];
     }
@@ -252,7 +266,7 @@ class MediaStorage
 
         $extension = strtolower(pathinfo((string) $name, PATHINFO_EXTENSION));
 
-        if (in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'], true)) {
+        if (in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'heic', 'heif'], true)) {
             return 'image';
         }
 
@@ -282,6 +296,13 @@ class MediaStorage
         }
 
         $publicId = implode('/', array_slice($segments, $uploadAt + 1));
+        // A delivery transform (the f_webp,q_auto this service writes into a
+        // HEIC URL) sits between "upload" and the version. It is the only kind
+        // of segment that carries a comma, so it is walked over before the
+        // version itself is dropped.
+        while (preg_match('#^[^/]*,[^/]*/#', $publicId)) {
+            $publicId = preg_replace('#^[^/]*/#', '', $publicId, 1);
+        }
         $publicId = preg_replace('#^v\d+/#', '', $publicId);            // drop the version
         $publicId = preg_replace('#\.[a-z0-9]{2,5}$#i', '', $publicId); // drop the extension
 

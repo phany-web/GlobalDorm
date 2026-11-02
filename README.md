@@ -496,8 +496,11 @@ service above it. Add the service inside the existing list, and give it the same
 - A photo upload ends up on Cloudinary rather than in the container, and its
   address ends in `.webp`: every photo is re-encoded on the way in, whichever
   page it came from (`App\Services\WebpImage`) — the longest side capped at
-  1600 px, so a 10 MB phone photo lands as a few hundred kilobytes. If it is
-  still a `.jpg`, the PHP image is missing `libwebp` - see the `gd` block in
+  1600 px, so a 10 MB phone photo lands as a few hundred kilobytes. An
+  iPhone's `.heic` is the one exception: GD cannot read it, so it is stored as
+  it arrived and the stored URL carries Cloudinary's `f_webp,q_auto`
+  transcode, which makes it draw in every browser anyway. If a JPEG is still
+  a `.jpg`, the PHP image is missing `libwebp` - see the `gd` block in
   `docker/Dockerfile`.
 - Google sign-in: add the Render callback URI to the OAuth client, otherwise
   Google answers `redirect_uri_mismatch`.

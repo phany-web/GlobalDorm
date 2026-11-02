@@ -159,7 +159,7 @@
                         />
                         <label class="btn btn-ghost btn-sm cursor-pointer" title="Attach image">
                             <ImageIcon class="h-4 w-4" />
-                            <input type="file" accept="image/*" class="sr-only" @change="pickImage" />
+                            <input type="file" accept="image/*,.heic,.heif" class="sr-only" @change="pickImage" />
                         </label>
                         <button type="submit" class="btn btn-primary btn-sm" :disabled="sending || (!draft.trim() && !attachFile)">
                             <Send class="h-4 w-4" />

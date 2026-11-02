@@ -17,6 +17,10 @@ namespace App\Services;
  * and anything GD cannot read (or a server built without WebP support) is
  * simply stored as it arrived - convert() answers null for all of those rather
  * than failing an upload.
+ *
+ * HEIC / HEIF is the one that matters: it is what an iPhone's camera writes,
+ * GD cannot decode it, and it is already well compressed - so it is stored as
+ * it arrived and Cloudinary turns it into WebP at delivery (see MediaStorage).
  */
 class WebpImage
 {
