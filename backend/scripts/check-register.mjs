@@ -752,12 +752,26 @@ check(
 check('no photo at all is no address', mediaUrl(config, '') === '' && mediaUrl(config, null) === '');
 check(
     'the register page shows the picked photo in the avatar',
-    page.includes(':photo="preview.photo"') && page.includes('preview[key] = file ? URL.createObjectURL(file)'),
+    page.includes(':photo="preview.photo"') && page.includes('preview[key] = URL.createObjectURL(file)'),
+);
+check(
+    'and an iPhone photo is converted first, so the box is never blank',
+    page.includes('readablePhoto(file)') &&
+        page.includes('files[key] = ready.file') &&
+        page.includes('preparing[photo.key]') &&
+        page.includes('unreadable[side.key]'),
+    'a HEIC is a WebP by the time it is previewed and by the time it is sent',
+);
+check(
+    'the profile page converts the same way, before it previews or saves',
+    profile.includes("import { readablePhoto } from '~/utils/heic'") &&
+        profile.includes('const ready = await readablePhoto(file)') &&
+        profile.includes('remember(ready.file)'),
 );
 check(
     'the profile page shows a picked photo before it is saved',
     profile.includes('const avatarPhoto = computed(() => previews.photo || form.photo)') &&
-        profile.includes("setPreview('photo', file || null)"),
+        profile.includes("return pickInto('photo', file || null)"),
 );
 check(
     'a picked identity card or vehicle photo is shown too',

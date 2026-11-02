@@ -458,6 +458,8 @@ export default {
         'Back': 'ត្រឡប់ក្រោយ',
         'Back to sign in': 'ត្រឡប់ទៅការចូលប្រើ',
         'Remove': 'ដកចេញ',
+        'Preparing the photo…': 'កំពុងរៀបចំរូបថត...',
+        'No preview in this browser - it still uploads': 'មើលរូបថតជាមុនមិនបាននៅក្នុងកម្មវិធីរុករកនេះទេ ប៉ុន្តែរូបថតនៅតែបញ្ជូនឡើង',
         'Choose a year': 'ជ្រើសរើសឆ្នាំ',
         'A photo of you': 'រូបថតរបស់អ្នក',
         'Already have an account?': 'មានគណនីរួចហើយ?',

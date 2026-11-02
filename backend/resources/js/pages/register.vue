@@ -226,6 +226,19 @@
                                     {{ tc('Remove') }}
                                 </button>
                             </div>
+                            <!-- The avatar falls back to initials, so say what happened. -->
+                            <p
+                                v-if="preparing.photo || unreadable.photo"
+                                class="mt-1.5 text-[10px] font-medium text-slate-400"
+                            >
+                                {{
+                                    preparing.photo
+                                        ? tc('Preparing the photo…')
+                                        : tc(
+                                              'No preview in this browser - it still uploads',
+                                          )
+                                }}
+                            </p>
                         </div>
                     </div>
 
@@ -617,6 +630,26 @@
                                             alt=""
                                             class="h-full w-full object-cover"
                                         />
+                                        <!-- An iPhone photo is converted before it is shown. -->
+                                        <p
+                                            v-else-if="preparing[photo.key]"
+                                            class="px-2 text-center text-[10px] font-medium text-slate-400"
+                                        >
+                                            <Loader2
+                                                class="mx-auto mb-1 h-4 w-4 animate-spin"
+                                            />
+                                            {{ tc('Preparing the photo…') }}
+                                        </p>
+                                        <p
+                                            v-else-if="unreadable[photo.key]"
+                                            class="px-2 text-center text-[10px] font-medium text-slate-400"
+                                        >
+                                            {{
+                                                tc(
+                                                    'No preview in this browser - it still uploads',
+                                                )
+                                            }}
+                                        </p>
                                         <ImagePlus
                                             v-else
                                             class="h-5 w-5 text-slate-300 dark:text-slate-600"
@@ -790,6 +823,24 @@
                                     alt=""
                                     class="h-full w-full object-cover"
                                 />
+                                <!-- An iPhone photo is converted before it is shown. -->
+                                <p
+                                    v-else-if="preparing[side.key]"
+                                    class="px-2 text-center text-[10px] font-medium text-slate-400"
+                                >
+                                    <Loader2 class="mx-auto mb-1 h-4 w-4 animate-spin" />
+                                    {{ tc('Preparing the photo…') }}
+                                </p>
+                                <p
+                                    v-else-if="unreadable[side.key]"
+                                    class="px-2 text-center text-[10px] font-medium text-slate-400"
+                                >
+                                    {{
+                                        tc(
+                                            'No preview in this browser - it still uploads',
+                                        )
+                                    }}
+                                </p>
                                 <ImagePlus
                                     v-else
                                     class="h-5 w-5 text-slate-300 dark:text-slate-600"
@@ -1036,6 +1087,7 @@ import {
     WORK_FIELDS,
     worksAt,
 } from "~/utils/registration";
+import { isHeic, readablePhoto } from "~/utils/heic";
 
 /*
 |--------------------------------------------------------------------------
@@ -1080,6 +1132,20 @@ const files = reactive(
 const preview = reactive(
     Object.fromEntries(PHOTO_SLOTS.map((key) => [key, ""])),
 );
+/** Slots whose HEIC is still being converted, so nothing can be shown yet. */
+const preparing = reactive(
+    Object.fromEntries(PHOTO_SLOTS.map((key) => [key, false])),
+);
+/** Slots the browser was handed a photo it cannot draw (see utils/heic.js). */
+const unreadable = reactive(
+    Object.fromEntries(PHOTO_SLOTS.map((key) => [key, false])),
+);
+/**
+ * Which pick each slot is on. Converting an iPhone photo takes a moment, and
+ * the student may well choose a different one before it finishes; the slow
+ * conversion must not paint itself over the newer choice.
+ */
+const picks = {};
 
 const busy = ref(false);
 const banner = ref("");
@@ -1223,17 +1289,49 @@ function pick(event, key) {
     setFile(key, file);
 }
 
-function setFile(key, file) {
+/**
+ * Show the photo that was picked.
+ *
+ * An iPhone saves a HEIC, which no browser on Windows or Android can draw, so
+ * the file is converted to a WebP first (see utils/heic.js) and the WebP is
+ * what gets uploaded: the preview then shows the same picture the office will
+ * see, and the API is handed a format GD and Cloudinary already understand.
+ * Anything the browser can read goes straight to a `blob:` address as before.
+ */
+async function setFile(key, file) {
+    const pick = (picks[key] = (picks[key] || 0) + 1);
+
     if (preview[key]) URL.revokeObjectURL(preview[key]);
 
+    preview[key] = "";
+    preparing[key] = false;
+    unreadable[key] = false;
     files[key] = file;
-    preview[key] = file ? URL.createObjectURL(file) : "";
 
     if (errors.value[key]) {
         const next = { ...errors.value };
         delete next[key];
         errors.value = next;
     }
+
+    if (!file) return;
+
+    if (!isHeic(file)) {
+        preview[key] = URL.createObjectURL(file);
+        return;
+    }
+
+    preparing[key] = true;
+
+    const ready = await readablePhoto(file);
+
+    if (picks[key] !== pick) return; // a newer photo was picked while this one converted
+
+    preparing[key] = false;
+    files[key] = ready.file;
+    unreadable[key] = !ready.preview;
+
+    if (ready.preview) preview[key] = URL.createObjectURL(ready.preview);
 }
 
 function clearFile(key) {

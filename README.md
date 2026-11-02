@@ -497,11 +497,15 @@ service above it. Add the service inside the existing list, and give it the same
   address ends in `.webp`: every photo is re-encoded on the way in, whichever
   page it came from (`App\Services\WebpImage`) — the longest side capped at
   1600 px, so a 10 MB phone photo lands as a few hundred kilobytes. An
-  iPhone's `.heic` is the one exception: GD cannot read it, so it is stored as
-  it arrived and the stored URL carries Cloudinary's `f_webp,q_auto`
-  transcode, which makes it draw in every browser anyway. If a JPEG is still
-  a `.jpg`, the PHP image is missing `libwebp` - see the `gd` block in
-  `docker/Dockerfile`.
+  iPhone's `.heic` becomes a WebP in the browser first
+  (`resources/js/utils/heic.js`: about 3 MB of libheif, fetched only once
+  somebody actually picks one) — nothing on Windows or Android can draw a
+  HEIC in an `<img>`, so without that step the preview is a broken picture
+  even though the upload works. A HEIC that reaches the API anyway (an old
+  browser, a failed download) is still accepted, stored as it arrived, and its
+  URL carries Cloudinary's `f_webp,q_auto` transcode as the safety net. If a
+  JPEG is still a `.jpg`, the PHP image is missing `libwebp` - see the `gd`
+  block in `docker/Dockerfile`.
 - Google sign-in: add the Render callback URI to the OAuth client, otherwise
   Google answers `redirect_uri_mismatch`.
 - Bakong: the QR is generated against `BAKONG_TOKEN`; an expired one shows up as

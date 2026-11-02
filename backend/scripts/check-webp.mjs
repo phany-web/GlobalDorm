@@ -114,6 +114,23 @@ check(
     register.includes('.heic,.heif') && /\.\(heic\|heif\)\$\/i\.test\(file\.name\)/.test(register),
     'the picker offers it and the page reads the extension when the type is empty',
 );
+const heic = read('resources/js/utils/heic.js');
+check(
+    'the browser converts the HEIC, because an <img> cannot draw one',
+    heic.includes("await import('heic-to')") &&
+        heic.includes("type: 'image/webp'") &&
+        register.includes('readablePhoto'),
+    'what is previewed and what is uploaded are the same WebP',
+);
+check(
+    'and the 3 MB decoder is only fetched once an iPhone photo arrives',
+    /await import\('heic-to'\)/.test(heic) && !/^\s*import[^;]*heic-to/m.test(heic),
+    'a student with a JPEG never downloads libheif at all',
+);
+check(
+    'heic-to is pinned in package.json, so a fresh build always has it',
+    /"heic-to":/.test(read('package.json')),
+);
 check(
     'the register page stops the same 10 MB, said the same way',
     /MAX_PHOTO = 10 \* 1024 \* 1024/.test(register) && register.includes('under 10 MB'),

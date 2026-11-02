@@ -627,6 +627,7 @@ import {
     X,
 } from '@lucide/vue';
 import { humanise, statusTone } from '~/utils/constants';
+import { readablePhoto } from '~/utils/heic';
 
 /*
 |--------------------------------------------------------------------------
@@ -708,13 +709,59 @@ const previews = reactive({
     vehicle_photo_2: '',
 });
 
-function setPreview(key, file) {
+/** Which pick each slot is on, so a slow HEIC conversion cannot win a race. */
+const picks = {};
+
+/** Where a slot's file waits until Save. */
+function storeFor(key) {
+    if (key === 'photo') return (file) => (photoFile.value = file);
+    if (key in identityPhotos) return (file) => (identityPhotos[key] = file);
+
+    return (file) => (photos[key] = file);
+}
+
+/**
+ * Take a picked photo: remember it for Save, and show it.
+ *
+ * An iPhone photo is a HEIC, which this browser cannot draw - it would be an
+ * empty box on screen and a file only Cloudinary could make sense of on the way
+ * out. `readablePhoto` turns it into a WebP first (see utils/heic.js), so what
+ * is previewed and what is uploaded are the same bytes. Anything else is
+ * remembered untouched.
+ */
+async function pickInto(key, file) {
+    const pick = (picks[key] = (picks[key] || 0) + 1);
+    const remember = storeFor(key);
+
     if (previews[key]) URL.revokeObjectURL(previews[key]);
-    previews[key] = file ? URL.createObjectURL(file) : '';
+    previews[key] = '';
+    remember(file || null);
+
+    if (!file) return;
+
+    const ready = await readablePhoto(file);
+
+    if (picks[key] !== pick) return; // a newer photo was picked meanwhile
+
+    remember(ready.file);
+
+    if (ready.preview) {
+        previews[key] = URL.createObjectURL(ready.preview);
+
+        return;
+    }
+
+    toast.info(
+        'Photo kept',
+        'This browser cannot show an iPhone photo, but it uploads fine.',
+    );
 }
 
 function clearPreviews() {
-    Object.keys(previews).forEach((key) => setPreview(key, null));
+    Object.keys(previews).forEach((key) => {
+        if (previews[key]) URL.revokeObjectURL(previews[key]);
+        previews[key] = '';
+    });
 }
 
 onBeforeUnmount(clearPreviews);
@@ -934,36 +981,34 @@ function reset() {
 /** The pickers: the browser's file is kept here until Save. */
 function pickPhoto(event) {
     const [file] = event.target.files || [];
-    photoFile.value = file || null;
-    setPreview('photo', file || null);
+
+    return pickInto('photo', file || null);
 }
 
 function pickVehiclePhoto(key, event) {
     const [file] = event.target.files || [];
-    photos[key] = file || null;
-    setPreview(key, file || null);
+
+    return pickInto(key, file || null);
 }
 
 function pickIdentityPhoto(key, event) {
     const [file] = event.target.files || [];
-    identityPhotos[key] = file || null;
-    setPreview(key, file || null);
+
+    return pickInto(key, file || null);
 }
 
 function clearVehiclePhoto(key) {
-    photos[key] = null;
-    setPreview(key, null);
+    return pickInto(key, null);
 }
 
 function clearIdentityPhoto(key) {
-    identityPhotos[key] = null;
-    setPreview(key, null);
+    return pickInto(key, null);
 }
 
 function clearPhoto() {
-    photoFile.value = null;
-    setPreview('photo', null);
     if (photoInput.value) photoInput.value.value = '';
+
+    return pickInto('photo', null);
 }
 
 function clearFiles() {

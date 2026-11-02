@@ -447,6 +447,7 @@ import {
     Wrench,
     DoorOpen,
 } from '@lucide/vue';
+import { readablePhoto } from '~/utils/heic';
 
 /*
 |--------------------------------------------------------------------------
@@ -641,10 +642,20 @@ function closeReport() {
     photoName.value = '';
 }
 
-function pickPhoto(event) {
-    const file = event.target.files?.[0] ?? null;
-    photo.value = file;
-    photoName.value = file?.name || '';
+/**
+ * The photo on a report.
+ *
+ * An iPhone keeps a HEIC, which the office's browser cannot draw either, so it
+ * is turned into a WebP on the way in (see utils/heic.js) - the name shown is
+ * then the name that will be stored. Anything else travels untouched.
+ */
+async function pickPhoto(event) {
+    const picked = event.target.files?.[0] ?? null;
+
+    const ready = await readablePhoto(picked);
+
+    photo.value = ready.file;
+    photoName.value = ready.file?.name || '';
 }
 
 /**
