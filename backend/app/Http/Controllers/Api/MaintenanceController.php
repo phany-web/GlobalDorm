@@ -42,7 +42,7 @@ class MaintenanceController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'required|string',
             'priority' => 'nullable|in:low,normal,high,urgent',
-            'photo' => 'nullable|image|max:5120',
+            'photo' => 'nullable|image|max:10240',
             'room_id' => 'nullable|exists:rooms,id',
             'bed_id' => 'nullable|exists:beds,id',
         ]);

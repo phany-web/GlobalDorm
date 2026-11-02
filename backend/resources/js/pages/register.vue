@@ -1193,8 +1193,8 @@ const age = computed(() =>
     form.date_of_birth ? ageFromDob(form.date_of_birth) : null,
 );
 
-/** 4 MB, the same ceiling the API puts on every photo (`max:4096`). */
-const MAX_PHOTO = 4 * 1024 * 1024;
+/** 10 MB, the same ceiling the API puts on every photo (`max:10240`). */
+const MAX_PHOTO = 10 * 1024 * 1024;
 
 function pick(event, key) {
     const file = event.target.files?.[0] ?? null;
@@ -1212,7 +1212,7 @@ function pick(event, key) {
     }
 
     if (file.size > MAX_PHOTO) {
-        toast.error("That photo is too large", "Choose an image under 4 MB.");
+        toast.error("That photo is too large", "Choose an image under 10 MB.");
         return;
     }
 

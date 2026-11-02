@@ -111,6 +111,56 @@ class PhotoUploadTest extends TestCase
         $this->assertWebp($student->vehicle_photo_2, 320, 240);
     }
 
+    public function test_a_photo_over_the_old_ceiling_but_under_ten_megabytes_is_accepted_and_stored_small(): void
+    {
+        $user = $this->student();
+        $big = $this->noisePng(2400, 1200);
+
+        $this->assertGreaterThan(4 * 1024 * 1024, $big->getSize(), 'The fixture should be over the old 4 MB ceiling.');
+
+        $this->withToken($user->createToken('test')->plainTextToken)
+            ->post('/api/profile', [
+                'name' => 'Photo Person',
+                'email' => $user->email,
+                'photo' => $big,
+            ])
+            ->assertOk();
+
+        $path = MediaStorage::localPath($user->fresh()->photo);
+
+        $this->assertNotNull($path, 'Expected a file on the local disk.');
+        $this->assertStringEndsWith('.webp', $path);
+
+        Storage::disk('public')->assertExists($path);
+
+        $size = getimagesize(Storage::disk('public')->path($path));
+
+        $this->assertSame(IMAGETYPE_WEBP, $size[2]);
+        $this->assertSame(
+            [1600, 800],
+            [$size[0], $size[1]],
+            'The longest side should be capped at 1600 px, the shape kept.',
+        );
+
+        $stored = filesize(Storage::disk('public')->path($path));
+
+        $this->assertLessThan($big->getSize(), $stored, 'An 8 MB photo should be stored far smaller.');
+    }
+
+    public function test_a_photo_over_ten_megabytes_is_refused(): void
+    {
+        $user = $this->student();
+
+        $this->withToken($user->createToken('test')->plainTextToken)
+            ->post('/api/profile', [
+                'name' => 'Photo Person',
+                'email' => $user->email,
+                'photo' => $this->noisePng(2400, 2400),
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['photo']);
+    }
+
     public function test_a_document_that_is_not_a_photo_is_stored_exactly_as_it_arrived(): void
     {
         $user = $this->student();
@@ -132,6 +182,39 @@ class PhotoUploadTest extends TestCase
     /* ---------------------------------------------------------------------
      | Helpers
      |--------------------------------------------------------------------- */
+
+    /**
+     * A real PNG that weighs what a PNG of noise weighs.
+     *
+     * Laravel's fake()->image() fills one solid colour, which compresses to
+     * almost nothing - useless for testing a size ceiling. Random 4x4 blocks
+     * cannot compress: the file lands just under the raw pixel count, so
+     * 2400x1200 is over the old 4 MB ceiling and 2400x2400 is over the 10 MB
+     * one.
+     */
+    private function noisePng(int $width, int $height): UploadedFile
+    {
+        $image = imagecreatetruecolor($width, $height);
+
+        for ($y = 0; $y < $height; $y += 4) {
+            for ($x = 0; $x < $width; $x += 4) {
+                imagefilledrectangle(
+                    $image,
+                    $x,
+                    $y,
+                    min($x + 3, $width - 1),
+                    min($y + 3, $height - 1),
+                    imagecolorallocate($image, random_int(0, 255), random_int(0, 255), random_int(0, 255)),
+                );
+            }
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'dormpay-noise-').'.png';
+        imagepng($image, $path, 0);
+        imagedestroy($image);
+
+        return new UploadedFile($path, 'noise.png', 'image/png', null, true);
+    }
 
     /** An approved student, ready to call the API. */
     private function student(): User

@@ -495,8 +495,10 @@ service above it. Add the service inside the existing list, and give it the same
   "Demo accounts" below).
 - A photo upload ends up on Cloudinary rather than in the container, and its
   address ends in `.webp`: every photo is re-encoded on the way in, whichever
-  page it came from (`App\Services\WebpImage`). If it is still a `.jpg`, the
-  PHP image is missing `libwebp` - see the `gd` block in `docker/Dockerfile`.
+  page it came from (`App\Services\WebpImage`) — the longest side capped at
+  1600 px, so a 10 MB phone photo lands as a few hundred kilobytes. If it is
+  still a `.jpg`, the PHP image is missing `libwebp` - see the `gd` block in
+  `docker/Dockerfile`.
 - Google sign-in: add the Render callback URI to the OAuth client, otherwise
   Google answers `redirect_uri_mismatch`.
 - Bakong: the QR is generated against `BAKONG_TOKEN`; an expired one shows up as
@@ -1251,8 +1253,9 @@ powershell -ExecutionPolicy Bypass -File scripts/fix-php-uploads.ps1
 ```
 
 That writes `backend/.php-ini/zz-dormpay.ini` — a writable `upload_tmp_dir`
-plus `upload_max_filesize = 8M` and `post_max_size = 24M` (PHP's default 2M is
-too small for phone photos) — and points PHP at it through the **user-scoped**
+plus `upload_max_filesize = 12M` and `post_max_size = 64M` (PHP's default 2M is
+too small for the 10 MB photo the API accepts, and one registration can carry
+five of them) — and points PHP at it through the **user-scoped**
 `PHP_INI_SCAN_DIR` variable. No admin rights needed.
 
 **Then restart the terminal and `php artisan serve`.**

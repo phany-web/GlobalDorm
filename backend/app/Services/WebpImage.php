@@ -5,8 +5,9 @@ namespace App\Services;
 /**
  * Re-encodes an uploaded photo as WebP before it is stored.
  *
- * A phone hands over a 4 MB JPEG where a few hundred kilobytes of WebP show
- * the same picture, and every browser has decoded WebP for years, so photos
+ * A phone hands over a 10 MB JPEG where a few hundred kilobytes of WebP show
+ * the same picture: the longest side is capped at MAX_EDGE pixels and the rest
+ * re-encoded at QUALITY. Every browser has decoded WebP for years, so photos
  * are converted once on the way in and never again. Everything lands here, so
  * an avatar, an identity card, a vehicle photo, a maintenance photo, a chat
  * picture and a scanned document all end up the same format.
@@ -24,6 +25,17 @@ class WebpImage
      * low enough that a photo shrinks by roughly an order of magnitude.
      */
     private const QUALITY = 82;
+
+    /**
+     * The longest side a stored photo may have, in pixels.
+     *
+     * A 12 MP phone photo of a whiteboard or an identity card is ten million
+     * pixels nobody will look at twice. 1600 keeps the small print on a card
+     * readable, keeps the file small enough for a chat bubble to load on a
+     * student's phone, and costs the picture nothing that matters. Anything
+     * smaller passes through at its own size.
+     */
+    private const MAX_EDGE = 1600;
 
     /**
      * The formats worth re-encoding.
@@ -87,6 +99,9 @@ class WebpImage
         imagealphablending($image, false);
         imagesavealpha($image, true);
 
+        // A 12 MP phone photo shows the same picture at a sixth of the pixels.
+        $image = self::fit($image);
+
         $target = self::tempPath();
         $written = self::quietly(static fn () => imagewebp($image, $target, self::QUALITY));
 
@@ -103,6 +118,42 @@ class WebpImage
             'name' => self::name($originalName),
             'mime' => 'image/webp',
         ];
+    }
+
+    /**
+     * Shrink a picture whose longest side is bigger than MAX_EDGE.
+     *
+     * The aspect ratio is kept, the small picture is returned untouched, and a
+     * GD that cannot scale simply keeps the original - the encode is still
+     * what the upload promised, just at the size it arrived in.
+     *
+     * @param  \GdImage  $image
+     * @return \GdImage
+     */
+    private static function fit($image)
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $edge = max($width, $height);
+
+        if ($edge <= self::MAX_EDGE) {
+            return $image;
+        }
+
+        $scaled = self::quietly(static fn () => imagescale(
+            $image,
+            (int) round($width * self::MAX_EDGE / $edge),
+            (int) round($height * self::MAX_EDGE / $edge),
+            IMG_BICUBIC_FIXED,
+        ));
+
+        if (! $scaled) {
+            return $image;
+        }
+
+        imagedestroy($image);
+
+        return $scaled;
     }
 
     /**

@@ -41,9 +41,10 @@ $content = @"
 ; Uploads must go somewhere this Windows user can actually write to.
 upload_tmp_dir = "$uploadTmpIni"
 
-; Room for phone photos (PHP's default is only 2M)
-upload_max_filesize = 8M
-post_max_size = 24M
+; Room for phone photos - 10 MB each is what the API accepts, and a
+; registration can carry five of them in one request.
+upload_max_filesize = 12M
+post_max_size = 64M
 "@
 
 [System.IO.File]::WriteAllText($iniFile, $content, (New-Object System.Text.UTF8Encoding($false)))

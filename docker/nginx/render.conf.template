@@ -12,7 +12,7 @@
 #    * the FastCGI address. php-fpm is a process in this container, not a
 #      service on a shared network, so it answers on the loopback address.
 #
-#  Everything else - the front controller, the asset caching, the 24M body
+#  Everything else - the front controller, the asset caching, the 64M body
 #  limit, the log destinations - is deliberately identical to default.conf.
 # =============================================================================
 
@@ -29,8 +29,9 @@ server {
 
     charset utf-8;
 
-    # Same ceiling as php.ini (post_max_size) - phone photos are not small.
-    client_max_body_size 24M;
+    # Same ceiling as php.ini (post_max_size) - phone photos are not small,
+    # and one registration can carry five of them.
+    client_max_body_size 64M;
 
     # Give slow requests (a month of invoices as Excel) time to finish.
     fastcgi_read_timeout 120s;

@@ -54,9 +54,10 @@ class MediaStorage
      * Store an uploaded file and say what it actually became.
      *
      * A photo is re-encoded as WebP first (see WebpImage), so the type, name and
-     * size the browser reported are not the ones that end up stored - a 4 MB
-     * phone photo of an identity card lands as a few hundred kilobytes. Call
-     * this instead of put() when that difference has to be recorded.
+     * size the browser reported are not the ones that end up stored - a 10 MB
+     * phone photo lands as a few hundred kilobytes of WebP with its longest side
+     * capped at 1600 px. Call this instead of put() when that difference has to
+     * be recorded.
      */
     public static function store(UploadedFile $file, string $folder): StoredMedia
     {

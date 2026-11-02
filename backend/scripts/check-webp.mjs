@@ -2,17 +2,20 @@
  * Checks that a photo is stored as WebP, before anything ships.
  *
  * The problem this exists for: an upload can be accepted, saved and rendered -
- * so nothing ever complains - while every 4 MB phone photo of an identity card
- * stays 4 MB. Re-encoding happens in exactly one place (`App\Services\WebpImage`,
- * reached only through `MediaStorage`), and that place is only as good as the
- * PHP around it: the image has to be built with libwebp, or GD cannot write the
- * format and the app quietly keeps the original file instead.
+ * so nothing ever complains - while every 10 MB phone photo stays 10 MB.
+ * Shrinking happens in exactly one place (`App\Services\WebpImage`, reached only
+ * through `MediaStorage`): the longest side is capped at 1600 px and the pixels
+ * are re-encoded as WebP, and that place is only as good as the PHP around it -
+ * the image has to be built with libwebp, or GD cannot write the format and the
+ * app quietly keeps the original file instead.
  *
  *   1. the Docker image installs libwebp, builds GD with WebP support, and has exif
  *   2. every upload still goes through MediaStorage - no controller writes a file itself
  *   3. MediaStorage converts in one place and lets go of the temp copy
  *   4. what is recorded is what was stored, not what the browser reported
- *   5. on this machine's PHP, a real JPEG really does come out as a smaller WebP
+ *   5. the API, the page and the containers all accept a 10 MB photo, and none
+ *      of them draws a stricter line behind the others' backs
+ *   6. on this machine's PHP, a real JPEG really does come out as a smaller WebP
  *
  * Run with: npm run check:webp
  */
@@ -86,7 +89,42 @@ check(
 );
 check('a document records the extension it was stored with', /'file_type' => \$stored->extension/.test(documents));
 
-// 5. The real thing: a JPEG in, a WebP out, on the PHP that is installed here.
+// 5. The ceiling: 10 MB in. The API, the page and the containers must all say
+// the same number, or the strictest of them silently wins.
+const auth = read('app/Http/Controllers/Api/AuthController.php');
+const profile = read('app/Http/Controllers/Api/ProfileController.php');
+const maintenance = read('app/Http/Controllers/Api/MaintenanceController.php');
+const register = read('resources/js/pages/register.vue');
+check(
+    'every photo field takes a 10 MB file',
+    (auth.match(/image\|max:10240/g) || []).length === 5 &&
+        (profile.match(/image\|max:10240/g) || []).length === 5 &&
+        (maintenance.match(/image\|max:10240/g) || []).length === 1 &&
+        !/image\|max:(4096|5120|2048)/.test(auth + profile + maintenance),
+    'registration, profile and maintenance photos share one ceiling',
+);
+check(
+    'the register page stops the same 10 MB, said the same way',
+    /MAX_PHOTO = 10 \* 1024 \* 1024/.test(register) && register.includes('under 10 MB'),
+    'one ceiling, said twice: the page before the upload, the API after it',
+);
+const webpImage = read('app/Services/WebpImage.php');
+check(
+    'the encoder caps the longest side at 1600 px',
+    /MAX_EDGE = 1600/.test(webpImage) && /imagescale/.test(webpImage),
+    'a 12 MP photo is shrunk before it is uploaded, whatever the phone sent',
+);
+const phpIni = read('../docker/php/php.ini');
+const nginxConf = read('../docker/nginx/default.conf');
+check(
+    'PHP and nginx have room for the 10 MB photo',
+    phpIni.includes('upload_max_filesize = 12M') &&
+        phpIni.includes('post_max_size = 64M') &&
+        nginxConf.includes('client_max_body_size 64M'),
+    'five photos can travel in one registration request',
+);
+
+// 6. The real thing: a JPEG in, a WebP out, on the PHP that is installed here.
 function php(expression) {
     return execFileSync('php', ['-r', expression], { cwd: root, encoding: 'utf8' });
 }
@@ -97,9 +135,9 @@ try {
         require 'vendor/autoload.php';
 
         $source = tempnam(sys_get_temp_dir(), 'webp-check-').'.jpg';
-        $image = imagecreatetruecolor(900, 600);
-        imagefilledrectangle($image, 0, 0, 900, 600, imagecolorallocate($image, 240, 240, 240));
-        imagefilledrectangle($image, 20, 20, 420, 320, imagecolorallocate($image, 20, 80, 200));
+        $image = imagecreatetruecolor(2400, 1200);
+        imagefilledrectangle($image, 0, 0, 2400, 1200, imagecolorallocate($image, 240, 240, 240));
+        imagefilledrectangle($image, 60, 60, 1260, 960, imagecolorallocate($image, 20, 80, 200));
         imagejpeg($image, $source, 92);
         imagedestroy($image);
 
@@ -141,8 +179,8 @@ check(
     live.error || 'exif_read_data() is available (php.ini: extension=exif)',
 );
 check(
-    'a JPEG really comes out as a WebP of the same picture',
-    live.converted === true && live.format === 'webp' && live.width === 900 && live.height === 600,
+    'a huge JPEG comes out as a WebP capped at 1600 on the longest side',
+    live.converted === true && live.format === 'webp' && live.width === 1600 && live.height === 800,
     live.converted ? `${live.format} ${live.width}x${live.height}` : live.error || 'left unconverted',
 );
 check(

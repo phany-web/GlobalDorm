@@ -117,7 +117,7 @@
                                     @change="pickPhoto"
                                 />
                                 <p class="mt-1 text-[11px] leading-relaxed text-slate-400">
-                                    A square picture works best, up to 4 MB. Saving a new one replaces the photo on file.
+                                    A square picture works best, up to 10 MB. Saving a new one replaces the photo on file.
                                 </p>
                                 <button v-if="photoFile" type="button" class="btn btn-ghost btn-sm mt-2" @click="clearPhoto">
                                     <X class="h-4 w-4" />

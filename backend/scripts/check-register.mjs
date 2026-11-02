@@ -647,8 +647,8 @@ check('the queue can be searched by identity card', /\[\s*entry\.full_name,\s*en
 check('the API generates the register number itself', controller.includes('private function nextStudentId'));
 check(
     'the API validates the identity card and its two sides',
-    controller.includes("'identity_card_front' => 'required|image|max:4096'") &&
-        controller.includes("'identity_card_back' => 'required|image|max:4096'") &&
+    controller.includes("'identity_card_front' => 'required|image|max:10240'") &&
+        controller.includes("'identity_card_back' => 'required|image|max:10240'") &&
         controller.includes("'identity_card_number' => 'required|string|max:50"),
 );
 
