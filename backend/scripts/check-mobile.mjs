@@ -351,13 +351,13 @@ const menu = read('resources/js/components/AppUserMenu.vue');
 check(
     'the top bar drops the two controls on a phone',
     /<AppCurrencyToggle class="hidden md:inline-flex" \/>/.test(topbar) &&
-        /<AppThemeSelect class="hidden xl:inline-flex" \/>/.test(topbar),
-    'two selects and a title do not fit in a narrow window',
+        /<AppThemeSelect class="hidden md:inline-flex" \/>/.test(topbar),
+    'one icon and one flag do not fit beside a title at 320px',
 );
 check(
     'and the user menu picks them up',
-    /<AppCurrencyToggle \/>/.test(menu) && /<AppThemeSelect \/>/.test(menu) && /xl:hidden/.test(menu),
-    'hidden below xl, back from xl up',
+    /<AppCurrencyToggle \/>/.test(menu) && /<AppThemeSelect \/>/.test(menu) && /md:hidden/.test(menu),
+    'hidden below md, back from md up',
 );
 
 // 9h. The drawer covers the page, so the tap that dismisses it has to have
@@ -436,7 +436,7 @@ check(
 // is gone on the phone, so it sits where the currency and the theme do.
 check(
     'the language switch is in the top bar and in the user menu',
-    /<AppLocaleSwitch class="hidden xl:inline-flex" \/>/.test(topbar) && /<AppLocaleSwitch \/>/.test(menu),
+    /<AppLocaleSwitch class="hidden md:inline-flex" \/>/.test(topbar) && /<AppLocaleSwitch \/>/.test(menu),
     'English / ខ្មែរ, beside the other two switches',
 );
 check(
@@ -496,6 +496,22 @@ check(
     'the list names all three; the field shows the one in force',
 );
 check(
+    'the theme field is the mode in force, drawn as an icon',
+    /#value=/.test(themeSelect) &&
+        /import \{ Monitor, Moon, Sun \}/.test(themeSelect) &&
+        /<component :is="iconOf\(/.test(themeSelect) &&
+        !/min-w-\[6\.5rem\]/.test(themeSelect),
+    'a sun, a moon or a screen: the words cost the top bar a width it has not got',
+);
+check(
+    'the language field is the flag, with the letters of the language beside it',
+    /#value=/.test(localeSwitch) &&
+        /<AppFlag :code=/.test(localeSwitch) &&
+        /shortOf\(/.test(localeSwitch) &&
+        !/min-w-\[6\.5rem\]/.test(localeSwitch),
+    'AppFlag draws it: the emoji prints "GB" beside "KH" on Windows',
+);
+check(
     'the language is a select of the two, each named in the language on screen',
     /<AppSelect/.test(localeSwitch) &&
         /t\(`locale\.\$\{option\.code\}`\)/.test(localeSwitch) &&
@@ -515,11 +531,13 @@ check(
     'AppSelect draws one list for all of them, so the corner answers the same keys as a filter',
 );
 check(
-    'the top bar carries them from xl up, and the user menu below that',
-    /<AppThemeSelect class="hidden xl:inline-flex" \/>/.test(topbar) &&
+    'the top bar carries them from md up, and the user menu below that',
+    /<AppThemeSelect class="hidden md:inline-flex" \/>/.test(topbar) &&
+        /<AppLocaleSwitch class="hidden md:inline-flex" \/>/.test(topbar) &&
         /<AppThemeSelect \/>/.test(menu) &&
-        /xl:hidden/.test(menu),
-    'two fields are wider than the two icons they replaced',
+        /<AppLocaleSwitch \/>/.test(menu) &&
+        /md:hidden/.test(menu),
+    'one icon and one flag fit beside the currency; two words did not',
 );
 
 // 10h. The profile reader is what the office looks at when a student is in front

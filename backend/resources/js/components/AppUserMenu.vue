@@ -45,8 +45,8 @@
                     {{ tc(item.label) }}
                 </NuxtLink>
 
-                <!-- The three switches the top bar cannot afford below xl. -->
-                <div class="mt-1.5 space-y-1 border-t border-slate-100 pt-2 xl:hidden dark:border-white/5">
+                <!-- The three switches the top bar cannot afford below md. -->
+                <div class="mt-1.5 space-y-1 border-t border-slate-100 pt-2 md:hidden dark:border-white/5">
                     <div class="flex items-center justify-between gap-2 px-2">
                         <span class="text-[11px] font-semibold text-slate-400">{{ t('locale.label') }}</span>
                         <AppLocaleSwitch />

@@ -15,9 +15,11 @@
         @keydown="onKeydown"
         @blur="hide()"
     >
-        <span class="block truncate" :class="{ 'text-slate-400 dark:text-slate-500': !selected }">
-            {{ selectedLabel }}
-        </span>
+        <slot name="value" :item="selected" :label="selectedLabel">
+            <span class="block truncate" :class="{ 'text-slate-400 dark:text-slate-500': !selected }">
+                {{ selectedLabel }}
+            </span>
+        </slot>
     </button>
 
     <Teleport to="body">
@@ -55,7 +57,10 @@
                     ]"
                     @click="choose(item)"
                 >
-                    <span class="truncate">{{ item.label }}</span>
+                    <span class="flex min-w-0 items-center gap-2">
+                        <slot name="option" :item="item" :index="index" />
+                        <span class="truncate">{{ item.label }}</span>
+                    </span>
                     <Check
                         v-if="index === selectedIndex"
                         class="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-300"
@@ -96,6 +101,14 @@ import { Check } from '@lucide/vue';
 |
 | v-model (including .number and .trim), `change`, `disabled` and `id` - so a
 | <label for> still focuses the field - all behave as they did.
+|
+| Two optional slots draw something other than words, which is what the two
+| switches in the corner of every page need: `#value="{ item }"` replaces what
+| the closed field shows - the theme switch puts the mode's icon there, the
+| language switch its flag - and `#option="{ item }"` puts the same mark on
+| every row. The <option> children still define the list either way; the slots
+| only decorate it, so keyboard, type-ahead and the tick beside the chosen row
+| are untouched.
 */
 defineOptions({ inheritAttrs: false });
 

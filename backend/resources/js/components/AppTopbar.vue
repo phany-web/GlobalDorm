@@ -52,16 +52,16 @@
             </button>
 
             <!-- The currency, the theme and the language live in the user menu
-                 below xl: at 320px this row is already carrying the menu, the
-                 title, search, the bell and the avatar, and six controls do not
-                 fit. From xl up there is room - the theme and the language are
-                 selects now, which is wider than the icon buttons they
-                 replaced, and the bar still has a page title to show. -->
+                 below md: at 320px this row is already carrying the menu, the
+                 title, search, the bell and the avatar. From md up there is
+                 room - all three are one icon, one flag and one money chip
+                 wide (the theme field draws its mode, the language field its
+                 flag), so the bar keeps a page title beside them. -->
             <AppCurrencyToggle class="hidden md:inline-flex" />
 
-            <AppThemeSelect class="hidden xl:inline-flex" />
+            <AppThemeSelect class="hidden md:inline-flex" />
 
-            <AppLocaleSwitch class="hidden xl:inline-flex" />
+            <AppLocaleSwitch class="hidden md:inline-flex" />
 
             <!-- The bell, with its number -->
             <NuxtLink

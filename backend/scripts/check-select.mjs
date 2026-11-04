@@ -112,7 +112,29 @@ const zero = await render({ modelValue: 0 }, [
 
 check('a numeric 0 matches its option instead of reading as empty', visible(zero).includes('All records'));
 
-/* 6. What a screen reader is told: a closed combobox, with no list on screen. */
+/* 7. The two switches in the corner draw a mark instead of the label: a `value`
+      slot takes over the closed field, and is handed the chosen row. */
+const withSlot = await renderToString(
+    createSSRApp({
+        render: () =>
+            h(
+                AppSelect,
+                { modelValue: 'km' },
+                {
+                    default: () => [h('option', { value: 'en' }, 'English'), h('option', { value: 'km' }, 'Khmer')],
+                    value: ({ item, label }) => h('span', { class: 'flag' }, `FLAG:${item.value}:${label}`),
+                },
+            ),
+    }),
+);
+
+check(
+    'a #value slot draws the closed field, and is handed the chosen row',
+    /class="flag"/.test(withSlot) && visible(withSlot).includes('FLAG:km:Khmer'),
+    'the theme switch puts its icon there, the language switch its flag',
+);
+
+/* 8. What a screen reader is told: a closed combobox, with no list on screen. */
 check(
     'the field is a closed combobox button',
     /<button[^>]*role="combobox"/.test(plain) && /aria-expanded="false"/.test(plain),
