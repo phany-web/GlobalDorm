@@ -67,7 +67,6 @@ export default defineConfig({
                     ],
                     '~/composables/useApi': ['useApi', 'apiErrorMessage', 'authToken', 'isUnauthenticated'],
                     '~/composables/useConfirm': ['useConfirm'],
-                    '~/composables/useDropdown': ['useDropdown'],
                     '~/composables/useFormat': ['useFormat'],
                     '~/composables/useLayout': ['useLayout'],
                     '~/composables/useLocale': ['useLocale'],

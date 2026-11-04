@@ -1367,21 +1367,29 @@ between English and Khmer.
 
 ## 🌗 Theme & 🇰🇭 Language
 
-Switches live in the **top bar from md up** and in the **user menu on a phone**
+Switches live in the **top bar from xl up** and in the **user menu below that**
 (on the auth pages: top-right of the card; on the public site: the header). Both
 choices are stored in `localStorage` and applied before the first paint, so
 there is no flash.
 
-The theme is a **dropdown menu** (`AppThemeSelect.vue`): it ticks the mode in
-force instead of cycling blind, and the button carries that mode's icon. The
-language switch is a menu too (`common/AppLocaleSwitch.vue`) - the button shows
-the flag and the letters of the language in force (`🇬🇧 EN`), the list names both
-(`English` / `អង់គ្លេស`) and ticks the one in force. The flags are drawn by
-`common/AppFlag.vue`, not typed: the flag emoji prints as `GB` / `KH` on Windows.
+Both are **dropdown selects** (`AppSelect.vue` — the same field the filters and
+the register form use, so they answer the same keys as everything else):
 
-Both menus are the same behaviour, `composables/useDropdown.js` (open, arrow
-keys, Home/End, Escape, focus-out) - the components keep only their markup and
-their contents, so a phone answers the same keys in the corner of every page.
+| Control | Field shows | List |
+|---|---|---|
+| `AppThemeSelect.vue` | the mode in force (`Dark`) | `Light` / `Dark` / `System` |
+| `common/AppLocaleSwitch.vue` | the language in force (`English`) | `English` / `Khmer`, named in the language currently on screen (`អង់គ្លេស` / `ខ្មែរ` in Khmer) |
+
+Each is an `<AppSelect>` wearing the ordinary `input` / `select` / `input-sm`
+classes, so it is 36px tall, has the app's own chevron and focus ring, and on a
+phone gets the 16px field size (no iOS zoom). The list itself is
+`AppSelect`'s: teleported to `<body>`, 44px rows, the chosen row ticked, arrows
+/ Home / End / type-ahead / Escape, and it opens above a dialog rather than
+behind it.
+
+Two fields are wider than the icon buttons they replaced, which is why they
+start at `xl`: at 1024px the bar still has a page title to show. Below that both
+live in the user menu alongside the currency toggle.
 
 ### Dark / light / system
 

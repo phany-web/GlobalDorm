@@ -295,6 +295,8 @@ export default {
         'Other charges (USD)': 'ការចំណាយផ្សេងៗ (ដុល្លារ)',
         'Other Fees': 'ថ្លៃផ្សេងៗ',
         'Out of service': 'មិនដំណើរការ',
+        'Open the photo': 'បើករូបថត',
+        'Open the photo in a new tab': 'បើករូបថតក្នុងផ្ទាំងថ្មី',
         'Paid against it': 'បានបង់លើវិក្កយបត្រនេះ',
         'Paid on': 'បានបង់នៅ',
         'Part taken': 'មានអ្នកកាន់កាប់មួយផ្នែក',

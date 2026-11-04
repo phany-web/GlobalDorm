@@ -231,22 +231,9 @@
                     </dl>
                 </section>
 
-                <div v-if="photos(reading).length" class="grid gap-3 sm:grid-cols-2">
-                    <a
-                        v-for="photo in photos(reading)"
-                        :key="photo.label"
-                        :href="photo.url"
-                        target="_blank"
-                        rel="noopener"
-                        class="group overflow-hidden rounded-xl border border-slate-100 dark:border-white/10"
-                    >
-                        <img
-                            :src="photo.url"
-                            :alt="photo.label"
-                            class="h-36 w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                        <p class="px-3 py-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ photo.label }}</p>
-                    </a>
+                <div v-if="photos(reading).length" class="space-y-2">
+                    <p class="text-[10px] font-bold tracking-[0.16em] text-slate-400 uppercase">Photos</p>
+                    <AppPhotoGallery :photos="photos(reading)" />
                 </div>
             </div>
 

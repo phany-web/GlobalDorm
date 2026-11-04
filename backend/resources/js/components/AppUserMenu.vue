@@ -45,8 +45,8 @@
                     {{ tc(item.label) }}
                 </NuxtLink>
 
-                <!-- The three switches the top bar cannot afford on a phone. -->
-                <div class="mt-1.5 space-y-1 border-t border-slate-100 pt-2 md:hidden dark:border-white/5">
+                <!-- The three switches the top bar cannot afford below xl. -->
+                <div class="mt-1.5 space-y-1 border-t border-slate-100 pt-2 xl:hidden dark:border-white/5">
                     <div class="flex items-center justify-between gap-2 px-2">
                         <span class="text-[11px] font-semibold text-slate-400">{{ t('locale.label') }}</span>
                         <AppLocaleSwitch />
@@ -100,6 +100,12 @@ const items = computed(() => {
 
 /** Keep the menu open while focus moves between its own items. */
 function onFocusOut(event) {
+    // The language and theme fields open their list in a panel teleported to
+    // <body>, which is outside this menu: focus landing there is still the
+    // visitor using the menu, and closing it here would take the open list
+    // with it before the row was ever clicked.
+    if (event.relatedTarget?.closest?.('[role="listbox"]')) return;
+
     if (!event.currentTarget.contains(event.relatedTarget)) open.value = false;
 }
 

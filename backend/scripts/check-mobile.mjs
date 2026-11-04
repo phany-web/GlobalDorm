@@ -342,7 +342,7 @@ check(
 
 // 9g. The top bar at 320px is already carrying the menu, the title, search, the
 // bell and the avatar. The currency and the theme step into the user menu below
-// md - and they have to land somewhere, because a control that only exists on a
+// xl - and they have to land somewhere, because a control that only exists on a
 // desktop is one that is gone on the phone.
 const topbar = read('resources/js/components/AppTopbar.vue');
 const menu = read('resources/js/components/AppUserMenu.vue');
@@ -350,13 +350,13 @@ const menu = read('resources/js/components/AppUserMenu.vue');
 check(
     'the top bar drops the two controls on a phone',
     /<AppCurrencyToggle class="hidden md:inline-flex" \/>/.test(topbar) &&
-        /<AppThemeSelect class="hidden md:inline-flex" \/>/.test(topbar),
-    'six icons and a title do not fit in 320px',
+        /<AppThemeSelect class="hidden xl:inline-flex" \/>/.test(topbar),
+    'two selects and a title do not fit in a narrow window',
 );
 check(
     'and the user menu picks them up',
-    /<AppCurrencyToggle \/>/.test(menu) && /<AppThemeSelect \/>/.test(menu) && /md:hidden/.test(menu),
-    'hidden below md, back from md up',
+    /<AppCurrencyToggle \/>/.test(menu) && /<AppThemeSelect \/>/.test(menu) && /xl:hidden/.test(menu),
+    'hidden below xl, back from xl up',
 );
 
 // 9h. The drawer covers the page, so the tap that dismisses it has to have
@@ -435,8 +435,8 @@ check(
 // is gone on the phone, so it sits where the currency and the theme do.
 check(
     'the language switch is in the top bar and in the user menu',
-    /<AppLocaleSwitch class="hidden md:inline-flex" \/>/.test(topbar) && /<AppLocaleSwitch \/>/.test(menu),
-    'EN / ខ្មែរ, beside the other two switches',
+    /<AppLocaleSwitch class="hidden xl:inline-flex" \/>/.test(topbar) && /<AppLocaleSwitch \/>/.test(menu),
+    'English / ខ្មែរ, beside the other two switches',
 );
 check(
     'and a field is still 16px on a phone now that it is a button',
@@ -478,59 +478,74 @@ check(
     'the same rule that fixes the font fallback',
 );
 
-// 10g. Light / dark / system was one button that cycled through the three: the
-// only way to learn what the next press did was to press it, and on a phone
-// "dark because I chose dark" and "dark because the system is dark" looked the
-// same. It is a three-row menu now - and the language switch is the same menu
-// with two rows, each wearing its own flag.
+// 10g. Light / dark / system and English / ខ្មែរ are both **dropdown selects**
+// now - AppSelect.vue, the field the filters and the Add student form already
+// use - rather than a button that cycles blind or a popover only the corner of
+// the screen knows how to open. A select names every choice, ticks the one in
+// force, and answers the arrow keys, Home/End, type-ahead and Escape.
 const themeSelect = read('resources/js/components/AppThemeSelect.vue');
 const localeSwitch = read('resources/js/components/common/AppLocaleSwitch.vue');
-const flag = read('resources/js/components/common/AppFlag.vue');
-const dropdown = read('resources/js/composables/useDropdown.js');
+const picker = read('resources/js/components/AppSelect.vue');
 
 check(
-    'the theme is a menu of the three modes, not a button that cycles',
-    /role="listbox"/.test(themeSelect) &&
+    'the theme is a select of the three modes, not a button that cycles',
+    /<AppSelect/.test(themeSelect) &&
         ['Light', 'Dark', 'System'].every((mode) => themeSelect.includes(`tc('${mode}')`)) &&
-        /aria-selected/.test(themeSelect),
-    'the tick says which mode is in force without pressing anything',
+        /<option v-for="option in options"/.test(themeSelect),
+    'the list names all three; the field shows the one in force',
 );
 check(
-    'it opens, closes and keeps its rows reachable without a mouse',
-    /aria-expanded/.test(themeSelect) &&
-        /keydown\.esc/.test(themeSelect) &&
-        /moveFocus/.test(themeSelect) &&
-        /nav-link/.test(themeSelect),
-    'Escape and the arrow keys, and .nav-link is a 44px row on a phone',
+    'the language is a select of the two, each named in the language on screen',
+    /<AppSelect/.test(localeSwitch) &&
+        /t\(`locale\.\$\{option\.code\}`\)/.test(localeSwitch) &&
+        /<option v-for="option in options"/.test(localeSwitch) &&
+        /setLocale\(code\)/.test(localeSwitch),
+    '"English" / "Khmer" in English, "អង់គ្លេស" / "ខ្មែរ" in Khmer',
 );
 check(
-    'the language is a menu of two, each row a flag and a name',
-    /role="listbox"/.test(localeSwitch) &&
-        /<AppFlag :code="option\.code" \/>/.test(localeSwitch) &&
-        /aria-selected/.test(localeSwitch) &&
-        /nav-link/.test(localeSwitch),
-    'the flag is read before the word, and the tick says which language is in force',
+    'and both are the same field the rest of the console uses',
+    /\binput\b/.test(themeSelect) &&
+        /\bselect\b/.test(themeSelect) &&
+        /\binput\b/.test(localeSwitch) &&
+        /\bselect\b/.test(localeSwitch) &&
+        /role="listbox"/.test(picker) &&
+        /aria-selected/.test(picker) &&
+        /<Teleport to="body">/.test(picker),
+    'AppSelect draws one list for all of them, so the corner answers the same keys as a filter',
 );
 check(
-    'the button says which language is showing, beside the word',
-    /<AppFlag :code="locale" \/>/.test(localeSwitch) && /current\.short/.test(localeSwitch),
-    'a flag and EN on the button, so the corner never hides the answer',
+    'the top bar carries them from xl up, and the user menu below that',
+    /<AppThemeSelect class="hidden xl:inline-flex" \/>/.test(topbar) &&
+        /<AppThemeSelect \/>/.test(menu) &&
+        /xl:hidden/.test(menu),
+    'two fields are wider than the two icons they replaced',
+);
+
+// 10h. The profile reader is what the office looks at when a student is in front
+// of them: "Two on file" beside the bike answers nothing, and neither does a
+// missing identity card number. Every field the student filled in is read out,
+// and every picture is drawn - the identity card both sides included - with a
+// tap to see it at full size.
+const studentsPage = read('resources/js/pages/dashboard/students/index.vue');
+const gallery = read('resources/js/components/common/AppPhotoGallery.vue');
+
+check(
+    'the profile reader draws every picture the student handed over',
+    /<AppPhotoGallery :photos="readingPhotos" \/>/.test(studentsPage) &&
+        ['user?.photo', 'identity_card_front', 'identity_card_back', 'vehicle_photo_1', 'vehicle_photo_2'].every(
+            (field) => studentsPage.includes(field),
+        ) &&
+        !/Two on file|One on file/.test(studentsPage),
+    'the card and the bike are evidence; a count of files is not',
 );
 check(
-    'both menus are one behaviour, not two copies of a keyboard',
-    /useDropdown\(\)/.test(themeSelect) &&
-        /useDropdown\(\)/.test(localeSwitch) &&
-        !/querySelectorAll/.test(themeSelect) &&
-        !/querySelectorAll/.test(localeSwitch) &&
-        /export function useDropdown/.test(dropdown) &&
-        /moveFocus/.test(dropdown) &&
-        /openAt/.test(dropdown),
-    'opening, ticking, Escape and the arrow keys live in composables/useDropdown.js',
-);
-check(
-    'the flags are drawn, not typed',
-    /viewBox="0 0 20 14"/.test(flag) && /code === 'en'/.test(flag) && /#E00025/.test(flag),
-    'Windows prints GB / KH for the flag emoji, which reads as a bug',
+    'and the gallery opens one across the screen, arrows and Escape included',
+    /z-\[80\]/.test(gallery) &&
+        /ArrowRight/.test(gallery) &&
+        /Escape/.test(gallery) &&
+        /mediaUrl\(/.test(gallery) &&
+        /tc\(photo\.label\)/.test(gallery),
+    'Cloudinary addresses and public-disk paths both resolve, in Khmer too',
 );
 
 const failed = results.filter((entry) => !entry.ok);

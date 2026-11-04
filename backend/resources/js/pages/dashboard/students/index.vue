@@ -547,7 +547,8 @@
                     </dl>
                 </section>
 
-                <!-- The motorbike in the shed, and its photos when there are any. -->
+                <!-- The motorbike in the shed. Its pictures are below, with the
+                     rest of what the student photographed. -->
                 <section v-if="readingVehicle.length">
                     <h3 class="mb-3 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">Vehicle</h3>
                     <dl class="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
@@ -560,6 +561,13 @@
                             </dd>
                         </div>
                     </dl>
+                </section>
+
+                <!-- Everything the student photographed, at a size you can read.
+                     A count of files is not evidence; the picture is. -->
+                <section v-if="readingPhotos.length" class="border-t border-slate-100 pt-5 dark:border-white/5">
+                    <h3 class="mb-3 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">Photos</h3>
+                    <AppPhotoGallery :photos="readingPhotos" />
                 </section>
 
                 <!-- The ledger that follows the student, which only the office may read. -->
@@ -1195,14 +1203,6 @@ function hasVehicle(student) {
     return student?.vehicle_type === 'motorcycle' || student?.vehicle_type === 'bicycle';
 }
 
-/** How many photos of the bike are on file. */
-function photoNote(student) {
-    const photos = [student?.vehicle_photo_1, student?.vehicle_photo_2].filter(Boolean);
-
-    if (!photos.length) return 'None on file';
-    return photos.length === 1 ? 'One on file' : 'Two on file';
-}
-
 /**
  * Self-registered and still waiting: the account exists but cannot sign in
  * until the office confirms it.
@@ -1398,7 +1398,10 @@ const readingFacts = computed(() => {
         { label: 'Date of birth', value: student.date_of_birth ? formatDate(student.date_of_birth) : '—' },
         { label: 'Age', value: student.age ? String(student.age) : '—' },
         { label: 'Email', value: student.user?.email || '—' },
+        { label: 'Login name', value: student.user?.name || '—' },
         { label: 'Phone', value: student.user?.phone || '—' },
+        { label: 'Facebook', value: student.facebook || '—' },
+        { label: 'Identity card no.', value: student.identity_card_number || '—' },
         { label: 'University', value: student.university || '—' },
         { label: 'Faculty', value: student.faculty || '—' },
         { label: 'Major', value: student.major || '—' },
@@ -1406,7 +1409,13 @@ const readingFacts = computed(() => {
         { label: 'Studies or work', value: workNote(student) },
         { label: 'Emergency contact', value: contactNote(student) },
         { label: 'Checked in', value: student.check_in_date ? formatDate(student.check_in_date) : '—' },
+        { label: 'Registered', value: student.created_at ? formatDate(student.created_at) : '—' },
     ];
+
+    // A resident who has left still has a record; say when they went.
+    if (student.check_out_date) {
+        facts.push({ label: 'Checked out', value: formatDate(student.check_out_date) });
+    }
 
     // Whatever is taken off their bills, when anything is.
     const discount = discountText(student);
@@ -1433,7 +1442,7 @@ const readingHousing = computed(() => {
     ];
 });
 
-/** The motorbike in the shed, and the photos of it, when there is one. */
+/** The motorbike in the shed, when there is one. */
 const readingVehicle = computed(() => {
     const student = reading.value;
     if (!hasVehicle(student)) return [];
@@ -1442,8 +1451,26 @@ const readingVehicle = computed(() => {
         { label: 'Vehicle', value: vehicleLabel(student.vehicle_type) },
         { label: 'Plate', value: student.vehicle_plate || '—' },
         { label: 'Model', value: student.vehicle_model || '—' },
-        { label: 'Photos', value: photoNote(student) },
     ];
+});
+
+/**
+ * Every picture the student handed over - themselves, both sides of the
+ * identity card, the vehicle and its plate - in the order they should be read.
+ * The gallery drops the empty slots, so a student who keeps no bike simply
+ * shows three.
+ */
+const readingPhotos = computed(() => {
+    const student = reading.value;
+    if (!student) return [];
+
+    return [
+        { label: 'Photo of the student', url: student.user?.photo },
+        { label: 'Identity card, front', url: student.identity_card_front },
+        { label: 'Identity card, back', url: student.identity_card_back },
+        { label: 'The vehicle', url: student.vehicle_photo_1 },
+        { label: 'The plate', url: student.vehicle_photo_2 },
+    ].filter((photo) => Boolean(photo.url));
 });
 
 /* --------------------------------------------------------- writing a record */
