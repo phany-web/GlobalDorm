@@ -227,6 +227,15 @@
                         </option>
                     </AppSelect>
 
+                    <!-- Filter by Birth Month (សិស្សកើតក្នុងខែតែមួយ): the birthday
+                         roster the office writes a card from every month. -->
+                    <AppSelect v-model="birthMonth" class="input w-full py-2 sm:w-44" aria-label="Filter by birth month">
+                        <option value="">All birth months (គ្រប់ខែកំណើត)</option>
+                        <option v-for="opt in birthMonthOptions" :key="opt.value" :value="opt.value">
+                            {{ opt.label }}
+                        </option>
+                    </AppSelect>
+
                     <AppSelect v-model="gender" class="input w-full py-2 sm:w-32" aria-label="Filter by gender">
                         <option value="">All genders</option>
                         <option value="male">Male</option>
@@ -919,6 +928,7 @@ import {
     UserX,
 } from '@lucide/vue';
 import { rulesLabel } from '~/utils/discount';
+import { monthOfDate } from '~/utils/dates';
 
 /*
 | Students: the register of residents.
@@ -1017,6 +1027,8 @@ const CALENDAR_MONTHS = [
 ];
 
 const regMonth = ref('');
+/** The month somebody was born in - the birthday roster's own question. */
+const birthMonth = ref('');
 const gender = ref('');
 const state = ref('');
 const housing = ref('');
@@ -1043,6 +1055,28 @@ const monthOptions = computed(() => {
     }));
 });
 
+/**
+ * The same twelve months, counted by the day each resident was born: "who is
+ * turning a year older while they live here?" - the list the office writes a
+ * card from every month. A resident with no date of birth is counted nowhere,
+ * and `monthOfDate` reads the month off the written date, so no timezone can
+ * move a 1st-of-the-month birthday into the month before.
+ */
+const birthMonthOptions = computed(() => {
+    const counts = {};
+
+    students.value.forEach((student) => {
+        const month = monthOfDate(student.date_of_birth);
+        if (month) counts[month] = (counts[month] || 0) + 1;
+    });
+
+    return CALENDAR_MONTHS.map((m) => ({
+        value: m.value,
+        label: counts[m.value] ? `${m.label} (${counts[m.value]})` : m.label,
+        count: counts[m.value] || 0,
+    }));
+});
+
 /*
 | The filters narrow what the table is handed, so the counts above and the
 | rows below always agree with the same set of residents.
@@ -1057,6 +1091,10 @@ const filtered = computed(() =>
             const m = String(d.getMonth() + 1).padStart(2, '0');
             if (m !== regMonth.value) return false;
         }
+        // A birthday is a calendar day, not an instant: read the month off the
+        // date the office wrote, so nobody's month depends on the timezone the
+        // console is opened in.
+        if (birthMonth.value && monthOfDate(student.date_of_birth) !== birthMonth.value) return false;
         if (gender.value && student.gender !== gender.value) return false;
         if (state.value && student.status !== state.value) return false;
         if (housing.value === 'assigned' && !student.bed_id) return false;

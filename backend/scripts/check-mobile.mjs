@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { monthOfDate } from '../resources/js/utils/dates.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
@@ -546,6 +547,43 @@ check(
         /mediaUrl\(/.test(gallery) &&
         /tc\(photo\.label\)/.test(gallery),
     'Cloudinary addresses and public-disk paths both resolve, in Khmer too',
+);
+
+const meetingsPage = read('resources/js/pages/dashboard/meetings/index.vue');
+
+check(
+    'the meeting register comes down through the API, with the token on the request',
+    /api\.download\(\s*`\/meetings\/\$\{meeting\.id\}\/export\?format=\$\{format\}`/.test(meetingsPage) &&
+        !/window\.open\(`?\/api\/meetings/.test(meetingsPage),
+    'window.open asked as a stranger and got "Unauthenticated." instead of a file',
+);
+check(
+    'and the button says it is working, and refuses a second tap',
+    /:disabled="exporting"/.test(meetingsPage) && /const exporting = ref\(false\)/.test(meetingsPage),
+    'a download on a slow connection must not look like a dead button',
+);
+
+// 10i. "Who was born in this month?" - the list the office writes a birthday card
+// from, asked of the same register. The month is read off the written date: a
+// birthday is a calendar day, and `new Date('2005-03-01')` is midnight UTC, which
+// is still February west of Greenwich.
+check(
+    'the register can be narrowed to the residents born in one month',
+    /v-model="birthMonth"/.test(studentsPage) &&
+        /v-for="opt in birthMonthOptions"/.test(studentsPage) &&
+        /monthOfDate\(student\.date_of_birth\)/.test(studentsPage),
+    'fourteen months of the year are not a filter',
+);
+check(
+    'and the month is taken off the date itself, so no timezone can move it',
+    monthOfDate('2005-03-14') === '03' &&
+        monthOfDate('2005-12-01') === '12' &&
+        monthOfDate('2005-3-9') === '03' &&
+        monthOfDate('2005-03-01T00:00:00.000000Z') === '03' &&
+        monthOfDate('') === '' &&
+        monthOfDate(null) === '' &&
+        monthOfDate('not a date') === '',
+    'the same question the filter asks, answered by the module it imports',
 );
 
 const failed = results.filter((entry) => !entry.ok);

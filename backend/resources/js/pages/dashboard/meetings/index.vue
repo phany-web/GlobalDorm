@@ -220,8 +220,18 @@
                         <button v-if="detailMeeting.status === 'open'" type="button" class="btn btn-ghost btn-xs" @click="markAllAbsent">
                             Mark remaining absent
                         </button>
-                        <button type="button" class="btn btn-ghost btn-xs" @click="exportMeeting('xlsx')">
-                            <Download class="h-3.5 w-3.5" /> Export
+                        <!-- The file is fetched by the app, not by a new tab:
+                             `window.open('/api/...')` travels without the token,
+                             so the API turned it away and nothing arrived. -->
+                        <button
+                            type="button"
+                            class="btn btn-ghost btn-xs"
+                            :disabled="exporting"
+                            @click="exportMeeting('xlsx')"
+                        >
+                            <RefreshCw v-if="exporting" class="h-3.5 w-3.5 animate-spin" />
+                            <Download v-else class="h-3.5 w-3.5" />
+                            {{ exporting ? 'Exporting…' : 'Export' }}
                         </button>
                     </div>
                 </div>
@@ -1076,8 +1086,42 @@ async function markAllAbsent() {
     }
 }
 
-function exportMeeting(format) {
-    window.open(`/api/meetings/${detailMeeting.value.id}/export?format=${format}`, '_blank');
+/*
+| The register as a file.
+|
+| `window.open('/api/meetings/…/export')` used to open a tab that asked the API
+| as a stranger - a navigation carries no token - so the tab printed
+| "Unauthenticated." and the office never saw a spreadsheet. `api.download`
+| makes the request the way every other call on the page does, and then hands
+| the bytes to the browser with a name it can save.
+*/
+const exporting = ref(false);
+
+async function exportMeeting(format = 'xlsx') {
+    const meeting = detailMeeting.value;
+    if (exporting.value || !meeting?.id) return;
+
+    exporting.value = true;
+    try {
+        await api.download(`/meetings/${meeting.id}/export?format=${format}`, exportFilename(meeting, format));
+        toast.success('The register is on its way', 'The attendance sheet has been downloaded.');
+    } catch (err) {
+        toast.fromError(err, 'The register could not be exported');
+    } finally {
+        exporting.value = false;
+    }
+}
+
+/** 'Monthly meeting-2026-11-02.xlsx': the meeting's own name, minus what a file name cannot hold. */
+function exportFilename(meeting, format) {
+    const stem = String(meeting.title || 'meeting')
+        .replace(/[\\/:*?"<>|]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 60);
+    const day = String(meeting.scheduled_at || '').slice(0, 10);
+
+    return `${stem || 'meeting'}${day ? `-${day}` : ''}.${format}`;
 }
 
 // ── Anti-Screenshot Protected My QR ───────────────────────────────────────
