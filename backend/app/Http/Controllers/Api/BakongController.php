@@ -99,7 +99,7 @@ class BakongController extends Controller
             return response()->json(['message' => 'The amount is more than what is left on this bill'], 422);
         }
 
-        $qr = BakongService::buildQr($amount, $currency, $bill->bill_number, $bill->student?->full_name);
+        $qr = BakongService::buildQr($amount, $currency, $bill->bill_number, $bill->student?->full_name ?? $bill->user?->name);
 
         // Remembered server-side: the check books this amount (never one the
         // browser sends), and bakong:reconcile can find the code even after
@@ -333,7 +333,11 @@ class BakongController extends Controller
         if ($request->user()?->role === 'student') {
             $myStudentId = $request->user()->student?->id;
 
-            if (! $myStudentId || $bill->student_id !== $myStudentId) {
+            // Their student bill, or a role bill addressed to their account.
+            $mine = ($myStudentId && $bill->student_id === $myStudentId)
+                || ($bill->user_id && $bill->user_id === $request->user()->id);
+
+            if (! $mine) {
                 return response()->json(['message' => 'You can only pay your own bills'], 403);
             }
         }

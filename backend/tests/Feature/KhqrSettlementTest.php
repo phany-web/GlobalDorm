@@ -121,6 +121,40 @@ class KhqrSettlementTest extends TestCase
         $this->assertEquals(99, $this->bill->fresh()->remaining_balance);
     }
 
+    public function test_a_leaders_role_bill_is_booked_when_paid(): void
+    {
+        $this->user->update(['role' => 'leader']);
+
+        $this->test_a_role_bill_with_no_student_is_booked_when_paid();
+    }
+
+    public function test_a_role_bill_with_no_student_is_booked_when_paid(): void
+    {
+        // BILL-NOV2026-U113-...: addressed to the account, no student record.
+        $roleBill = Bill::create([
+            'user_id' => $this->user->id,
+            'bill_number' => 'BILL-NOV2026-U'.$this->user->id.'-TEST',
+            'month' => 'November',
+            'year' => (int) date('Y'),
+            'monthly_rent' => 0.01,
+            'total_due' => 0.01,
+            'remaining_balance' => 0.01,
+            'status' => 'unpaid',
+            'due_date' => date('Y-m-d'),
+        ]);
+        $this->fakeBakong('paid');
+
+        $qr = $this->asStudent()->postJson('/api/bakong/khqr', ['bill_id' => $roleBill->id])->assertOk()->json();
+
+        $this->asStudent()->postJson('/api/bakong/check', ['md5' => $qr['md5'], 'bill_id' => $roleBill->id])
+            ->assertOk()
+            ->assertJsonPath('paid', true);
+
+        $this->assertSame('paid', $roleBill->fresh()->status);
+        $this->assertSame($this->user->id, Payment::first()->user_id);
+        $this->assertDatabaseHas('notifications', ['user_id' => $this->user->id, 'type' => 'payment_success']);
+    }
+
     public function test_a_code_the_server_never_issued_is_refused(): void
     {
         $this->fakeBakong('paid');

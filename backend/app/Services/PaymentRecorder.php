@@ -33,7 +33,7 @@ class PaymentRecorder
         ?string $notes = null,
         bool $idempotent = true,
     ): array {
-        $bill->loadMissing('student');
+        $bill->loadMissing(['student', 'user']);
         $key = ($idempotent && $reference) ? $reference : null;
 
         try {
@@ -86,8 +86,14 @@ class PaymentRecorder
 
         $amountUsd = round($amountUsd, 2);
 
+        // A bill belongs to a student, or - for role billing (BILL-...-U{id}-...)
+        // - straight to a user with no student record. Both must book.
+        $payerUserId = $bill->student?->user_id ?? $bill->user_id;
+        $payerName = $bill->student?->full_name ?? $bill->user?->name ?? 'A resident';
+
         $payment = Payment::create([
             'bill_id' => $bill->id,
+            'user_id' => $payerUserId,
             'student_id' => $bill->student_id,
             'payment_number' => 'PAY-'.strtoupper(uniqid()),
             'amount' => $amountUsd,
@@ -111,16 +117,18 @@ class PaymentRecorder
             'status' => $newRemaining <= 0 ? 'paid' : 'partial',
         ]);
 
-        Notification::create([
-            'user_id' => $bill->student->user_id,
-            'title' => 'Payment Successful',
-            'message' => 'Your payment of $'.number_format($amountUsd, 2).' for bill '.$bill->bill_number.' has been received.',
-            'type' => 'payment_success',
-        ]);
+        if ($payerUserId) {
+            Notification::create([
+                'user_id' => $payerUserId,
+                'title' => 'Payment Successful',
+                'message' => 'Your payment of $'.number_format($amountUsd, 2).' for bill '.$bill->bill_number.' has been received.',
+                'type' => 'payment_success',
+            ]);
+        }
 
         Notification::toAdmins(
             'Payment submitted',
-            $bill->student->full_name.' paid $'.number_format($amountUsd, 2).' for bill '.$bill->bill_number.'.',
+            $payerName.' paid $'.number_format($amountUsd, 2).' for bill '.$bill->bill_number.'.',
             'payment_success',
         );
 
