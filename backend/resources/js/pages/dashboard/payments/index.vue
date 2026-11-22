@@ -4,19 +4,13 @@
             title="Payments"
             :subtitle="
                 isStudent
-                    ? 'Your receipts, and what each one paid for'
+                    ? 'Every payment you have made, with its receipt'
                     : 'Every receipt in the register, and how the money arrived'
             "
             refresh
             :busy="loading"
             @refresh="load"
         >
-            <template #actions>
-                <NuxtLink v-if="isStudent" to="/dashboard/billing" class="btn btn-primary btn-sm">
-                    <CreditCard class="h-4 w-4" />
-                    Pay an invoice
-                </NuxtLink>
-            </template>
         </AppPageHeader>
 
         <!-- The API refused or the network failed: one panel, one way out. -->
@@ -41,9 +35,11 @@
             <span class="skeleton mt-2 block h-10 w-3/4" />
         </div>
 
+        <StudentPayments v-else-if="isStudent" :payments="payments" :bills="bills" />
+
         <template v-else>
             <!-- What the receipts come to, at a glance (the office). -->
-            <div v-if="!isStudent" class="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <AppStat
                     label="Received"
                     :value="money(totals.received)"
@@ -67,47 +63,6 @@
                     hint="Pending, failed or refunded"
                 />
             </div>
-
-            <!-- A student: what they have handed over, and what is still owed. -->
-            <div v-else class="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <AppStat
-                        label="Paid to date"
-                        :value="money(totals.received)"
-                        :icon="CheckCircle2"
-                        tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300"
-                        :hint="moneyBoth(totals.received)"
-                    />
-                    <AppStat
-                        label="Total Receipts"
-                        :value="number(totals.count)"
-                        :icon="Receipt"
-                        hint="All verified payments"
-                    />
-                    <AppStat
-                        label="Paid This Month"
-                        :value="money(totals.month)"
-                        :icon="CalendarDays"
-                        tone="bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300"
-                        hint="Banked since 1st of month"
-                    />
-                    <AppStat
-                        label="Outstanding"
-                        :value="money(outstanding)"
-                        :icon="Clock"
-                        tone="bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300"
-                        :hint="outstanding > 0 ? 'Across your open invoices' : 'Nothing is outstanding'"
-                    >
-                        <template #footer>
-                            <NuxtLink
-                                to="/dashboard/billing"
-                                class="text-xs font-semibold text-brand-600 dark:text-brand-300 flex items-center gap-1 hover:underline mt-1"
-                            >
-                                <span>Go to Invoices</span>
-                                <ArrowRight class="h-3 w-3" />
-                            </NuxtLink>
-                        </template>
-                    </AppStat>
-                </div>
 
             <AppTable
                 :columns="columns"
@@ -187,7 +142,7 @@
 </template>
 
 <script setup>
-import { AlertTriangle, ArrowRight, Banknote, CalendarDays, CheckCircle2, Clock, CreditCard, Receipt } from '@lucide/vue';
+import { AlertTriangle, Banknote, CalendarDays, Clock, Receipt } from '@lucide/vue';
 import { PAYMENT_METHODS } from '~/utils/constants';
 
 /*
@@ -207,7 +162,7 @@ definePageMeta({ layout: 'dashboard', middleware: 'auth', title: 'Payments' });
 
 const api = useApi();
 const auth = useAuthStore();
-const { money, moneyBoth, number, formatDateTime, humanise } = useFormat();
+const { money, number, formatDateTime, humanise } = useFormat();
 
 const isStudent = computed(() => auth.isStudent);
 
@@ -264,11 +219,6 @@ const totals = computed(() => {
         pending: filtered.value.filter((payment) => payment.status !== 'completed').length,
     };
 });
-
-/** What the student's open invoices still come to (0 for the office). */
-const outstanding = computed(() =>
-    bills.value.reduce((sum, bill) => sum + (parseFloat(bill.remaining_balance) || 0), 0),
-);
 
 const columns = computed(() => {
     const all = [

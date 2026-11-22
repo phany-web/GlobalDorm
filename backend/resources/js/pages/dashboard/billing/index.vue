@@ -1,11 +1,11 @@
 <template>
     <div>
         <AppPageHeader
-            :eyebrow="isStudent ? 'Student Workspace' : 'Finance & Billing'"
-            :title="isStudent ? 'My Invoices & Billing' : 'Billing Register'"
+            :eyebrow="isStudent ? '' : 'Finance & Billing'"
+            :title="isStudent ? 'Billing' : 'Billing Register'"
             :subtitle="
                 isStudent
-                    ? 'Track your monthly dormitory bills, payment statements and receipts'
+                    ? 'What you owe, when it is due, and every invoice so far'
                     : 'Overview of all estate invoices, receivable balances and collections'
             "
             refresh
@@ -27,16 +27,6 @@
                     <Plus class="h-4 w-4" />
                     <span>Create Invoice</span>
                 </NuxtLink>
-
-                <button
-                    v-if="isStudent && balance > 0 && current"
-                    type="button"
-                    class="btn btn-primary btn-sm shadow-sm"
-                    @click="openPay(current)"
-                >
-                    <CreditCard class="h-4 w-4" />
-                    <span>Pay {{ money(balance) }}</span>
-                </button>
             </template>
         </AppPageHeader>
 
@@ -55,6 +45,15 @@
         </div>
 
         <!-- Skeleton Loading -->
+        <div v-else-if="loading && isStudent" class="mx-auto max-w-4xl">
+            <div class="card p-8">
+                <span class="skeleton block h-4 w-40" />
+                <span class="skeleton mt-4 block h-12 w-48" />
+                <span class="skeleton mt-4 block h-4 w-56" />
+            </div>
+            <span class="skeleton mt-8 block h-20 w-full rounded-2xl" />
+        </div>
+
         <div v-else-if="loading" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div v-for="tile in 4" :key="tile" class="card p-5">
                 <span class="skeleton block h-3 w-24" />
@@ -63,9 +62,11 @@
             </div>
         </div>
 
+        <StudentBilling v-else-if="isStudent" :bills="bills" @pay="openPay" />
+
         <template v-else>
             <!-- 1. KPI Stats Grid for Office / Admin -->
-            <div v-if="!isStudent" class="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <AppStat
                     label="Total Invoiced"
                     :value="money(totals.invoiced)"
@@ -94,201 +95,6 @@
                     tone="bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300"
                     hint="Waiting on student settlement"
                 />
-            </div>
-
-            <!-- 2. KPI Stats Grid for Student -->
-            <div v-if="isStudent" class="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <AppStat
-                    label="Total Balance Due"
-                    :value="money(balance)"
-                    :hint="balance > 0 ? moneyBoth(balance) : 'All invoices settled in full'"
-                    :icon="Wallet"
-                    :tone="balance > 0 ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' : 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400'"
-                />
-                <AppStat
-                    label="Current Statement"
-                    :value="current ? money(current.total_due) : 'None Due'"
-                    :hint="current ? (current.status === 'paid' ? 'Paid in full' : `Due ${formatDate(current.due_date)}`) : 'No open bills'"
-                    :icon="Receipt"
-                    tone="bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300"
-                />
-                <AppStat
-                    label="Paid To Date"
-                    :value="money(totals.collected)"
-                    :hint="`${number(paidCount)} settled statements`"
-                    :icon="CheckCircle2"
-                    tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300"
-                />
-                <AppStat
-                    label="Total Statements"
-                    :value="number(bills.length)"
-                    :hint="`${number(unpaidCount)} pending payment`"
-                    :icon="FileText"
-                    tone="bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300"
-                />
-            </div>
-
-            <!-- 3. Student Active Invoice Spotlight & Quick Services -->
-            <div v-if="isStudent && current" class="mb-6 grid gap-5 lg:grid-cols-3">
-                <!-- Left 2 Cols: Statement Card -->
-                <div class="card card-sheen transition-all duration-300 hover:shadow-card-hover dark:hover:shadow-card-hover-dark lg:col-span-2">
-                    <div class="card-header border-b border-slate-100 dark:border-white/5 pb-3">
-                        <div class="flex items-center gap-2.5">
-                            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400 shadow-xs">
-                                <ReceiptText class="h-4.5 w-4.5" />
-                            </span>
-                            <div class="min-w-0">
-                                <p class="card-title truncate text-sm font-bold text-slate-800 dark:text-slate-100">
-                                    {{ monthLabel(current.month, current.year) }} Billing Statement
-                                </p>
-                                <p class="card-subtitle font-mono text-[11px] text-slate-400">
-                                    Invoice #{{ current.bill_number }}
-                                </p>
-                            </div>
-                        </div>
-                        <AppBadge :status="current.status" />
-                    </div>
-
-                    <div class="card-body">
-                        <!-- 4-metric charge breakdown -->
-                        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                            <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/5 dark:bg-white/5">
-                                <dt class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                                    Total Billed
-                                </dt>
-                                <dd class="mt-1 text-lg font-extrabold text-slate-900 dark:text-white">
-                                    {{ money(current.total_due) }}
-                                </dd>
-                            </div>
-                            <div class="rounded-xl border border-emerald-100 bg-emerald-50/40 p-3.5 dark:border-emerald-500/10 dark:bg-emerald-500/5">
-                                <dt class="text-[10px] font-bold tracking-wider text-emerald-600 dark:text-emerald-400 uppercase">
-                                    Amount Paid
-                                </dt>
-                                <dd class="mt-1 text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
-                                    {{ money(current.amount_paid) }}
-                                </dd>
-                            </div>
-                            <div class="rounded-xl border border-amber-100 bg-amber-50/40 p-3.5 dark:border-amber-500/10 dark:bg-amber-500/5">
-                                <dt class="text-[10px] font-bold tracking-wider text-amber-600 dark:text-amber-400 uppercase">
-                                    Remaining
-                                </dt>
-                                <dd class="mt-1 text-lg font-extrabold text-slate-900 dark:text-white">
-                                    {{ money(current.remaining_balance) }}
-                                </dd>
-                            </div>
-                            <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/5 dark:bg-white/5">
-                                <dt class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                                    Due Date
-                                </dt>
-                                <dd class="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-200">
-                                    {{ formatDate(current.due_date) }}
-                                </dd>
-                            </div>
-                        </dl>
-
-                        <!-- Progress indicator -->
-                        <div class="mt-4 rounded-xl border border-slate-100 bg-slate-50/50 p-3 dark:border-white/5 dark:bg-white/5">
-                            <div class="flex items-center justify-between text-xs mb-1.5">
-                                <span class="font-medium text-slate-700 dark:text-slate-300">Payment Fulfillment</span>
-                                <span class="font-bold text-slate-900 dark:text-white">{{ percent(paidShare(current)) }} Complete</span>
-                            </div>
-                            <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
-                                <div
-                                    class="h-full animate-grow-x origin-left rounded-full bg-gradient-to-r from-brand-500 to-emerald-500 transition-all duration-500"
-                                    :style="{ width: `${paidShare(current)}%` }"
-                                />
-                            </div>
-                        </div>
-
-                        <!-- Action Bar -->
-                        <div class="mt-5 flex flex-wrap items-center gap-2.5">
-                            <button
-                                v-if="owes(current)"
-                                type="button"
-                                class="btn btn-primary btn-sm shadow-sm"
-                                @click="openPay(current)"
-                            >
-                                <CreditCard class="h-4 w-4" />
-                                <span>Pay Now with ABA / KHQR (${{ current.remaining_balance }})</span>
-                            </button>
-
-                            <NuxtLink :to="`/dashboard/billing/${current.id}`" class="btn btn-secondary btn-sm">
-                                <ReceiptText class="h-4 w-4" />
-                                <span>View Detailed Statement</span>
-                            </NuxtLink>
-
-                            <NuxtLink to="/dashboard/payments" class="btn btn-ghost btn-sm text-slate-600 dark:text-slate-300">
-                                <Wallet class="h-4 w-4" />
-                                <span>Payment Receipts</span>
-                            </NuxtLink>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Right 1 Col: KHQR & Quick Help -->
-                <div class="card card-sheen flex flex-col justify-between transition-all duration-300 hover:shadow-card-hover dark:hover:shadow-card-hover-dark">
-                    <div>
-                        <div class="card-header border-b border-slate-100 dark:border-white/5 pb-3">
-                            <div class="flex items-center gap-2">
-                                <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
-                                    <QrCode class="h-4 w-4" />
-                                </span>
-                                <div>
-                                    <p class="card-title text-sm font-bold text-slate-800 dark:text-slate-100">KHQR Instant Pay</p>
-                                    <p class="card-subtitle text-[11px] text-slate-400">Scan & pay with any mobile banking app</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="card-body space-y-3.5">
-                            <!-- Visual mini badge banner -->
-                            <div class="rounded-2xl border border-red-100 bg-gradient-to-br from-[#E12328]/10 via-[#E12328]/5 to-transparent p-3.5 dark:border-red-500/20">
-                                <div class="flex items-center gap-2.5">
-                                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E12328] text-white font-black text-xs shadow-xs">
-                                        KH
-                                    </span>
-                                    <div>
-                                        <p class="text-xs font-bold text-slate-900 dark:text-white">National Bank of Cambodia Standard</p>
-                                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Scan using Bakong, ABA, ACLEDA, Canadia, Wing, or Sathapana</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
-                                <div class="flex items-center justify-between">
-                                    <span>Account Status:</span>
-                                    <span class="font-bold" :class="balance > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'">
-                                        {{ balance > 0 ? 'Payment Due' : 'All Settled' }}
-                                    </span>
-                                </div>
-                                <div class="flex items-center justify-between">
-                                    <span>Outstanding:</span>
-                                    <span class="font-mono font-semibold text-slate-800 dark:text-slate-200">{{ money(balance) }}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="p-4 border-t border-slate-100/80 bg-slate-50/50 dark:border-white/5 dark:bg-white/5">
-                        <NuxtLink to="/dashboard/payments" class="btn btn-secondary btn-sm w-full">
-                            <Wallet class="h-4 w-4" />
-                            <span>View Receipts & History</span>
-                        </NuxtLink>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Zero Balance Rewarding State (if student has no active bill) -->
-            <div v-else-if="isStudent && !current" class="mb-6 card card-sheen p-6 text-center">
-                <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 shadow-sm dark:bg-emerald-500/10 dark:text-emerald-400">
-                    <CheckCircle2 class="h-7 w-7" />
-                </div>
-                <h3 class="mt-3.5 text-base font-bold text-slate-900 dark:text-white">
-                    All Caught Up! No Invoices Outstanding
-                </h3>
-                <p class="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                    You have zero pending invoices. Past statements and payment receipts remain in the register below.
-                </p>
             </div>
 
             <!-- 4. The Master Invoices Table -->
@@ -417,13 +223,10 @@ import {
     CheckCircle2,
     Clock,
     CreditCard,
-    FileText,
     FileWarning,
     Plus,
-    QrCode,
     Receipt,
     ReceiptText,
-    Wallet,
     Zap,
 } from '@lucide/vue';
 import QuickRoleBillingModal from '~/components/QuickRoleBillingModal.vue';
@@ -447,7 +250,7 @@ const api = useApi();
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
-const { money, moneyBoth, number, formatDate, monthLabel, monthIndex, humanise, percent } = useFormat();
+const { money, number, formatDate, monthLabel, humanise } = useFormat();
 
 const isStudent = computed(() => auth.isStudent);
 const canCreate = computed(() => auth.isAdmin);
@@ -476,39 +279,12 @@ const filtered = computed(() =>
 const statuses = computed(() => [...new Set(bills.value.map((bill) => bill.status).filter(Boolean))]);
 const years = computed(() => [...new Set(bills.value.map((bill) => Number(bill.year)).filter(Boolean))].sort((a, b) => b - a));
 
-/** The invoice the student owes now: the oldest one still outstanding. */
-const current = computed(() => {
-    const owing = bills.value
-        .filter((bill) => owes(bill))
-        // Oldest first. The month is the name the API writes ('October'), so it
-        // is read as a month number - as text, 'May' sorts before 'October'.
-        .sort(
-            (a, b) =>
-                Number(a.year) - Number(b.year) || monthIndex(a.month) - monthIndex(b.month),
-        );
-
-    return owing[0] || bills.value[0] || null;
-});
-
-const balance = computed(() => filtered.value.reduce((total, bill) => total + (parseFloat(bill.remaining_balance) || 0), 0));
-
 const totals = computed(() => ({
     invoiced: filtered.value.reduce((total, bill) => total + (parseFloat(bill.total_due) || 0), 0),
     collected: filtered.value.reduce((total, bill) => total + (parseFloat(bill.amount_paid) || 0), 0),
     outstanding: filtered.value.reduce((total, bill) => total + (parseFloat(bill.remaining_balance) || 0), 0),
     unpaid: filtered.value.filter((bill) => bill.status !== 'paid').length,
 }));
-
-const paidCount = computed(() => bills.value.filter((b) => b.status === 'paid').length);
-const unpaidCount = computed(() => bills.value.filter((b) => owes(b)).length);
-
-function paidShare(bill) {
-    if (!bill) return 0;
-    const total = parseFloat(bill.total_due) || 0;
-    if (total <= 0) return 100;
-    const paid = parseFloat(bill.amount_paid) || 0;
-    return Math.min(100, Math.max(0, Math.round((paid / total) * 100)));
-}
 
 const columns = computed(() => {
     const all = [
