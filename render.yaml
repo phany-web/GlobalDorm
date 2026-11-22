@@ -201,11 +201,16 @@ services:
 
       # -------------------------------------------------------------- bakong --
       # A live token from https://api-bakong.nbc.gov.kh; it expires, and
-      # "php artisan bakong:renew-token" is how it is replaced.
+      # "php artisan bakong:renew-token" is how it is replaced. BAKONG_TOKENS
+      # takes several, comma separated, rotated when one hits its daily limit.
       - key: BAKONG_API_URL
         value: https://api-bakong.nbc.gov.kh
+      - key: BAKONG_TOKENS
+        sync: false
       - key: BAKONG_TOKEN
         sync: false
+      - key: BAKONG_KEY_COOLDOWN_MINUTES
+        value: "60"
       - key: BAKONG_ACCOUNT_ID
         sync: false
       - key: BAKONG_ACCOUNT_NAME

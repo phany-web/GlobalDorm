@@ -32,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
 
         $this->defineRateLimits();
 
+        $this->reconcileKhqrAfterRequests();
+
         $clearDashboard = function () {
             \Illuminate\Support\Facades\Cache::forget('admin_dashboard_data');
         };
@@ -97,6 +99,30 @@ class AppServiceProvider extends ServiceProvider
      * Applied in routes/api.php with `throttle:login` / `throttle:logout`; a
      * request over the limit gets a 429 (see bootstrap/app.php for the body).
      */
+    /**
+     * Outstanding KHQR codes are also checked after ordinary web requests, at
+     * most once a minute across the whole site, so a paid code is booked even
+     * where no scheduler runs. It happens after the response has been sent
+     * (PHP-FPM finishes the request first), so nobody waits for it; a failure
+     * here is logged and never reaches the visitor.
+     */
+    private function reconcileKhqrAfterRequests(): void
+    {
+        $this->app->terminating(function () {
+            if ($this->app->runningInConsole() || ! config('services.bakong.reconcile_after_requests', true)) {
+                return;
+            }
+
+            try {
+                if (\App\Services\BakongService::isConfigured() && \Illuminate\Support\Facades\Cache::add('bakong:reconcile-tick', true, 60)) {
+                    \App\Services\KhqrSettlement::reconcile(5);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Background KHQR reconcile failed: '.$e->getMessage());
+            }
+        });
+    }
+
     private function defineRateLimits(): void
     {
         RateLimiter::for('login', function (Request $request) {

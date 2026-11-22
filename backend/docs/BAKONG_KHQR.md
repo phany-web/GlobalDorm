@@ -86,7 +86,9 @@ All values live in `backend/.env` and are read through `config/services.php`:
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `BAKONG_API_URL` | `https://api-bakong.nbc.gov.kh` | Live API. Sandbox is `https://sit-api-bakong.nbc.gov.kh` |
-| `BAKONG_TOKEN` | *(none)* | Bearer token, **valid 90 days** |
+| `BAKONG_TOKENS` | *(none)* | Several bearer tokens, comma separated, tried in order (see *Key rotation* below) |
+| `BAKONG_TOKEN` | *(none)* | A single bearer token, **valid 90 days**; appended to `BAKONG_TOKENS` if set |
+| `BAKONG_KEY_COOLDOWN_MINUTES` | `60` | How long a refused key is skipped before it is tried again |
 | `BAKONG_ACCOUNT_ID` | *(none)* | The receiving Bakong account, e.g. `phany_nang@bkrt` |
 | `BAKONG_ACCOUNT_NAME` | `APP_NAME` | Printed on the QR (tag 59), max 25 chars |
 | `BAKONG_MERCHANT_CITY` | `Phnom Penh` | Tag 60, max 15 chars |
@@ -94,7 +96,25 @@ All values live in `backend/.env` and are read through `config/services.php`:
 | `BAKONG_CA_BUNDLE` | `storage/app/cacert.pem` | TLS store for Windows PHP builds without one |
 | `BAKONG_VERIFY_SSL` | `true` | Set `false` **only** on a local machine that cannot get a CA bundle |
 
-`BakongService::isConfigured()` is simply "token **and** account id are non-empty".
+### Key rotation
+
+Each token has its own daily request limit (100 calls). Every API call goes
+through `BakongService::send()`, which tries the keys in order:
+
+* A key Bakong refuses — "Daily request limit … exceeded", HTTP 429, or
+  401/403 (expired / revoked) — is put in the cache as cooling down for
+  `BAKONG_KEY_COOLDOWN_MINUTES`, and **the same call is repeated with the next
+  key**. The payer never notices.
+* Cooling and expired keys (read from the JWT `exp`) are skipped without a request.
+* Only when every key is refused does the caller see the limit, so
+  `limited: true` still means "nothing more can be checked right now".
+* A network error is thrown, not rotated — another key would not help.
+
+`GET /api/bakong/health` returns a `keys` list (available, reason, retry_at,
+expires_at per key) read from the cache, without spending requests.
+`php artisan bakong:renew-token` renews every key and swaps each in `.env` in place.
+
+`BakongService::isConfigured()` is simply "at least one token **and** an account id".
 When it is false, `POST /api/bakong/khqr` answers `503 Bakong is not configured yet`
 and the sheet falls back to cash.
 

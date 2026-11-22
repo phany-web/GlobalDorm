@@ -78,6 +78,22 @@ return [
     'bakong' => [
         'api_url' => env('BAKONG_API_URL', 'https://api-bakong.nbc.gov.kh'),
         'token' => env('BAKONG_TOKEN'),
+
+        // Several tokens, comma separated, tried in order. Each one has its
+        // own daily request limit: when Bakong says a token's limit is used
+        // up (or refuses it as unauthorized) the next one takes over, and the
+        // spent one is skipped for `key_cooldown_minutes` before it is tried
+        // again. BAKONG_TOKEN on its own still works for a single key.
+        'tokens' => array_values(array_filter(array_map(
+            'trim',
+            preg_split('/[\s,]+/', (string) env('BAKONG_TOKENS', '')) ?: [],
+        ))),
+        'key_cooldown_minutes' => (int) env('BAKONG_KEY_COOLDOWN_MINUTES', 60),
+
+        // Check outstanding KHQR codes after web requests (once a minute at
+        // most), so paid codes are booked even without a scheduler.
+        'reconcile_after_requests' => filter_var(env('BAKONG_RECONCILE_AFTER_REQUESTS', true), FILTER_VALIDATE_BOOLEAN),
+
         'account_id' => env('BAKONG_ACCOUNT_ID'),
         'account_name' => env('BAKONG_ACCOUNT_NAME', env('APP_NAME', 'GSCDorm')),
         'city' => env('BAKONG_MERCHANT_CITY', 'Phnom Penh'),

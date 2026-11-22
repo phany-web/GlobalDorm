@@ -16,19 +16,25 @@ class RenewBakongToken extends Command
 {
     protected $signature = 'bakong:renew-token';
 
-    protected $description = 'Fetch a new Bakong Open API token (valid 90 days) and save it to .env';
+    protected $description = 'Fetch a new Bakong Open API token (valid 90 days) for every configured key and save them to .env';
 
     public function handle(): int
     {
         $result = BakongService::renewToken();
 
+        foreach ($result['results'] as $row) {
+            $row['ok']
+                ? $this->info("Key #{$row['key']}: renewed")
+                : $this->warn("Key #{$row['key']}: {$row['message']}");
+        }
+
         if (! $result['ok']) {
-            $this->error('Could not renew the token: '.$result['message']);
+            $this->error('Could not renew any token: '.$result['message']);
 
             return self::FAILURE;
         }
 
-        $this->info('New token saved to .env: '.substr((string) $result['token'], 0, 24).'...');
+        $this->info($result['message']);
         $this->call('config:clear');
         $this->line('Configuration cache cleared - the app uses the new token from now on.');
 

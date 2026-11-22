@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -32,9 +35,22 @@ class BakongService
 
     public static function isConfigured(): bool
     {
-        $config = self::config();
+        return self::tokens() !== [] && ! empty(self::config()['account_id']);
+    }
 
-        return ! empty($config['token']) && ! empty($config['account_id']);
+    /**
+     * Every API token, in the order they are tried: BAKONG_TOKENS first, then
+     * BAKONG_TOKEN if it is not already in that list.
+     *
+     * @return list<string>
+     */
+    public static function tokens(): array
+    {
+        $config = self::config();
+        $tokens = (array) ($config['tokens'] ?? []);
+        $tokens[] = (string) ($config['token'] ?? '');
+
+        return array_values(array_unique(array_filter(array_map('trim', $tokens))));
     }
 
     /**
@@ -248,15 +264,134 @@ class BakongService
      | Bakong Open API calls
      | ------------------------------------------------------------------ */
 
-    private static function http()
+    private static function http(string $token): PendingRequest
     {
-        $config = self::config();
-
-        return Http::withToken((string) $config['token'])
-            ->baseUrl(rtrim((string) $config['api_url'], '/'))
+        return Http::withToken($token)
+            ->baseUrl(rtrim((string) self::config()['api_url'], '/'))
             ->withOptions(['verify' => self::verifyOption()])
             ->acceptJson()
             ->timeout(15);
+    }
+
+    /**
+     * Send one API call, falling through the tokens until one is accepted.
+     *
+     * Each token has its own daily request limit. A token Bakong refuses -
+     * limit used up, HTTP 429, or 401/403 because it expired or was revoked -
+     * is set aside for `key_cooldown_minutes` and the same call is repeated
+     * with the next one, so the caller only ever sees a refusal when every
+     * key has been refused. Network errors are thrown, not rotated: another
+     * token would not reach the server any better.
+     *
+     * Null when every token is cooling down (or past its expiry) and nothing
+     * was sent at all.
+     */
+    private static function send(string $method, string $path, array $data = []): ?Response
+    {
+        $last = null;
+
+        foreach (self::tokens() as $index => $token) {
+            if (self::unavailableReason($token) !== null) {
+                continue;
+            }
+
+            $response = $method === 'GET'
+                ? self::http($token)->get($path, $data)
+                : self::http($token)->post($path, $data);
+
+            $reason = self::refusalReason($response);
+
+            if ($reason === null) {
+                return $response;
+            }
+
+            self::coolDown($token, $reason);
+            Log::warning('Bakong key #'.($index + 1).' set aside, trying the next one', ['reason' => $reason]);
+            $last = $response;
+        }
+
+        return $last;
+    }
+
+    /** Why Bakong turned this token away, or null when it was accepted. */
+    private static function refusalReason(Response $response): ?string
+    {
+        if (in_array($response->status(), [401, 403], true)) {
+            return 'unauthorized';
+        }
+
+        if ($response->status() === 429 || self::isRateLimited((array) ($response->json() ?? []))) {
+            return 'limit';
+        }
+
+        return null;
+    }
+
+    private static function cooldownKey(string $token): string
+    {
+        return 'bakong:key-cooldown:'.hash('sha256', $token);
+    }
+
+    private static function coolDown(string $token, string $reason): void
+    {
+        $minutes = max(1, (int) (self::config()['key_cooldown_minutes'] ?? 60));
+        $until = now()->addMinutes($minutes);
+
+        Cache::put(self::cooldownKey($token), ['reason' => $reason, 'until' => $until->toIso8601String()], $until);
+    }
+
+    /** 'limit' / 'unauthorized' while cooling down, 'expired' past the JWT exp, else null. */
+    private static function unavailableReason(string $token): ?string
+    {
+        $expires = self::tokenExpiry($token);
+
+        if ($expires && $expires->isPast()) {
+            return 'expired';
+        }
+
+        return Cache::get(self::cooldownKey($token))['reason'] ?? null;
+    }
+
+    /** The `exp` claim of a Bakong JWT - read only, the signature is not checked. */
+    private static function tokenExpiry(string $token): ?Carbon
+    {
+        $parts = explode('.', $token);
+        $claims = count($parts) === 3
+            ? json_decode((string) base64_decode(strtr($parts[1], '-_', '+/')), true)
+            : null;
+
+        return is_array($claims) && isset($claims['exp']) ? Carbon::createFromTimestamp((int) $claims['exp']) : null;
+    }
+
+    /**
+     * Where each key stands, without spending a request on any of them.
+     *
+     * @return list<array{key: int, available: bool, reason: ?string, retry_at: ?string, expires_at: ?string}>
+     */
+    public static function keyStatus(): array
+    {
+        return array_map(function (string $token, int $index) {
+            $reason = self::unavailableReason($token);
+            $expires = self::tokenExpiry($token);
+
+            return [
+                'key' => $index + 1,
+                'available' => $reason === null,
+                'reason' => $reason,
+                'retry_at' => Cache::get(self::cooldownKey($token))['until'] ?? null,
+                'expires_at' => $expires?->toIso8601String(),
+            ];
+        }, self::tokens(), array_keys(self::tokens()));
+    }
+
+    /** What the caller sees when no key could be used at all. */
+    private static function allKeysSpent(): array
+    {
+        return [
+            'responseCode' => 1,
+            'responseMessage' => 'Request limit reached on every Bakong key. Please try again later.',
+            'data' => null,
+        ];
     }
 
     /**
@@ -288,7 +423,7 @@ class BakongService
         }
 
         try {
-            $response = self::http()->post('/v1/generate_deeplink_by_qr', ['qr' => $qr])->json();
+            $response = self::send('POST', '/v1/generate_deeplink_by_qr', ['qr' => $qr])?->json();
 
             if (($response['responseCode'] ?? null) === 0) {
                 return $response['data']['shortLink'] ?? null;
@@ -314,7 +449,13 @@ class BakongService
         }
 
         try {
-            $response = self::http()->post('/v1/check_transaction_by_md5', ['md5' => $md5])->json();
+            $response = self::send('POST', '/v1/check_transaction_by_md5', ['md5' => $md5]);
+
+            if ($response === null) {
+                return self::allKeysSpent();
+            }
+
+            $response = $response->json();
 
             if (is_array($response)) {
                 return [
@@ -349,7 +490,13 @@ class BakongService
                 'currency' => $currency,
             ];
 
-            $response = self::http()->post('/v1/check_transaction_by_short_hash', $payload)->json();
+            $response = self::send('POST', '/v1/check_transaction_by_short_hash', $payload);
+
+            if ($response === null) {
+                return self::allKeysSpent();
+            }
+
+            $response = $response->json();
 
             if (is_array($response)) {
                 return [
@@ -373,7 +520,10 @@ class BakongService
      * proves the token was accepted and the service is alive. A 401/Unauthorized
      * means the 90-day token has to be renewed.
      *
-     * @return array{configured: bool, reachable: bool, authenticated: bool, response_code: ?int, message: string, latency_ms: int, api_url: ?string}
+     * With several keys this goes through the same rotation as a real call,
+     * and `keys` shows where each one stands (read from the cache, not asked).
+     *
+     * @return array{configured: bool, reachable: bool, authenticated: bool, response_code: ?int, message: string, latency_ms: int, api_url: ?string, keys: list<array<string, mixed>>}
      */
     public static function ping(): array
     {
@@ -386,16 +536,17 @@ class BakongService
                 'reachable' => false,
                 'authenticated' => false,
                 'response_code' => null,
-                'message' => 'BAKONG_TOKEN / BAKONG_ACCOUNT_ID are not set in .env',
+                'message' => 'BAKONG_TOKENS (or BAKONG_TOKEN) / BAKONG_ACCOUNT_ID are not set in .env',
                 'latency_ms' => 0,
                 'api_url' => $apiUrl,
+                'keys' => [],
             ];
         }
 
         $started = microtime(true);
 
         try {
-            $response = self::http()->post('/v1/check_transaction_by_md5', ['md5' => str_repeat('0', 32)]);
+            $response = self::send('POST', '/v1/check_transaction_by_md5', ['md5' => str_repeat('0', 32)]);
         } catch (\Throwable $e) {
             return [
                 'configured' => true,
@@ -405,6 +556,20 @@ class BakongService
                 'message' => 'Bakong could not be reached: '.$e->getMessage(),
                 'latency_ms' => (int) round((microtime(true) - $started) * 1000),
                 'api_url' => $apiUrl,
+                'keys' => self::keyStatus(),
+            ];
+        }
+
+        if ($response === null) {
+            return [
+                'configured' => true,
+                'reachable' => false,
+                'authenticated' => false,
+                'response_code' => 1,
+                'message' => self::allKeysSpent()['responseMessage'],
+                'latency_ms' => 0,
+                'api_url' => $apiUrl,
+                'keys' => self::keyStatus(),
             ];
         }
 
@@ -426,6 +591,7 @@ class BakongService
             'message' => $message,
             'latency_ms' => (int) round((microtime(true) - $started) * 1000),
             'api_url' => $apiUrl,
+            'keys' => self::keyStatus(),
         ];
     }
 
@@ -459,39 +625,53 @@ class BakongService
     }
 
     /**
-     * A Bakong token lives 90 days: ask for a new one and store it in .env so
-     * the next request keeps working.
+     * A Bakong token lives 90 days: ask for a new one for every configured
+     * key and swap each into .env in place (BAKONG_TOKENS or BAKONG_TOKEN,
+     * wherever it sits), so the next request keeps working.
      *
-     * @return array{ok: bool, token: ?string, message: string}
+     * @return array{ok: bool, renewed: int, results: list<array{key: int, ok: bool, message: string}>, message: string}
      */
     public static function renewToken(): array
     {
         if (! self::isConfigured()) {
-            return ['ok' => false, 'token' => null, 'message' => 'Bakong is not configured'];
-        }
-
-        try {
-            $response = self::http()->get('/v1/renew_token')->json();
-        } catch (\Throwable $e) {
-            return ['ok' => false, 'token' => null, 'message' => $e->getMessage()];
-        }
-
-        $token = $response['data']['token'] ?? null;
-
-        if (($response['responseCode'] ?? null) !== 0 || ! $token) {
-            return ['ok' => false, 'token' => null, 'message' => (string) ($response['responseMessage'] ?? 'Bakong refused the renewal')];
+            return ['ok' => false, 'renewed' => 0, 'results' => [], 'message' => 'Bakong is not configured'];
         }
 
         $path = base_path('.env');
+        $results = [];
 
-        if (is_file($path) && str_contains($content = (string) file_get_contents($path), 'BAKONG_TOKEN=')) {
-            file_put_contents($path, preg_replace(
-                '/^BAKONG_TOKEN=.*$/m',
-                'BAKONG_TOKEN='.$token,
-                $content,
-            ));
+        foreach (self::tokens() as $index => $old) {
+            try {
+                $response = self::http($old)->get('/v1/renew_token')->json();
+            } catch (\Throwable $e) {
+                $results[] = ['key' => $index + 1, 'ok' => false, 'message' => $e->getMessage()];
+
+                continue;
+            }
+
+            $token = $response['data']['token'] ?? null;
+
+            if (($response['responseCode'] ?? null) !== 0 || ! $token) {
+                $results[] = ['key' => $index + 1, 'ok' => false, 'message' => (string) ($response['responseMessage'] ?? 'Bakong refused the renewal')];
+
+                continue;
+            }
+
+            if (is_file($path)) {
+                file_put_contents($path, str_replace($old, $token, (string) file_get_contents($path)));
+            }
+
+            Cache::forget(self::cooldownKey($old));
+            $results[] = ['key' => $index + 1, 'ok' => true, 'message' => 'Renewed'];
         }
 
-        return ['ok' => true, 'token' => $token, 'message' => 'Token renewed and saved to .env'];
+        $renewed = count(array_filter($results, fn ($r) => $r['ok']));
+
+        return [
+            'ok' => $renewed > 0,
+            'renewed' => $renewed,
+            'results' => $results,
+            'message' => $renewed.' of '.count($results).' key(s) renewed and saved to .env',
+        ];
     }
 }

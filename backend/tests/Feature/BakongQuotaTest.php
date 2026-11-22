@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Bill;
+use App\Models\KhqrRequest;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\BakongService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -33,6 +35,7 @@ class BakongQuotaTest extends TestCase
 
         config([
             'services.bakong.token' => 'test-token',
+            'services.bakong.tokens' => [],
             'services.bakong.account_id' => 'office@bkrt',
             'services.bakong.account_name' => 'Global Student Centre',
             'services.bakong.api_url' => 'https://api-bakong.nbc.gov.kh',
@@ -55,7 +58,18 @@ class BakongQuotaTest extends TestCase
         $response->assertOk();
         $response->assertJsonPath('paid', false);
         $response->assertJsonPath('limited', true);
-        $this->assertStringContainsString('daily limit', (string) $response->json('message'));
+        $this->assertStringContainsString('daily limit of 100 checks', (string) $response->json('message'));
+    }
+
+    public function test_the_limit_message_counts_every_key(): void
+    {
+        config(['services.bakong.token' => null, 'services.bakong.tokens' => ['k1', 'k2', 'k3', 'k4', 'k5']]);
+        $this->fakeKeys(array_fill_keys(['k1', 'k2', 'k3', 'k4', 'k5'], 'limit'));
+
+        $response = $this->asStudent()->postJson('/api/bakong/check', $this->payload());
+
+        $response->assertJsonPath('limited', true);
+        $this->assertStringContainsString('daily limit of 500 checks', (string) $response->json('message'));
     }
 
     public function test_a_plain_not_found_is_not_mistaken_for_the_daily_limit(): void
@@ -96,6 +110,80 @@ class BakongQuotaTest extends TestCase
         ]));
     }
 
+    public function test_a_spent_key_hands_the_same_call_to_the_next_key(): void
+    {
+        config(['services.bakong.token' => null, 'services.bakong.tokens' => ['key-a', 'key-b', 'key-c']]);
+        $this->fakeKeys(['key-a' => 'limit', 'key-b' => 'ok', 'key-c' => 'ok']);
+
+        $response = $this->asStudent()->postJson('/api/bakong/check', $this->payload());
+
+        $response->assertJsonPath('limited', false);
+        $response->assertJsonPath('message', 'Transaction could not be found.');
+        $this->assertSame(['key-a', 'key-b'], $this->tokensSent());
+    }
+
+    public function test_a_spent_key_is_skipped_on_the_next_call(): void
+    {
+        config(['services.bakong.token' => null, 'services.bakong.tokens' => ['key-a', 'key-b']]);
+        $this->fakeKeys(['key-a' => 'limit', 'key-b' => 'ok']);
+
+        BakongService::checkByMd5(str_repeat('a', 32));
+        BakongService::checkByMd5(str_repeat('b', 32));
+
+        // key-a is asked once, then left alone while it cools down.
+        $this->assertSame(['key-a', 'key-b', 'key-b'], $this->tokensSent());
+        $this->assertFalse(BakongService::keyStatus()[0]['available']);
+        $this->assertSame('limit', BakongService::keyStatus()[0]['reason']);
+    }
+
+    public function test_an_unauthorized_key_is_rotated_past_too(): void
+    {
+        config(['services.bakong.token' => null, 'services.bakong.tokens' => ['key-a', 'key-b']]);
+        $this->fakeKeys(['key-a' => 'unauthorized', 'key-b' => 'ok']);
+
+        $result = BakongService::checkByMd5(str_repeat('a', 32));
+
+        $this->assertSame('Transaction could not be found.', $result['responseMessage']);
+        $this->assertSame('unauthorized', BakongService::keyStatus()[0]['reason']);
+    }
+
+    public function test_the_limit_is_only_reported_when_every_key_is_spent(): void
+    {
+        config(['services.bakong.token' => null, 'services.bakong.tokens' => ['key-a', 'key-b']]);
+        $this->fakeKeys(['key-a' => 'limit', 'key-b' => 'limit']);
+
+        $first = BakongService::checkByMd5(str_repeat('a', 32));
+        $this->assertTrue(BakongService::isRateLimited($first));
+
+        // Every key is cooling down: nothing more is sent, and it still reads as the limit.
+        $second = BakongService::checkByMd5(str_repeat('a', 32));
+        $this->assertTrue(BakongService::isRateLimited($second));
+        $this->assertCount(2, $this->tokensSent());
+    }
+
+    /** @param  array<string, 'ok'|'limit'|'unauthorized'>  $keys */
+    private function fakeKeys(array $keys): void
+    {
+        Http::fake(function (Request $request) use ($keys) {
+            $token = substr((string) $request->header('Authorization')[0], 7);
+
+            return match ($keys[$token] ?? 'unauthorized') {
+                'ok' => Http::response(['responseCode' => 1, 'responseMessage' => 'Transaction could not be found.', 'data' => null]),
+                'limit' => Http::response(['responseCode' => 1, 'responseMessage' => 'Daily request limit of 100 exceeded. Please try again tomorrow.', 'data' => null]),
+                'unauthorized' => Http::response('Unauthorized', 401),
+            };
+        });
+    }
+
+    /** @return list<string> The bearer token of every request sent, in order. */
+    private function tokensSent(): array
+    {
+        return Http::recorded()
+            ->map(fn ($pair) => substr((string) $pair[0]->header('Authorization')[0], 7))
+            ->values()
+            ->all();
+    }
+
     /** A bill that still owes money, and a token for the student who owns it. */
     private function asStudent(): static
     {
@@ -124,6 +212,16 @@ class BakongQuotaTest extends TestCase
             'remaining_balance' => 100,
             'status' => 'unpaid',
             'due_date' => date('Y-m-d'),
+        ]);
+
+        // The code the sheet is checking, as khqr() would have stored it.
+        KhqrRequest::create([
+            'bill_id' => $this->bill->id,
+            'md5' => str_repeat('a', 32),
+            'amount' => 100,
+            'currency' => 'USD',
+            'amount_usd' => 100,
+            'expires_at' => now()->addMinutes(15),
         ]);
 
         return $this->withToken($user->createToken('test')->plainTextToken);

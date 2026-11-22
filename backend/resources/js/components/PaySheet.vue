@@ -2338,9 +2338,11 @@ async function checkQr(extraParams = {}) {
 
         }
 
-        // Bakong's 100 calls for today are gone: no further ask can succeed, so
-        // stop asking and say what the payer can do instead of spinning forever.
-        if (answer?.limited) {
+        // Every Bakong key is spent for now, or the code expired unpaid: no
+        // further ask from here can succeed, so stop and say why. The server
+        // keeps checking outstanding codes itself (bakong:reconcile), so a
+        // transfer that did arrive is still booked without this tab.
+        if (answer?.limited || answer?.expired) {
 
             quotaStopped = true;
 
@@ -2350,7 +2352,7 @@ async function checkQr(extraParams = {}) {
 
             checkNote.value = '';
 
-            checkError.value = answer?.message || 'Bakong has used up its daily limit of 100 checks.';
+            checkError.value = answer?.message || 'Bakong checks are unavailable right now. Your payment will be recorded automatically.';
 
             return false;
 

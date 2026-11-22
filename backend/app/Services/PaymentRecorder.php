@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Bill;
 use App\Models\Notification;
 use App\Models\Payment;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Books a payment against a bill: the payment row, the bill totals and the
@@ -13,7 +15,8 @@ use App\Models\Payment;
  * Both the manual confirmation form and the Bakong KHQR check go through here,
  * so the two paths cannot drift apart. A reference number (the KHQR md5 for a
  * Bakong payment) makes the call idempotent: checking the same code twice never
- * books the money twice.
+ * books the money twice - even at the same instant, because the reference is
+ * also written to `idempotency_key`, which has a unique (bill_id, key) index.
  */
 class PaymentRecorder
 {
@@ -31,15 +34,54 @@ class PaymentRecorder
         bool $idempotent = true,
     ): array {
         $bill->loadMissing('student');
+        $key = ($idempotent && $reference) ? $reference : null;
 
-        if ($idempotent && $reference) {
-            $existing = Payment::where('bill_id', $bill->id)
-                ->where('reference_number', $reference)
-                ->first();
+        try {
+            return DB::transaction(fn () => self::book(
+                $bill, $amountUsd, $currency, $exchangeRate, $method, $reference, $notes, $key,
+            ));
+        } catch (UniqueConstraintViolationException $e) {
+            // A simultaneous check booked this transfer first; the unique
+            // (bill_id, idempotency_key) index refused the second copy and
+            // rolled back its bill update and notifications with it.
+            $existing = $key ? self::existing($bill, $key) : null;
 
-            if ($existing) {
-                return ['payment' => $existing, 'created' => false];
+            if (! $existing) {
+                throw $e;
             }
+
+            $bill->refresh();
+
+            return ['payment' => $existing, 'created' => false];
+        }
+    }
+
+    private static function existing(Bill $bill, string $key): ?Payment
+    {
+        return Payment::where('bill_id', $bill->id)->where('idempotency_key', $key)->first();
+    }
+
+    /**
+     * The booking itself, inside the transaction. The bill row is locked so
+     * two payments on one bill run one after the other: the second sees the
+     * first's row (and its totals) instead of racing it.
+     *
+     * @return array{payment: Payment, created: bool}
+     */
+    private static function book(
+        Bill $bill,
+        float $amountUsd,
+        string $currency,
+        float $exchangeRate,
+        string $method,
+        ?string $reference,
+        ?string $notes,
+        ?string $key,
+    ): array {
+        $locked = Bill::whereKey($bill->id)->lockForUpdate()->firstOrFail();
+
+        if ($key && ($existing = self::existing($bill, $key))) {
+            return ['payment' => $existing, 'created' => false];
         }
 
         $amountUsd = round($amountUsd, 2);
@@ -55,11 +97,13 @@ class PaymentRecorder
             'status' => 'completed',
             'paid_at' => now(),
             'reference_number' => $reference,
+            'idempotency_key' => $key,
             'notes' => $notes,
         ]);
 
-        $newAmountPaid = round((float) $bill->amount_paid + $amountUsd, 2);
-        $newRemaining = max(0, round((float) $bill->total_due - $newAmountPaid, 2));
+        // Totals from the locked row, not the caller's copy, which may be stale.
+        $newAmountPaid = round((float) $locked->amount_paid + $amountUsd, 2);
+        $newRemaining = max(0, round((float) $locked->total_due - $newAmountPaid, 2));
 
         $bill->update([
             'amount_paid' => $newAmountPaid,

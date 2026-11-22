@@ -22,6 +22,7 @@ class Payment extends Model
         'status',
         'paid_at',
         'reference_number',
+        'idempotency_key',
         'notes',
     ];
 

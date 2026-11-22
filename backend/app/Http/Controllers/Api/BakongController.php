@@ -4,10 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bill;
+use App\Models\KhqrRequest;
 use App\Models\Payment;
 use App\Models\Setting;
 use App\Services\BakongService;
-use App\Services\PaymentRecorder;
+use App\Services\KhqrSettlement;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -100,6 +101,20 @@ class BakongController extends Controller
 
         $qr = BakongService::buildQr($amount, $currency, $bill->bill_number, $bill->student?->full_name);
 
+        // Remembered server-side: the check books this amount (never one the
+        // browser sends), and bakong:reconcile can find the code even after
+        // the payer's tab is gone.
+        KhqrRequest::create([
+            'bill_id' => $bill->id,
+            'user_id' => $request->user()?->id,
+            'md5' => $qr['md5'],
+            'amount' => $qr['amount'],
+            'currency' => $qr['currency'],
+            'exchange_rate' => $rate,
+            'amount_usd' => $amountUsd,
+            'expires_at' => $qr['expires_at'],
+        ]);
+
         return response()->json($qr + [
             'deeplink' => BakongService::deeplink($qr['qr']),
             'bill_id' => $bill->id,
@@ -114,34 +129,32 @@ class BakongController extends Controller
     /**
      * Has this KHQR been paid?
      *
-     * Called by the SPA while the code is on screen (every 1.5s), by the
-     * "Verify" button when a student pastes the hash from their bank receipt,
-     * and once when the tab regains focus. The first confirmation books the
-     * payment on the bill - and never twice: a second check simply answers with
-     * the payment that is already there.
+     * Called by the SPA while the code is on screen, by the "Verify" button
+     * when a student pastes the hash from their bank receipt, and once when the
+     * tab regains focus. The first confirmation books the payment on the bill -
+     * and never twice: a second check simply answers with the payment that is
+     * already there.
+     *
+     * The browser is no longer the only thing asking: KhqrSettlement (via
+     * bakong:reconcile) books a paid code even if this endpoint is never called
+     * again. The amount booked is the one stored when the code was issued; the
+     * `amount` / `currency` the browser sends are ignored.
      */
     public function check(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'md5' => ['nullable', 'string', 'size:32'],
+            'md5' => ['required', 'string', 'size:32'],
             'hash' => ['nullable', 'string', 'max:64'],
             'bill_id' => ['required', 'exists:bills,id'],
-            'amount' => ['required', 'numeric', 'min:0.01'],
+            'amount' => ['nullable', 'numeric'],
             'currency' => ['nullable', 'in:USD,KHR'],
-            'exchange_rate' => ['nullable', 'numeric', 'min:1'],
+            'exchange_rate' => ['nullable', 'numeric'],
             'simulate' => ['nullable', 'boolean'],
         ]);
 
         // Auto-detect polls with the md5 of the code we issued; a bank app
         // receipt instead gives a short hash like "b026283c".
-        $key = $data['hash'] ?? $data['md5'] ?? null;
-
-        if (! $key) {
-            return response()->json([
-                'paid' => false,
-                'message' => 'Send the QR md5 (auto-detect) or the transaction hash from the bank receipt.',
-            ], 422);
-        }
+        $key = $data['hash'] ?? $data['md5'];
 
         if (! BakongService::isConfigured()) {
             return response()->json(['paid' => false, 'message' => 'Bakong is not configured yet'], 503);
@@ -153,9 +166,17 @@ class BakongController extends Controller
             return $denied;
         }
 
-        $currency = $data['currency'] ?? 'USD';
-        $rate = $currency === 'KHR' ? $this->rate($data['exchange_rate'] ?? null) : 1.0;
-        $amountUsd = round($currency === 'KHR' ? (float) $data['amount'] / $rate : (float) $data['amount'], 2);
+        $khqr = KhqrRequest::with('payment')
+            ->where('md5', $data['md5'])
+            ->where('bill_id', $bill->id)
+            ->first();
+
+        if (! $khqr) {
+            return response()->json([
+                'paid' => false,
+                'message' => 'This KHQR was not issued for this bill. Close it and generate a new one.',
+            ], 404);
+        }
 
         // 1. Already booked on this bill? Answer straight away (idempotent).
         if ($existing = $this->bookedFor($bill, $key)) {
@@ -176,48 +197,36 @@ class BakongController extends Controller
             ]);
         }
 
-        // 3. Nothing left to pay: there is nothing left to book.
-        if ((float) $bill->remaining_balance <= 0) {
-            $last = Payment::where('bill_id', $bill->id)->latest('id')->first();
-
-            return response()->json([
-                'paid' => true,
-                'created' => false,
-                'payment' => $last?->load(['student.user', 'bill']),
-                'message' => 'This bill is already fully settled',
-            ]);
-        }
-
-        // 4. Ask Bakong: the receipt's short hash first (it carries amount and
-        //    currency), then the md5 of the code we issued.
+        // 3. A receipt hash typed in by the payer, checked with the amount and
+        //    currency this code was issued for (not what the browser sends).
         $response = null;
 
         if (! empty($data['hash'])) {
-            $response = BakongService::checkByShortHash($data['hash'], (float) $data['amount'], $currency);
+            $byHash = BakongService::checkByShortHash($data['hash'], (float) $khqr->amount, $khqr->currency);
+            $response = BakongService::isPaid($byHash) ? $byHash : null;
         }
 
-        if ((! $response || ! BakongService::isPaid($response)) && ! empty($data['md5'])) {
-            $response = BakongService::checkByMd5($data['md5']);
-        }
-
-        $response = $response ?? [];
-
-        // 5. Local demo only: `?simulate_bakong=1` in the address bar makes the
+        // 4. Local demo only: `?simulate_bakong=1` in the address bar makes the
         //    SPA send `simulate: true`. Honoured only when APP_ENV=local, so it
         //    can never fake a payment on a real deployment - it just lets the
         //    auto-detect be watched end to end without a real transfer.
-        if (! BakongService::isPaid($response) && $request->boolean('simulate') && app()->environment('local')) {
+        if (! $response && $request->boolean('simulate') && app()->environment('local')) {
             $response = [
                 'responseCode' => 0,
                 'responseMessage' => 'Success (Simulated Dev Transfer)',
                 'data' => [
                     'hash' => 'SIMULATED_'.strtoupper(bin2hex(random_bytes(8))),
                     'fromAccountId' => 'student_bank@bakong',
-                    'amount' => $data['amount'],
-                    'currency' => $currency,
+                    'amount' => (float) $khqr->amount,
+                    'currency' => $khqr->currency,
                 ],
             ];
         }
+
+        // 5. Otherwise ask Bakong about the code's md5 - rationed: if another
+        //    tab or the scheduler asked a moment ago, their answer is reused.
+        $result = KhqrSettlement::settle($khqr, response: $response);
+        $response = $result['response'];
 
         // One line per tick, paid or not. When a code "never closes", this is the
         // log that says whether Bakong answered "not found" (code 1) or the call
@@ -225,18 +234,14 @@ class BakongController extends Controller
         Log::debug('Bakong check', [
             'bill' => $bill->bill_number,
             'key' => substr($key, 0, 12).'…',
-            'amount_usd' => $amountUsd,
+            'status' => $result['status'],
             'response_code' => $response['responseCode'] ?? -1,
             'message' => $response['responseMessage'] ?? null,
-            'paid' => BakongService::isPaid($response),
-            'limited' => BakongService::isRateLimited($response),
         ]);
 
-        if (! BakongService::isPaid($response)) {
-            $limited = BakongService::isRateLimited($response);
+        if ($result['status'] !== 'paid') {
+            $limited = $result['status'] === 'limited';
 
-            // The day's 100 calls are gone: every further ask is refused too, so
-            // the sheet stops asking and says what the payer can do instead.
             if ($limited) {
                 Log::warning('Bakong daily request limit reached', ['bill' => $bill->bill_number]);
             }
@@ -244,35 +249,20 @@ class BakongController extends Controller
             return response()->json([
                 'paid' => false,
                 'limited' => $limited,
+                'expired' => $result['status'] === 'expired',
                 'response_code' => $response['responseCode'] ?? -1,
-                'message' => $limited
-                    ? 'Bakong has used up its daily limit of 100 checks. The transfer is not lost: show the receipt from your banking app to the office, or check again tomorrow.'
-                    : ($response['responseMessage'] ?? 'Transaction could not be found yet.'),
+                'message' => match ($result['status']) {
+                    // The sheet stops asking - and that is now safe: the server
+                    // keeps checking this code and books it as soon as it can.
+                    'limited' => 'Bakong has used up its daily limit of '.(count(BakongService::tokens()) * 100).' checks. The transfer is not lost: it will be recorded automatically as soon as checks are available again, or show the receipt from your banking app to the office.',
+                    'expired' => 'This KHQR has expired without a payment. Close it and generate a new one.',
+                    default => $response['responseMessage'] ?? 'Transaction could not be found yet.',
+                },
             ]);
         }
 
-        // 6. Bakong confirmed it: the money is booked once.
-        $transaction = (array) $response['data'];
-        $refNumber = $transaction['hash'] ?? $data['hash'] ?? $data['md5'];
-
-        $result = PaymentRecorder::record(
-            $bill,
-            $amountUsd,
-            $currency,
-            $rate,
-            'aba', // the KHQR method in the payment sheet
-            $refNumber,
-            'Bakong KHQR '.($data['hash'] ?? $data['md5'])
-                .' | txn '.($transaction['hash'] ?? '-')
-                .' | from '.($transaction['fromAccountId'] ?? '-'),
-        );
-
-        Log::info('Bakong payment booked', [
-            'bill' => $bill->bill_number,
-            'payment' => $result['payment']->payment_number,
-            'amount_usd' => $amountUsd,
-            'transaction' => $transaction['hash'] ?? null,
-        ]);
+        // 6. Bakong confirmed it: booked once, with the amount the code was issued for.
+        $transaction = (array) ($response['data'] ?? []);
 
         return response()->json([
             'paid' => true,
