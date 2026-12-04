@@ -130,7 +130,9 @@ class AppServiceProvider extends ServiceProvider
 
             return [
                 Limit::perMinute(5)->by($email.'|'.$request->ip()),
-                Limit::perMinute(20)->by($request->ip()),
+                // A whole dorm signs in through one Wi-Fi address on payment
+                // day; the per-account limit above is what stops guessing.
+                Limit::perMinute(60)->by($request->ip()),
             ];
         });
 

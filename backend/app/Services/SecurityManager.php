@@ -218,13 +218,12 @@ class SecurityManager
             return true;
         }
 
-        $ip = $request->ip();
         $isLoginRoute = $request->is('api/login', 'api/register');
         $limit = $isLoginRoute
             ? (int) ($config['login_rate_limit_rpm'] ?? 8)
             : (int) ($config['rate_limit_rpm'] ?? 120);
 
-        $key = 'rate_rpm_' . ($isLoginRoute ? 'auth_' : 'gen_') . md5($ip);
+        $key = 'rate_rpm_' . ($isLoginRoute ? 'auth_' : 'gen_') . md5(self::rateLimitIdentity($request, $isLoginRoute));
 
         $current = Cache::increment($key);
         if ($current === 1) {
@@ -232,6 +231,40 @@ class SecurityManager
         }
 
         return $current <= $limit;
+    }
+
+    /**
+     * Who a request's budget belongs to.
+     *
+     * Not the IP alone: a whole dorm on one Wi-Fi (or a carrier's CGNAT) leaves
+     * through one public address, so sixty residents paying their KHQR at once
+     * - each sheet polling /bakong/check - would share one budget and all be
+     * refused with 429. So:
+     *
+     *  - a signed-in caller (bearer token) gets a budget of their own;
+     *  - sign-in / register is counted per account on that IP, so one person's
+     *    typos never lock the room out (throttle:login still caps the IP);
+     *  - everything else anonymous is counted per IP, as before.
+     *
+     * The shield runs before auth:sanctum, so the token is resolved here
+     * through the sanctum guard; the guard keeps the user, so the route's own
+     * auth check does not look it up a second time.
+     */
+    private static function rateLimitIdentity(Request $request, bool $isLoginRoute): string
+    {
+        $ip = (string) $request->ip();
+
+        if ($isLoginRoute) {
+            return 'ip:' . $ip . '|email:' . strtolower(trim((string) $request->input('email')));
+        }
+
+        try {
+            $user = $request->bearerToken() ? auth('sanctum')->user() : null;
+        } catch (\Throwable) {
+            $user = null;
+        }
+
+        return $user ? 'user:' . $user->getAuthIdentifier() : 'ip:' . $ip;
     }
 
     /**

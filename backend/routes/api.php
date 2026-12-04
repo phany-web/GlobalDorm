@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Route;
 // Public routes
 Route::post('/register', [AuthController::class, 'register']);
 
-// Five attempts a minute per account+address, twenty per address (the limits
+// Five attempts a minute per account+address, sixty per address (the limits
 // are defined in AppServiceProvider::defineRateLimits). Over that the answer is
 // a 429, which the sign-in page shows as the message it carries.
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
