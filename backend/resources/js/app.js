@@ -10,6 +10,7 @@ import { useNotificationsStore } from './stores/notifications';
 import { useSettings } from './composables/useSettings';
 import { useTheme } from './composables/useTheme';
 import { useLocale } from './composables/useLocale';
+import { installDomTranslation } from './i18n/domTranslate';
 
 setCompatRouter(router);
 
@@ -42,3 +43,6 @@ if (auth.isAuthenticated) {
 }
 
 app.mount('#app');
+
+// Khmer for the copy written straight into templates - see i18n/domTranslate.js.
+installDomTranslation(useLocale().locale);

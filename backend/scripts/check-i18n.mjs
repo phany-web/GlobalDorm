@@ -98,6 +98,18 @@ for (const [key, count] of seen) {
     if (count > 1) note(`content.js spells "${key}" ${count} times - only the last one is read`);
 }
 
+/* 5a'. The same for content-pages.js, whose keys are double-quoted. A key in
+        both files is allowed: content.js is spread over it on purpose. */
+const pagesSource = fs.readFileSync(path.join(scriptDir, '..', 'resources/js/i18n/content-pages.js'), 'utf8');
+const seenPages = new Map();
+for (const m of pagesSource.matchAll(/"((?:[^"\\]|\\.)+)":\s*"/g)) {
+    const key = m[1].replace(/\s+/g, ' ').trim().toLowerCase();
+    seenPages.set(key, (seenPages.get(key) || 0) + 1);
+}
+for (const [key, count] of seenPages) {
+    if (count > 1) note(`content-pages.js spells "${key}" ${count} times - only the last one is read`);
+}
+
 /* 5b. A value has to be Khmer script, not English left in place. */
 let notKhmer = 0;
 for (const key of contentKeys) {

@@ -27,8 +27,14 @@
 |   - a value is Khmer script, never transliterated, never a cp1252 round trip;
 |   - {placeholders} appear on both sides or neither.
 */
+import pages from './content-pages.js';
+
 export default {
     km: {
+        /* The rest of the pages - see content-pages.js. Spread first, so a
+           sentence curated below always wins over the one there. */
+        ...pages,
+
         /* ---------------------------------------------------------------- */
         /* Navigation and account - AppSidebarNav, AppUserMenu, layouts       */
         /* ---------------------------------------------------------------- */
