@@ -74,6 +74,13 @@ class PaymentController extends Controller
             return response()->json(['message' => 'Payment amount exceeds remaining balance'], 422);
         }
 
+        $paymentMethod = $request->payment_method ?? 'cash';
+
+        // Only admins and super admins can record cash payments
+        if ($paymentMethod === 'cash' && !in_array($request->user()->role, ['admin', 'super_admin'], true)) {
+            return response()->json(['message' => 'Only administrators can record cash payments'], 403);
+        }
+
         // The payment row, the bill totals and both notifications live in
         // PaymentRecorder, which the Bakong KHQR check shares.
         $payment = PaymentRecorder::record(
@@ -81,7 +88,7 @@ class PaymentController extends Controller
             $amountInUSD,
             $currency,
             $exchangeRate,
-            $request->payment_method ?? 'cash',
+            $paymentMethod,
             $request->reference_number,
             $request->notes,
             false,

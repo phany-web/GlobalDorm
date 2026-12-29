@@ -226,11 +226,13 @@
 
                 <p class="text-sm font-bold text-slate-800 dark:text-slate-100">Select Payment Method</p>
 
-                <p class="mt-0.5 text-xs text-slate-400">Choose between digital NBC Bakong KHQR or in-person cash payment.</p>
+                <p class="mt-0.5 text-xs text-slate-400">
+                    {{ canUseCash ? 'Choose between digital NBC Bakong KHQR or in-person cash payment.' : 'Pay digitally with NBC Bakong KHQR.' }}
+                </p>
 
             </div>
 
-            <div class="grid gap-3 sm:grid-cols-2">
+            <div class="grid gap-3" :class="canUseCash ? 'sm:grid-cols-2' : 'grid-cols-1'">
 
                 <!-- Option 1: Bakong KHQR -->
 
@@ -308,9 +310,11 @@
 
                 </div>
 
-                <!-- Option 2: Cash Payment -->
+                <!-- Option 2: Cash Payment (Admin & Super Admin only) -->
 
                 <div
+
+                    v-if="canUseCash"
 
                     class="relative flex cursor-pointer flex-col justify-between rounded-2xl border p-4.5 transition-all duration-200"
 
@@ -587,7 +591,7 @@
 
         <!-- STEP 3B: Confirm Cash Payment (When Cash was selected) -------------->
 
-        <section v-else-if="step === 3 && method === 'cash'" class="space-y-4 animate-fade-in">
+        <section v-else-if="step === 3 && method === 'cash' && canUseCash" class="space-y-4 animate-fade-in">
 
             <dl class="divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white text-sm shadow-xs dark:divide-white/5 dark:border-white/10 dark:bg-slate-900/60">
 
@@ -1314,7 +1318,7 @@
 
                 <button
 
-                    v-if="method === 'cash'"
+                    v-if="method === 'cash' && canUseCash"
 
                     type="button"
 
@@ -1543,6 +1547,9 @@ let lastSkip = '';
  */
 
 const isClient = typeof window !== 'undefined';
+
+/** Only admins and super admins can select/record in-person cash payments. */
+const canUseCash = computed(() => auth.isAdmin);
 
 const stepLabels = computed(() => [
 
@@ -1808,6 +1815,8 @@ function nextFromAmount() {
 
 function chooseMethod(next) {
 
+    if (next === 'cash' && !canUseCash.value) return;
+
     method.value = next;
 
     if (next !== 'aba') {
@@ -1821,6 +1830,12 @@ function chooseMethod(next) {
 /** Move to step 3: If Bakong KHQR, automatically build and show the code */
 
 function nextFromMethod() {
+
+    if (!canUseCash.value && method.value === 'cash') {
+
+        method.value = 'aba';
+
+    }
 
     step.value = 3;
 
@@ -1893,7 +1908,12 @@ async function buildQr() {
 
     } catch (issue) {
 
-        qrError.value = apiErrorMessage(issue, 'The KHQR code could not be generated. Please try again or switch to cash.');
+        qrError.value = apiErrorMessage(
+            issue,
+            canUseCash.value
+                ? 'The KHQR code could not be generated. Please try again or switch to cash.'
+                : 'The KHQR code could not be generated. Please try again.',
+        );
 
     } finally {
 
@@ -2457,6 +2477,8 @@ function checkFailureMessage(issue) {
 async function submit() {
 
     if (!props.bill?.id) return;
+
+    if (method.value === 'cash' && !canUseCash.value) return;
 
     paying.value = true;
 

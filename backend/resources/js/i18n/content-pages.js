@@ -968,6 +968,7 @@ export default {
         "Next: Show KHQR": "បន្ទាប់៖ បង្ហាញ KHQR",
         "Select Payment Method": "ជ្រើសរើសវិធីទូទាត់",
         "Choose between digital NBC Bakong KHQR or in-person cash payment.": "ជ្រើសរើសរវាង Bakong KHQR ឌីជីថល ឬការបង់ជាសាច់ប្រាក់ផ្ទាល់។",
+        "Pay digitally with NBC Bakong KHQR.": "ទូទាត់តាមប្រព័ន្ធឌីជីថល NBC Bakong KHQR។",
         "Direct Payment": "ការទូទាត់ផ្ទាល់",
         "Cash (សាច់ប្រាក់)": "សាច់ប្រាក់",
         "Cash Amount": "ចំនួនសាច់ប្រាក់",
