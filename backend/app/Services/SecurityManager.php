@@ -7,6 +7,7 @@ use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 class SecurityManager
@@ -36,19 +37,25 @@ class SecurityManager
 
     /**
      * Retrieve security settings with caching.
+     * Falls back to defaultConfig() if the settings table is not yet available
+     * (e.g. during initial boot, health checks, or tests without migrations).
      */
     public static function getConfig(): array
     {
-        return Cache::remember(self::CACHE_CONFIG_KEY, 300, function () {
-            $setting = Setting::where('key', 'security_firewall_config')->first();
-            if ($setting && !empty($setting->value)) {
-                $decoded = json_decode($setting->value, true);
-                if (is_array($decoded)) {
-                    return array_merge(self::defaultConfig(), $decoded);
+        try {
+            return Cache::remember(self::CACHE_CONFIG_KEY, 300, function () {
+                $setting = Setting::where('key', 'security_firewall_config')->first();
+                if ($setting && !empty($setting->value)) {
+                    $decoded = json_decode($setting->value, true);
+                    if (is_array($decoded)) {
+                        return array_merge(self::defaultConfig(), $decoded);
+                    }
                 }
-            }
+                return self::defaultConfig();
+            });
+        } catch (\Throwable) {
             return self::defaultConfig();
-        });
+        }
     }
 
     /**
@@ -189,23 +196,83 @@ class SecurityManager
     }
 
     /**
-     * Apply active security response headers to safeguard against clickjacking, MIME sniffing, and XSS.
+     * Apply active security response headers to safeguard against clickjacking,
+     * MIME sniffing, protocol downgrade, and XSS.
      */
-    public static function applySecurityHeaders(Response $response): Response
+    public static function applySecurityHeaders(Response $response, ?Request $request = null): Response
     {
         $config = self::getConfig();
         if (empty($config['security_headers_enabled'])) {
             return $response;
         }
 
+        $request ??= request();
+        $isSecure = $request instanceof Request && $request->isSecure();
+        $isApi = $request instanceof Request && $request->is('api/*');
+
         $headers = $response->headers;
+        $headers->remove('X-Powered-By');
+
         $headers->set('X-Content-Type-Options', 'nosniff');
-        $headers->set('X-Frame-Options', 'SAMEORIGIN');
-        $headers->set('X-XSS-Protection', '1; mode=block');
+        $headers->set('X-Frame-Options', 'DENY');
         $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        $headers->set(
+            'Permissions-Policy',
+            'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), browsing-topics=()'
+        );
+        $headers->set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+        $headers->set('Cross-Origin-Resource-Policy', 'same-origin');
+
+        if ($isSecure) {
+            $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+        }
+
+        $headers->set('Content-Security-Policy', self::buildContentSecurityPolicy($isApi, $isSecure));
 
         return $response;
+    }
+
+    /**
+     * Build a strict Content-Security-Policy tailored for either API JSON
+     * responses or the Vue 3 + Vite SPA shell.
+     */
+    public static function buildContentSecurityPolicy(bool $isApi, bool $isSecure): string
+    {
+        if ($isApi) {
+            return "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+        }
+
+        $nonce = Vite::cspNonce();
+        $isHot = app()->isLocal() && Vite::isRunningHot();
+        $viteHttp = $isHot ? ' http://127.0.0.1:5173 http://localhost:5173' : '';
+        $viteWs = $isHot ? ' ws://127.0.0.1:5173 ws://localhost:5173' : '';
+
+        $scriptSources = "'self'";
+        if ($nonce) {
+            $scriptSources .= " 'nonce-{$nonce}'";
+        }
+        $scriptSources .= " 'wasm-unsafe-eval'{$viteHttp}";
+
+        $directives = [
+            "default-src 'self'",
+            "base-uri 'self'",
+            "form-action 'self' https://accounts.google.com",
+            "frame-ancestors 'none'",
+            "object-src 'none'",
+            "script-src {$scriptSources}",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com{$viteHttp}",
+            "font-src 'self' https://fonts.gstatic.com data:",
+            "img-src 'self' data: blob: https://res.cloudinary.com https://api.qrserver.com https://lh3.googleusercontent.com",
+            "media-src 'self' blob: https://res.cloudinary.com",
+            "connect-src 'self' blob: data: https://res.cloudinary.com{$viteHttp}{$viteWs}",
+            "worker-src 'self' blob:",
+        ];
+
+        if ($isSecure) {
+            $directives[] = 'upgrade-insecure-requests';
+        }
+
+        return implode('; ', $directives);
     }
 
     /**

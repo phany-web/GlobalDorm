@@ -21,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // sitemap - would come out as http:// behind an https:// address.
         $middleware->trustProxies(at: '*');
 
+        $middleware->append(\App\Http\Middleware\SecurityHeadersMiddleware::class);
+
         $middleware->api(append: [
             \App\Http\Middleware\CheckFeatureEnabled::class,
             \App\Http\Middleware\SecurityShieldMiddleware::class,

@@ -166,6 +166,10 @@ services:
       # service type), so queued jobs wait until a worker runs somewhere.
       - key: SESSION_DRIVER
         value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: SESSION_COOKIE
+        value: __Host-gscdorm-session
       - key: CACHE_STORE
         value: database
       - key: QUEUE_CONNECTION

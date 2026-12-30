@@ -9,7 +9,7 @@
     <title>GSCDorm — Student Housing &amp; Dormitory Management</title>
 
     {{-- Apply the saved theme before first paint (no flash). --}}
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         (function () {
             try {
                 var s = localStorage.getItem('dormpay_theme') || localStorage.getItem('dormpay_fe_theme') || 'system';
@@ -30,7 +30,7 @@
         rebuilding the assets. Sent as JSON so a quote in ADMIN_PATH cannot
         break out of the string.
     --}}
-    <script>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         window.__GSCDORM__ = { adminPath: @json(config('app.admin_path')) };
     </script>
 

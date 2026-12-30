@@ -36,7 +36,7 @@ class SecurityShieldMiddleware
         // Whitelist super admin audit & simulation routes so developer can manage defenses without blocking
         if ($request->is('api/super-admin/audit-logs*', 'api/super-admin/security*')) {
             $response = $next($request);
-            return SecurityManager::applySecurityHeaders($response);
+            return SecurityManager::applySecurityHeaders($response, $request);
         }
 
         // 2. ACTIVE IP BAN / JAIL GATE
@@ -99,7 +99,7 @@ class SecurityShieldMiddleware
                     'incident_id' => $log->id,
                 ], 403);
 
-                return SecurityManager::applySecurityHeaders($response);
+                return SecurityManager::applySecurityHeaders($response, $request);
             }
         }
 
@@ -107,7 +107,7 @@ class SecurityShieldMiddleware
         $response = $next($request);
 
         // 7. POST-EXECUTION DEFENSES: APPLY SECURITY RESPONSE HEADERS
-        $response = SecurityManager::applySecurityHeaders($response);
+        $response = SecurityManager::applySecurityHeaders($response, $request);
 
         // 8. LOG STATE-CHANGING OPERATIONS INTO AUDIT TRAIL
         $this->logStateChangingAction($request, $response);
